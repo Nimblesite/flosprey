@@ -1,7 +1,7 @@
 [project]
 name = "url_launcher"
-source_roots = ["src"]
-dart_sources = ["src/link.dart"]
+source_roots = ["src", "../flutter/src", "../go_router/src"]
+dart_sources = ["../flutter/src/foundation.dart", "../flutter/src/gestures.dart", "../flutter/src/painting.dart", "../flutter/src/widgets.dart", "../flutter/src/rendering.dart", "../flutter/src/material.dart", "../go_router/src/path_utils.dart", "../go_router/src/go_router.dart", "src/link.dart"]
 default_namespace = "url_launcher"
 
 [package]

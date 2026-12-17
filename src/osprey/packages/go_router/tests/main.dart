@@ -59,11 +59,11 @@ void main() {
   final r1 = r0.go('/sign-in');
   final r2 = r1.go(_popularPath).push('/books/popular/book/1').push('/authors/author/7');
   final resolvedBook = switch (r2.stateFor('/books/popular/book/1')) {
-    Success(value: final s) => '${s.fullPath}:${_paramOr(s.pathParameters, 'bookId')}',
+    Success(value: final s) => '${s.fullPath ?? "<none>"}:${_paramOr(s.pathParameters, 'bookId')}',
     Error(message: final e) => 'ERR:$e',
   };
   final resolvedAuthor = switch (r2.stateFor('/authors/author/7')) {
-    Success(value: final s) => '${s.fullPath}:${_paramOr(s.pathParameters, 'authorId')}',
+    Success(value: final s) => '${s.fullPath ?? "<none>"}:${_paramOr(s.pathParameters, 'authorId')}',
     Error(message: final e) => 'ERR:$e',
   };
   final missing = switch (r2.resolve('/does-not-exist')) {

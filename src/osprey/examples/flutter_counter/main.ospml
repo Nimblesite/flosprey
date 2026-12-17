@@ -2,7 +2,6 @@
 namespace app
 
 import ui::Views
-import ui::Runtime
 import flutter_examples
 import counter::App
 
@@ -24,7 +23,7 @@ hosted work =
         keepSnap next => snap := next
     handle flutter_examples::Keep
         keep next => live := next
-    Runtime::guarded (\() => Views::shared (\() => framed work))
+    Views::shared (\() => framed work)
 
 argument (_ : string) = 0
 

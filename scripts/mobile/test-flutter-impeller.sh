@@ -30,7 +30,7 @@ if [[ ! -f "$archive" ]] || ! verify "$archive"; then
 fi
 unzip -q "$archive" include/impeller.h lib/libimpeller.so -d "$out"
 "$android_tools/llvm-strip" --strip-unneeded -o "$out/libimpeller.so" "$out/lib/libimpeller.so"
-"${OSPREY_BIN:-target/release/osprey}" build "$fixture" --target=android-arm64 --memory=arc -o "$out/frame.a"
+"${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build "$fixture" --target=android-arm64 --memory=arc -o "$out/frame.a"
 "$android_tools/clang" --target=aarch64-linux-android26 -Wall -Wextra -Werror -I"$out/include" -I"$out" \
     src/toolchain/targets/android/tests/impeller/readback.c "$out/frame.a" -L"$out" -limpeller -lEGL -lGLESv2 -ldl -llog -lm -o "$out/readback"
 remote=$("${adb[@]}" shell mktemp -d /data/local/tmp/osprey-impeller.XXXXXX | tr -d '\r')

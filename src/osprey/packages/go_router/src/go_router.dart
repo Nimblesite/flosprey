@@ -12,58 +12,6 @@ import 'path_utils.dart';
 /// Declarative routing ported from `go_router-16.3.0/lib/src/{route,state,router}.dart`
 /// (BSD-3-Clause), with explicit `Result` handling and zero panics ([FAILURE-EXPLICIT]).
 
-/// Parsed URI matching `dart:core`'s `Uri` (`path`, `query`, `fragment`, `pathSegments`,
-/// `queryParameters`, `Uri.parse`, `toString`).
-class Uri {
-  final String path;
-  final String query;
-  final String fragment;
-  final List<String> pathSegments;
-  const Uri({
-    this.path = '',
-    this.query = '',
-    this.fragment = '',
-    this.pathSegments = const [],
-  });
-
-  factory Uri.parse(String raw) {
-    final hashParts = switch (split(raw, '#')) {
-      Success(value: final p) => p,
-      Error(message: _) => [raw],
-    };
-    final beforeHash = switch (listGet(hashParts, 0)) {
-      Success(value: final s) => s,
-      Error(message: _) => raw,
-    };
-    final frag = switch (listGet(hashParts, 1)) {
-      Success(value: final s) => s,
-      Error(message: _) => '',
-    };
-    final qParts = switch (split(beforeHash, '?')) {
-      Success(value: final p) => p,
-      Error(message: _) => [beforeHash],
-    };
-    final pathStr = switch (listGet(qParts, 0)) {
-      Success(value: final s) => s,
-      Error(message: _) => beforeHash,
-    };
-    final queryStr = switch (listGet(qParts, 1)) {
-      Success(value: final s) => s,
-      Error(message: _) => '',
-    };
-    final segs = switch (split(pathStr, '/')) {
-      Success(value: final p) => filterList(p, (seg) => length(seg) > 0),
-      Error(message: _) => [],
-    };
-    return Uri(path: pathStr, query: queryStr, fragment: frag, pathSegments: segs);
-  }
-
-  String toString() {
-    final withQuery = length(query) > 0 ? '$path?$query' : path;
-    return length(fragment) > 0 ? '$withQuery#$fragment' : withQuery;
-  }
-}
-
 /// Route state passed to `GoRoute.builder`, `ShellRoute.builder`, and `GoRouter.redirect`,
 /// ported from `go_router-16.3.0/lib/src/state.dart`.
 class GoRouterState {
@@ -302,19 +250,21 @@ class GoRouter {
   Result<GoRouterState, String> stateFor(String location) {
     return switch (this.resolve(location)) {
       Error(message: final msg) => Error(message: msg),
-      Success(value: final r) => Success(
-        value: GoRouterState(
-          uri: Uri.parse(r.matchedLocation),
-          matchedLocation: r.matchedLocation,
-          name: r.name,
-          path: r.fullPath,
-          fullPath: r.fullPath,
-          pathParameters: r.pathParameters,
-          pageKey: ValueKey(value: r.fullPath),
-        ),
-      ),
+      Success(value: final r) => Success(value: _stateOf(r)),
     };
   }
+}
+
+GoRouterState _stateOf(ResolvedRoute r) {
+  return GoRouterState(
+    uri: Uri.parse(r.matchedLocation),
+    matchedLocation: r.matchedLocation,
+    name: r.name,
+    path: r.fullPath,
+    fullPath: r.fullPath,
+    pathParameters: r.pathParameters,
+    pageKey: ValueKey(value: r.fullPath),
+  );
 }
 
 List<String> _dropLast(List<String> items, int keep, int index, List<String> acc) {

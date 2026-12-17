@@ -1,0 +1,10 @@
+# The Osprey packages this repository takes from the registry, pinned by osprey.lock and laid into
+# src/osprey/packages (gitignored) by scripts/osprey-packages.sh [REPO-SPLIT-DISTRIBUTION].
+[project]
+name = "osprey_flutter_packages"
+source_roots = []
+
+[dependencies]
+"@osprey/json" = { epoch = 1, min_release = 2 }
+"@osprey/graphics" = { epoch = 1, min_release = 4 }
+"@osprey/native" = { epoch = 1, min_release = 12 }

@@ -24,7 +24,7 @@ cp "$fixture/presenter.dart" "$host/lib/main.dart"
     "$flutter" test --no-pub test/reference_test.dart
     "$flutter" build ios --debug --simulator --no-pub
 )
-"${OSPREY_BIN:-target/release/osprey}" build "$shared" --target=ios-sim --memory=arc -o "$out/frame.a"
+"${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build "$shared" --target=ios-sim --memory=arc -o "$out/frame.a"
 app="$host/build/ios/iphonesimulator/Runner.app"
 lib="$app/Frameworks/libOspreyFrame.dylib"
 xcrun --sdk iphonesimulator clang -target arm64-apple-ios18.0-simulator -dynamiclib -Wall -Wextra -Werror \

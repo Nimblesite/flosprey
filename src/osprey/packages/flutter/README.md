@@ -1,6 +1,6 @@
 # @osprey/flutter
 
-Foundational Flutter framework ported to Dart-flavor Osprey ([FLAVOR-DART-FLUTTER](../../../../docs/specs/language/0057-DartFlavorSyntax.md)).
+Foundational Flutter framework ported to Dart-flavor Osprey ([FLAVOR-DART-FLUTTER](https://github.com/Nimblesite/osprey/blob/main/docs/specs/language/0057-DartFlavorSyntax.md)).
 
 ## Architecture
 

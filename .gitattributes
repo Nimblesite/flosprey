@@ -1,3 +1,9 @@
+* text=auto eol=lf
+
+# Upstream source and notices keep their exact bytes: verify-vendored-upstreams.mjs compares git blobs.
+src/osprey/packages/** -text
+src/osprey/examples/bookstore/** -text
+# Media in Git LFS.
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.jpeg filter=lfs diff=lfs merge=lfs -text

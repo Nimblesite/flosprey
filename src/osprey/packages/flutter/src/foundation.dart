@@ -189,9 +189,9 @@ class Future {
   static void delayed(Duration duration, [void Function()? computation]) {
     final _ = duration;
     switch (computation) {
-      case Success(value: final fn):
+      case Some(value: final fn):
         fn();
-      case Error(message: _):
+      case null:
         return;
     }
   }

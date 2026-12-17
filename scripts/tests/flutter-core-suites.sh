@@ -38,7 +38,7 @@ dart_sources = [${sources%, }]
 [modules]
 allow_wildcard_imports = true
 EOF
-    for memory in gc arc; do
+    for memory in ${MEMORIES:-gc arc}; do
         code=0
         "$timeout_command" -k 5 "$suite_timeout" "$compiler" "$project" --memory="$memory" --run > "$project/suite.log" 2>&1 || code=$?
         if [[ "$code" -eq 0 ]] && grep -q '^PASS: ' "$project/suite.log" && ! grep -q '^FAIL: ' "$project/suite.log"; then

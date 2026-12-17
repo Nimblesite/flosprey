@@ -34,14 +34,14 @@ for p in pkgs:
     found = sorted(glob.glob(f'{pk}/{p}/lib/**/*.dart', recursive=True))
     sources += found
 host = '../../scripts/mobile/flutter_host/main.ospml'
-roots = [host, '.', 'lib', f'{pk}/flutter/src', '../../../osprey-native/src/osprey/packages/native/src',
-         '../../../osprey-native/src/osprey/packages/graphics/src', f'{pk}/json/src'] + [f'{pk}/{p}/lib' for p in pkgs]
+roots = [host, '.', 'lib', f'{pk}/flutter/src', f'{pk}/native/src',
+         f'{pk}/graphics/src', f'{pk}/json/src'] + [f'{pk}/{p}/lib' for p in pkgs]
 open('osprey.toml', 'w').write(
     '[project]\nname = "bookstore"\nsource_roots = ' + json.dumps(roots)
     + '\ndart_sources = ' + json.dumps(sources)
     + f'\ndefault_namespace = "app"\nentry = "{host}"\n[modules]\nallow_wildcard_imports = true\n')
 PY
-compiler=${OSPREY_BIN:-$repo/target/debug/osprey}
+compiler=${OSPREY_BIN:-$("$repo/scripts/osprey-compiler.sh")}
 if [[ "${CHECK_ONLY:-0}" == "1" ]]; then
     exec "$compiler" "$project" --check --no-warnings
 fi

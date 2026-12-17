@@ -224,7 +224,7 @@ abstract class PageRoute<T> extends Route<T> {
 /// `packages/flutter/lib/src/widgets/routes.dart`.
 abstract class ModalRoute<T> extends PageRoute<T> {
   const ModalRoute({super.settings});
-  static ModalRoute<Object?>? of(BuildContext context) {
+  static ModalRoute<T>? of<T>(BuildContext context) {
     final _ = context;
     return null;
   }
@@ -1056,14 +1056,14 @@ class Divider extends Widget {
   /// Creates a `BorderSide` for a divider, matching Flutter's `Divider.createBorderSide`.
   static BorderSide createBorderSide(BuildContext? context, {int? color, double? width}) {
     final fallbackColor = switch (context) {
-      Success(value: final c) => c.theme.colorScheme.outlineVariant,
-      Error(message: _) => Colors.black,
+      Some(value: final c) => c.theme.colorScheme.outlineVariant,
+      null => Colors.black,
     };
     final effectiveColor = color ?? fallbackColor;
     final effectiveWidth = width ??
         switch (context) {
-          Success(value: final c) => c.theme.useMaterial3 ? 1.0 : 0.0,
-          Error(message: _) => 0.0,
+          Some(value: final c) => c.theme.useMaterial3 ? 1.0 : 0.0,
+          null => 0.0,
         };
     return BorderSide(color: effectiveColor, width: effectiveWidth);
   }
@@ -1515,7 +1515,7 @@ MaterialProps? unwrapMaterial(Widget widget) {
       animationDuration: _,
       child: final ch,
     ) =>
-      Success(value: MaterialProps(color: c, elevation: e, child: ch)),
+      MaterialProps(color: c, elevation: e, child: ch),
     _ => null,
   };
 }

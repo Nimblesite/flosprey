@@ -5,11 +5,7 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-compiler=${OSPREY_BIN:-"$repo/target/release/osprey"}
-if [[ ! -x "$compiler" ]]; then
-    compiler="$repo/target/debug/osprey"
-fi
-[[ -x "$compiler" ]] || { echo "Osprey binary not found; set OSPREY_BIN or run make build" >&2; exit 1; }
+compiler=${OSPREY_BIN:-$("$repo/scripts/osprey-compiler.sh")}
 
 app=${OSPREY_FLUTTER_APP:-"$repo/src/osprey/examples/flutter_counter"}
 case "$app" in /*) ;; *) app="$repo/$app" ;; esac
@@ -18,7 +14,9 @@ identifier=${OSPREY_IOS_ID:-org.ospreylang.fluttercounter}
 host=${OSPREY_NATIVE_SWIFT_HOST:-"$HOME/.cache/osprey-native/workspace/src/toolchain/hosts/swift"}
 [[ -d "$host" ]] || { echo "Osprey Native Swift host not found at $host" >&2; exit 1; }
 
-runtime="$repo/src/toolchain/compiler/runtime"
+# The C headers the Swift host includes come with Osprey Native's workspace, beside the host.
+runtime=${OSPREY_RUNTIME_HEADERS:-"$host/../../compiler/runtime"}
+[[ -f "$runtime/native_bridge.h" ]] || { echo "native_bridge.h not found in $runtime: set OSPREY_RUNTIME_HEADERS" >&2; exit 1; }
 build="$host/build/ios-sim"
 archive="$build/app"
 mkdir -p "$archive"

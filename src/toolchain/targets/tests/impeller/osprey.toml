@@ -2,7 +2,7 @@
 name = "flutter_impeller_frame"
 entry = "frame.ospml"
 source_roots = ["frame.ospml", "divider.dart", "../../../../osprey/packages/flutter/src"]
-dart_sources = ["../../../../osprey/packages/flutter/src/foundation.dart", "../../../../osprey/packages/flutter/src/painting.dart", "../../../../osprey/packages/flutter/src/widgets.dart", "../../../../osprey/packages/flutter/src/rendering.dart", "../../../../osprey/packages/flutter/src/material.dart", "divider.dart"]
+dart_sources = ["../../../../osprey/packages/flutter/src/foundation.dart", "../../../../osprey/packages/flutter/src/gestures.dart", "../../../../osprey/packages/flutter/src/painting.dart", "../../../../osprey/packages/flutter/src/widgets.dart", "../../../../osprey/packages/flutter/src/rendering.dart", "../../../../osprey/packages/flutter/src/material.dart", "divider.dart"]
 default_namespace = "frame"
 
 [modules]
