@@ -1,3 +1,27 @@
+diff --git a/src/ProGPU.Backend/Shaders/GlyphCoverageTransfer.wgsl b/src/ProGPU.Backend/Shaders/GlyphCoverageTransfer.wgsl
+index 7783c24..e3f479f 100644
+--- a/src/ProGPU.Backend/Shaders/GlyphCoverageTransfer.wgsl
++++ b/src/ProGPU.Backend/Shaders/GlyphCoverageTransfer.wgsl
+@@ -5,12 +5,17 @@
+ // exponent of the background term directly, 0.5 + (encoding - 14) / 32, for
+ // callers that match a measured text weight: below one text gets lighter,
+ // above one heavier. This transfer does not determine spatial coverage, font
+-// hinting, glyph phase or RGB subpixel policy.
++// hinting, glyph phase or RGB subpixel policy. Measured text (14..78) is then
++// raised to MEASURED_TEXT_COVERAGE_POWER: Flutter's text is that much lighter
++// in an edge's faint part than the exponent alone gives.
++const MEASURED_TEXT_COVERAGE_POWER: f32 = 1.03;
++
+ fn source_grayscale_coverage(coverage: f32, encoding: f32) -> f32 {
+     let exponent = select(
+         1.0 / (1.0 + (encoding - 1.0) / 10.0),
+         0.5 + (encoding - 14.0) / 32.0,
+         encoding > 13.5);
+     let background = pow(clamp(1.0 - coverage, 0.0, 1.0), exponent);
+-    return (255.0 - floor(background * 255.0 + 0.5)) / 255.0;
++    let transferred = (255.0 - floor(background * 255.0 + 0.5)) / 255.0;
++    return select(transferred, pow(transferred, MEASURED_TEXT_COVERAGE_POWER), encoding > 13.5);
+ }
 diff --git a/src/ProGPU.Backend/Shaders/GlyphRasterizer.wgsl b/src/ProGPU.Backend/Shaders/GlyphRasterizer.wgsl
 index 2f0c14c..7ddf6c4 100644
 --- a/src/ProGPU.Backend/Shaders/GlyphRasterizer.wgsl
