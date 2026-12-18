@@ -1,4 +1,5 @@
 //! [FLUTTER-RENDERER-DISPLAY-LIST] One offscreen frame: each display-list command has one mapping here.
+#![expect(clippy::float_arithmetic, reason = "geometry, shadows and device scaling are in real-valued logical pixels")]
 
 use crate::glyphs::Cell;
 use crate::text::{shape, width, Faces};
@@ -11,6 +12,7 @@ use ferroui_base::platform::{
 };
 use ferroui_base::{FerroLocator, Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use ferroui_progpu_rust::{ProGpuFontManager, ProGpuPlatformRenderInterface, ProGpuTextShaper};
+use std::fmt;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -26,17 +28,49 @@ pub enum FrameError {
 
 /// An offscreen `ProGPU` target of `width` by `height` logical pixels at `ratio` device pixels each.
 pub struct Frame {
+    /// `ProGPU`'s renderer, which makes the target and glyph runs.
     render: Rc<dyn IPlatformRenderInterface>,
+    /// The font manager that reads faces.
     fonts: Rc<dyn IFontManagerImpl>,
+    /// The shaper that lays out glyphs.
     shaper: Rc<dyn ITextShaperImpl>,
+    /// The faces read so far.
     faces: Faces,
+    /// The offscreen bitmap drawn into.
     target: Arc<dyn IRenderTargetBitmapImpl>,
+    /// The drawing context on `target`.
     context: Box<dyn IDrawingContextImpl>,
+    /// The size of `target` in device pixels.
     pixels: PixelSize,
+    /// Device pixels per logical pixel.
     ratio: f64,
+    /// The cell of every glyph drawn so far.
     cells: Vec<Cell>,
 }
 
+impl fmt::Debug for Frame {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f
+            .debug_struct("Frame")
+            .field("pixels", &(self.pixels.width, self.pixels.height))
+            .field("ratio", &self.ratio)
+            .field("cells", &self.cells.len())
+            .finish_non_exhaustive()
+    }
+}
+
+/// Rounds `value` to the nearest `i32`, clamped to its range (`NaN` gives 0).
+#[must_use]
+#[expect(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    reason = "Rust has no checked float-to-int conversion; `as` saturates and maps NaN to 0, which is the clamp wanted"
+)]
+pub const fn round_to_i32(value: f64) -> i32 {
+    value.round() as i32
+}
+
+/// A solid brush of an ARGB colour.
 fn brush(argb: u32) -> ImmutableSolidColorBrush {
     ImmutableSolidColorBrush::new(Color::from_uint32(argb))
 }
@@ -50,23 +84,27 @@ fn services() -> (
     let render: Rc<dyn IPlatformRenderInterface> = Rc::new(ProGpuPlatformRenderInterface::new());
     let fonts: Rc<dyn IFontManagerImpl> = Rc::new(ProGpuFontManager::new());
     let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
-    FerroLocator::current_mutable()
+    let _: &FerroLocator = FerroLocator::current_mutable()
         .bind::<dyn IPlatformRenderInterface>()
-        .to_constant(render.clone())
+        .to_constant(Rc::clone(&render))
         .bind::<dyn IFontManagerImpl>()
-        .to_constant(fonts.clone())
+        .to_constant(Rc::clone(&fonts))
         .bind::<dyn ITextShaperImpl>()
-        .to_constant(shaper.clone());
+        .to_constant(Rc::clone(&shaper));
     (render, fonts, shaper)
 }
 
 /// One of the two shadows Flutter's engine draws under a raised surface, as multiples of its elevation:
 /// how far it falls, how much it grows, the sigma of its Gaussian edge, and its share of the colour's alpha.
 struct Light {
+    /// How far the shadow falls below the surface.
     fall: f64,
+    /// How much the shadow grows beyond the surface.
     spread: f64,
+    /// The sigma of the shadow's Gaussian edge.
     sigma: f64,
-    alpha: f64,
+    /// The shadow's share of the colour's alpha, in thousandths.
+    alpha: u16,
 }
 
 /// Skia's ambient shadow (`kAmbientAlpha` 0.039, a ramp half the elevation wide), as the Gaussian that fits it.
@@ -74,7 +112,7 @@ const AMBIENT: Light = Light {
     fall: 0.0,
     spread: 0.19,
     sigma: 0.10,
-    alpha: 0.028,
+    alpha: 28,
 };
 /// Skia's spot shadow (`kSpotAlpha` 0.25 under a directional light of radius 800 at height 600: it falls
 /// the elevation and ramps four thirds of it either side of the edge), as the Gaussian that fits it.
@@ -82,17 +120,17 @@ const SPOT: Light = Light {
     fall: 0.98,
     spread: -0.18,
     sigma: 0.645,
-    alpha: 0.246,
+    alpha: 246,
 };
 
 /// The box shadow of `light` at `elevation`; `ProGPU` takes a blur radius, whose sigma is `0.288675 * blur + 0.5`.
 fn box_shadow(light: &Light, elevation: f64, color: Color) -> BoxShadow {
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let alpha = (f64::from(color.a) * light.alpha).round() as u8;
+    let thousandths = u16::from(color.a).saturating_mul(light.alpha).saturating_add(500);
+    let alpha = u8::try_from(thousandths.checked_div(1000).unwrap_or(0)).unwrap_or(u8::MAX);
     BoxShadow {
         offset_x: 0.0,
         offset_y: light.fall * elevation,
-        blur: ((light.sigma * elevation - 0.5) / 0.288_675).max(0.0),
+        blur: (light.sigma.mul_add(elevation, -0.5) / 0.288_675).max(0.0),
         spread: light.spread * elevation,
         color: Color::from_argb(alpha, color.r, color.g, color.b),
         is_inset: false,
@@ -101,22 +139,23 @@ fn box_shadow(light: &Light, elevation: f64, color: Color) -> BoxShadow {
 
 /// Converts an Osprey `int` ARGB colour to `u32`.
 #[must_use]
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 pub fn argb_u32(argb: i64) -> u32 {
-    argb as u32
+    u32::try_from(argb & 0xffff_ffff).unwrap_or(0)
 }
 
 /// Fills a rounded rectangle on any `ProGPU` drawing context.
 pub fn draw_rect(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, radius: f64, argb: u32) {
     let fill = brush(argb);
+    let paint: &dyn IBrush = &fill;
     let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
-    ctx.draw_rectangle(Some(&fill as &dyn IBrush), None, rounded, &BoxShadows::default());
+    ctx.draw_rectangle(Some(paint), None, rounded, &BoxShadows::default());
 }
 
 /// Fills an ellipse inscribed in `bounds` on any `ProGPU` drawing context.
 pub fn draw_oval(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, argb: u32) {
     let fill = brush(argb);
-    ctx.draw_ellipse(Some(&fill as &dyn IBrush), None, bounds);
+    let paint: &dyn IBrush = &fill;
+    ctx.draw_ellipse(Some(paint), None, bounds);
 }
 
 /// Draws a Material elevation shadow on any `ProGPU` drawing context.
@@ -141,17 +180,15 @@ pub fn material_shadows(elevation: f64, color: Color) -> BoxShadows {
     )
 }
 
+/// `logical` pixels in whole device pixels at `ratio`, at least one.
 fn device(logical: f64, ratio: f64) -> i32 {
-    #[allow(clippy::cast_possible_truncation)]
-    let pixels = (logical * ratio).round() as i32;
-    pixels.max(1)
+    round_to_i32(logical * ratio).max(1)
 }
 
 /// The cells of `glyphs` set from `origin` on the baseline: each as wide as its advance, from the face's
 /// ascent to its descent (`rise`), in device pixels at `ratio`.
 fn cells(glyphs: &[GlyphInfo], origin: Point, rise: (f64, f64), ratio: f64) -> Vec<Cell> {
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let edge = |logical: f64| (logical * ratio).round().max(0.0) as u32;
+    let edge = |logical: f64| u32::try_from(round_to_i32(logical * ratio).max(0)).unwrap_or(0);
     let (top, bottom) = (edge(origin.y - rise.0), edge(origin.y + rise.1));
     let mut pen = origin.x;
     let cell = |glyph: &GlyphInfo| {
@@ -258,8 +295,8 @@ impl Frame {
         self.cells.extend(cells(&glyphs, origin, rise, self.ratio));
         let run = self.render.create_glyph_run(&face, size, &glyphs, origin);
         let ink = brush(argb);
-        self.context
-            .draw_glyph_run(Some(&ink as &dyn IBrush), &*run);
+        let paint: &dyn IBrush = &ink;
+        self.context.draw_glyph_run(Some(paint), &*run);
         Ok(())
     }
 
@@ -274,28 +311,43 @@ impl Frame {
     pub fn finish(mut self) -> (PixelSize, Vec<u8>) {
         self.context.dispose();
         let framebuffer = self.target.lock();
-        let (row_bytes, bgra) = (
-            framebuffer.row_bytes().unsigned_abs() as usize,
-            framebuffer.format() == PixelFormat::BGRA8888,
-        );
-        let (columns, rows) = (
-            self.pixels.width.unsigned_abs() as usize,
-            self.pixels.height.unsigned_abs() as usize,
-        );
-        let mut rgba = Vec::with_capacity(columns * rows * 4);
-        framebuffer.with_data(&mut |data| {
-            for row in data.chunks(row_bytes).take(rows) {
-                for &[first, green, third, alpha] in row[..columns * 4].as_chunks::<4>().0 {
-                    rgba.extend(if bgra {
-                        [third, green, first, alpha]
-                    } else {
-                        [first, green, third, alpha]
-                    });
-                }
-            }
-        });
+        let layout = Layout {
+            row_bytes: usize::try_from(framebuffer.row_bytes().unsigned_abs()).unwrap_or(0),
+            columns: usize::try_from(self.pixels.width.unsigned_abs()).unwrap_or(0),
+            rows: usize::try_from(self.pixels.height.unsigned_abs()).unwrap_or(0),
+            bgra: framebuffer.format() == PixelFormat::BGRA8888,
+        };
+        let mut rgba = Vec::new();
+        framebuffer.with_data(&mut |data| rgba = layout.rgba(data));
         framebuffer.dispose();
         (self.pixels, rgba)
+    }
+}
+
+/// How a locked framebuffer lays out its pixels.
+struct Layout {
+    /// Bytes from one row to the next, padding included.
+    row_bytes: usize,
+    /// Pixels a row.
+    columns: usize,
+    /// Rows of pixels.
+    rows: usize,
+    /// Whether pixels are stored blue first.
+    bgra: bool,
+}
+
+impl Layout {
+    /// The framebuffer's pixels as tightly packed RGBA rows.
+    fn rgba(&self, data: &[u8]) -> Vec<u8> {
+        let row_width = self.columns.saturating_mul(4);
+        let mut rgba = Vec::with_capacity(row_width.saturating_mul(self.rows));
+        for row in data.chunks(self.row_bytes.max(1)).take(self.rows) {
+            let pixels = row.get(..row_width).unwrap_or_default();
+            for &[first, green, third, alpha] in pixels.as_chunks::<4>().0 {
+                rgba.extend(if self.bgra { [third, green, first, alpha] } else { [first, green, third, alpha] });
+            }
+        }
+        rgba
     }
 }
 
@@ -305,7 +357,7 @@ impl Frame {
 /// When the file cannot be created or encoded.
 pub fn save(path: &Path, width: u32, height: u32, rgba: &[u8]) -> Result<(), FrameError> {
     let image =
-        |error: &dyn std::fmt::Display| FrameError::Image(format!("{}: {error}", path.display()));
+        |error: &dyn fmt::Display| FrameError::Image(format!("{}: {error}", path.display()));
     let file = std::fs::File::create(path).map_err(|error| image(&error))?;
     let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
     encoder.set_color(png::ColorType::Rgba);
