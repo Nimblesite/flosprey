@@ -1,0 +1,12 @@
+[project]
+name = "flutter_buttons"
+source_roots = ["host.ospml", "../../../../src/osprey/examples/flutter_ferroui_sink.ospml", "../../fixtures/buttons.dart", "../../../../src/osprey/packages/flutter/src", "../../../../src/osprey/packages/material_color_utilities/src"]
+entry = "host.ospml"
+dart_sources = ["../../../../src/osprey/packages/flutter/src/foundation.dart", "../../../../src/osprey/packages/flutter/src/gestures.dart", "../../../../src/osprey/packages/flutter/src/painting.dart", "../../../../src/osprey/packages/material_color_utilities/src/color_space.dart", "../../../../src/osprey/packages/material_color_utilities/src/hct_space.dart", "../../../../src/osprey/packages/material_color_utilities/src/dynamic_colors.dart", "../../../../src/osprey/packages/flutter/src/widgets.dart", "../../../../src/osprey/packages/flutter/src/rendering.dart", "../../../../src/osprey/packages/flutter/src/material.dart", "../../fixtures/buttons.dart"]
+default_namespace = "app"
+
+[modules]
+allow_wildcard_imports = true
+
+[analysis]
+diagnostics = false

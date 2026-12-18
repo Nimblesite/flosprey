@@ -1,0 +1,22 @@
+// [FLUTTER-APP-DEMO] FerroUI ProGPU live host for `flutter create`'s counter app (`demo.dart`).
+namespace flutter_ferroui
+
+import fixture::DemoFixture
+import flutter_ferroui_sink
+
+effect KeepSnap
+    keepSnap : DemoFixture::MyHomePageState_Snapshot => Unit
+
+mut snap = DemoFixture::MyHomePageState_empty ()
+
+_render (w, h, tapped, x, y) =
+    handle KeepSnap
+        keepSnap next => snap := next
+    DemoFixture::MyHomePageState_scope (\() =>
+        _ = DemoFixture::MyHomePageState_restore snap
+        drawn = flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, DemoFixture::buildDemo ())
+        _ = perform KeepSnap.keepSnap (DemoFixture::MyHomePageState_snapshot ())
+        drawn)
+
+frame (w, h, tapped, x, y) =
+    try (_render (w, h, tapped, x, y)) ?: -1

@@ -7,8 +7,10 @@ FLUTTER_UPSTREAM ?= ../flutter-upstream
 _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
 _MACOS_EXAMPLES = counter-macos calculator-macos stopwatch-macos todo-macos
 _IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
+_MACOS_APPS = demo-macos cards-macos buttons-macos
+_IOS_APPS = demo-ios cards-ios buttons-ios
 
-.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
 	_upstream-suites _adaptive-reference _bookstore-reference
 
 ## counter-macos: Run Counter on macOS with FerroUI's ProGPU renderer.
@@ -22,6 +24,15 @@ todo-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
 
+## demo-macos: Run flutter create's counter app on macOS with FerroUI's ProGPU renderer.
+demo-macos:
+## cards-macos: Run Flutter's Card variants sample on macOS with FerroUI's ProGPU renderer.
+cards-macos:
+## buttons-macos: Run Flutter's FilledButton sample on macOS with FerroUI's ProGPU renderer.
+buttons-macos:
+$(_MACOS_APPS): %-macos: _setup
+	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
+
 ## counter-ios: Run Counter on the iOS Simulator with FerroUI's ProGPU renderer.
 counter-ios:
 ## calculator-ios: Run Calculator on the iOS Simulator with FerroUI's ProGPU renderer.
@@ -32,6 +43,15 @@ stopwatch-ios:
 todo-ios:
 $(_IOS_EXAMPLES): %-ios: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
+
+## demo-ios: Run flutter create's counter app on the iOS Simulator with FerroUI's ProGPU renderer.
+demo-ios:
+## cards-ios: Run Flutter's Card variants sample on the iOS Simulator with FerroUI's ProGPU renderer.
+cards-ios:
+## buttons-ios: Run Flutter's FilledButton sample on the iOS Simulator with FerroUI's ProGPU renderer.
+buttons-ios:
+$(_IOS_APPS): %-ios: _setup
+	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
 
 ## bookstore-ios: Run the unchanged Bookstore app on the iOS Simulator with the Flutter SDK.
 bookstore-ios:
