@@ -10,15 +10,25 @@ Contracts: [spec 0057](https://github.com/Nimblesite/osprey/blob/main/docs/specs
 
 `xcrun simctl boot` + `simctl install` + `simctl launch` + `simctl io <udid> screenshot` run the full ARM64 iOS Simulator (`OspreyViewHostIOS` + Dart-flavor Flutter app) completely **headless** with no GUI (`DeviceHub.app` / `Simulator.app`) required. Pass `OSPREY_IOS_HEADLESS=1 make counter-ios` to skip opening the simulator GUI — ideal for automated visual-regression goldens and headless CI/E2E runs on macOS runners.
 
+## FerroUI + ProGPU renderer [FLUTTER-RENDERER]
+
+The hard bet: Flutter frames drawn by FerroUI's ProGPU renderer. Today the hosts turn three draw commands (rect, circle, text) into Osprey Native scene shapes; that path goes as soon as the FerroUI host draws the counter.
+
+- [ ] [FLUTTER-RENDERER-FIDELITY] Build `make _fidelity` first: the counter, a Material divider and Bookstore's book list, each drawn by stock Flutter at the pinned SDK with Roboto loaded and saved as the reference PNG. Check: the target reports per-fixture pixel and glyph scores and writes difference images.
+- [ ] [FLUTTER-RENDERER-HOST] A macOS FerroUI host for the four example apps on `@osprey/ferroui` and `libferroui_capi`, ProGPU selected. Check: `counter-macos` runs, taps count, and `_fidelity` scores the counter.
+- [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` to `dart:ui`'s `Canvas` (rounded rects, paths, clips, transforms, save layers, shadows, gradients, images, paragraphs), each mapped once onto ProGPU. Check: the divider and counter fixtures pass the gate.
+- [ ] [FLUTTER-RENDERER-TEXT] Paragraph shaping, metrics and ellipsis through ProGPU's shaper match Flutter. Check: no glyph box off by more than half a logical pixel on the Bookstore list.
+- [ ] [FLUTTER-RENDERER-EXIT] Go/no-go once the three fixtures are scored. Pass → iOS and Android on the same host, then delete the scene-shape path. Miss and the fix is inside ProGPU → measure FerroUI's Skia backend on the same gate. Both miss → drop FerroUI and choose the renderer again. Record the scores and the decision here.
+
 ## Material widgets and ported Material widget test suites
 
-- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: give `url_launcher` and `window_size` a suite; `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`); the Impeller frame calls a `layoutWidget` signature that has changed. Check: each line is deleted because its check passes under GC and ARC.
+- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: give `url_launcher` and `window_size` a suite; `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`) Check: each line is deleted because its check passes under GC and ARC.
 - [ ] [PORT-PUBLISH] Publish `@osprey/flutter` and the packages built on it once the registry accepts `dart_sources`, and every export has a doc comment and an example. Check: `osprey <package> --check` is clean and the publish workflow ships it.
 - [ ] [FLAVOR-DART-FLUTTER-TEST-WIDGETS] Execute the original Flutter Material suites under GC and ARC. The 206 local checks were removed in 7e280530d. The upstream divider suite passes all 14 cases on stock Flutter.
 
 ## Implemented vs Missing Flutter APIs (Scope Honesty)
 
-`@osprey/flutter` is currently a **foundational subset** (~2K LOC) running on Osprey Native's `ui::Drawing` canvas (no Skia/Impeller C++ engine, no Dart VM):
+`@osprey/flutter` is currently a **foundational subset** (~2K LOC) with no Dart VM and no Flutter engine. Its frames are moving to FerroUI's ProGPU renderer ([FLUTTER-RENDERER]):
 
 - **Implemented:** `Key`/`ValueKey`/`NoKey`, `DiagnosticLevel`, `Color`/`Colors`, `Offset`, `Size`, `EdgeInsets`, `TextStyle`, `MainAxisAlignment`, `CrossAxisAlignment`, `BoxConstraints`, `ThemeData`/`ColorScheme`, `BuildContext`, `Icons`, `RenderNode` box layout + `DrawOp` Canvas (`DrawRect`/`DrawCircle`/`DrawText`) + `hitTestRenderTree`, `FlutterApp`/`runApp`/`tapControl`, and 26 widgets (`Text`, `Icon`, `Center`, `Padding`, `SizedBox`, `Container`, `Column`, `Row`, `ElevatedButton`, `TextButton`, `OutlinedButton`, `IconButton`, `FloatingActionButton`, `AppBar`, `Scaffold`, `MaterialApp`, `Card`, `Divider`, `Checkbox`, `Switch`, `Chip`, `ListTile`, `LinearProgressIndicator`, `SnackBar`, `AlertDialog`, `BottomNavigationBar`).
 - **Missing (not yet ported):** `Element` tree & reconciliation, `StatelessWidget`/`StatefulWidget`/`State.setState` classes, `InheritedWidget`, `RenderObject`/`RenderBox` subclass hierarchy, `TextField`/`TextEditingController`/`FocusNode`, `ListView`/`SingleChildScrollView`/`Slivers`, `Stack`/`Positioned`/`Expanded`/`Flexible`/`Wrap`/`Align`/`Opacity`, `Navigator`/routing, `AnimationController`/`Tween`/`Ticker`, `GestureDetector` (drag/longPress/scale), `CustomPaint`/`Path` curves, `Radio`, `Slider`, `Drawer`, `TabBar`/`TabBarView`, `ExpansionTile`, `Tooltip` overlay, `Badge`, `CircleAvatar`, `MaterialBanner`, `Semantics`/accessibility tree, `Directionality`/RTL, and `dart:async` (`Future`/`Stream`).
@@ -63,12 +73,12 @@ Verbatim `flutter_test` declares `expect(dynamic actual, dynamic matcher)` and w
 - [ ] `==` on `Object` dispatches to the class's `operator ==` slot, else identity, as Dart does; `equals(expected)` uses it.
 - [ ] `expect`, `wrapMatcher`, `findsOneWidget` and the other `flutter_test` matchers are ported from `flutter_test/lib/src/matchers.dart` and `package:matcher` with their Dart signatures.
 
-## Mobile Impeller verification [FLAVOR-DART-FLUTTER-IMPELLER]
+## Bookstore on device [FLUTTER-BOOKSTORE]
 
 - [ ] Compile the complete Bookstore source graph with its pinned packages. Bookstore locks `go_router` to 16.3.0. The published package's `lib/` matches the [release source](https://github.com/flutter/packages/tree/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router) byte for byte. With Osprey `69cf792bc`, the app's first diagnostic is at the guarded switch in `app.dart`, and the router reports diagnostics in 18 files, including `Page<void>` inside a callback typedef and the `_NamedPath` named record type. Resolve these in the Dart CST and lower to existing Osprey AST constructs.
 - [ ] Run the original routing acceptance tests through Osprey. In the release checkout, `flutter test test/shell_route_system_back_test.dart test/exception_handling_test.dart` passed all 10 cases on stock Flutter 3.47.4. The full release suite reported 386 passes, two skips and one failure. `extra_codec_test.dart`'s restoration test also fails in isolation with `RestorationBucket` used after disposal.
-- [ ] Use the verified backend for full Bookstore frames, including text, clipping, scrolling, input and navigation. The current targets exercise rectangle rendering in test hosts. The iOS presenter uses the Flutter engine and Dart runtime. At engine `06a2e2a110089dff50fe635cffd2a61e1b24fbcd` upstream publishes an Android standalone SDK. A standalone iOS Metal build remains open.
-- [ ] Run unmodified upstream Material widget suites through Osprey and publish file-level results. The earlier 206 checks are locally written tests. The Flutter lead confirmed their provenance on TMC. Flutter SDK `9584c6713b324636289d067944a46fd6b49df14b` has 920 framework test files matching `packages/flutter/test/**/*_test.dart`, including 195 under `material/`. The divider rendering test above adds one cross-engine fixture.
+- [ ] Draw full Bookstore frames on the FerroUI host, including text, clipping, scrolling, input and navigation ([FLUTTER-RENDERER]). Check: every Bookstore screen passes `_fidelity`.
+- [ ] Run unmodified upstream Material widget suites through Osprey and publish file-level results. The earlier 206 checks are locally written tests. The Flutter lead confirmed their provenance on TMC. Flutter SDK `9584c6713b324636289d067944a46fd6b49df14b` has 920 framework test files matching `packages/flutter/test/**/*_test.dart`, including 195 under `material/`.
 
 Bookstore's pinned `adaptive_navigation` 0.0.10 uses `BottomNavigationBar`, `NavigationRail` and `Drawer`. The three original Flutter suites are in `flutter_test/tests/material` and pass the pinned-source comparison. Stock Flutter 3.47.4 passed all 231 cases with the upstream Skia Gold test configuration. Run `make _adaptive-reference` with the pinned Flutter clone. Osprey's isolated `bottom_navigation_bar_test.dart` run reaches a parser error at `List<String>.generate` under both GC and ARC.
 
@@ -101,8 +111,6 @@ Flutter Test's direct-run reporter supplies the suite result. The runner require
 The runner takes tests and helpers directly from the pinned Flutter Git tree. With no `SUITE` filter it discovers all 195 Material and 393 widget suites, including nested suites. Relative source collection succeeded for all 588 suites. Divider and the nested Material Cupertino theme suite both reached the Flutter library diagnostics under GC and ARC.
 
 - [ ] Compile the pinned Flutter and Flutter Test `lib/` trees. A `--check` of each complete source inventory with the Dec 2 compiler reported diagnostics in 616 of 695 Flutter files and 34 of 41 Flutter Test files. The run used separate manifests for each library and stopped at frontend diagnostics before dependency linking. `make _lint` verifies the complete Dart source inventory and blob contents.
-
-[Upstream standalone SDK and artifact matrix](https://github.com/flutter/flutter/blob/9584c6713b324636289d067944a46fd6b49df14b/engine/src/flutter/impeller/toolkit/interop/README.md)
 
 ## Code health
 

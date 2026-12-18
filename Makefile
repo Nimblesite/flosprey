@@ -9,7 +9,7 @@ _LAID = src/osprey/packages/native src/osprey/packages/graphics src/osprey/packa
 _EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
 
 .PHONY: $(_EXAMPLES) bookstore-ios _help _setup _lint _test _ci _bookstore-osprey-ios _clean \
-	_upstream-suites _adaptive-reference _bookstore-reference _impeller-android _impeller-ios
+	_upstream-suites _adaptive-reference _bookstore-reference
 
 ## counter-ios: Run Counter on the iOS Simulator with Osprey.
 counter-ios:
@@ -66,11 +66,3 @@ _adaptive-reference:
 ## _bookstore-reference: Run Bookstore tests on stock Flutter. DEVICE=<id> runs the device navigation journey.
 _bookstore-reference:
 	bash scripts/mobile/test-bookstore-reference.sh "$(DEVICE)"
-
-## _impeller-android: Render an Osprey Material divider on an arm64 Android device with Impeller and compare every pixel.
-_impeller-android: _setup
-	bash scripts/mobile/test-flutter-impeller.sh
-
-## _impeller-ios: Compare the Osprey Material frame on Impeller Metal with the same widget on Flutter, on the iOS Simulator.
-_impeller-ios: _setup
-	bash scripts/mobile/test-ios-flutter-impeller.sh

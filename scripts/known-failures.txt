@@ -12,7 +12,6 @@ check src/osprey/packages/window_size             # osprey#689: Dart drops `///`
 check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX: Link's builder effects and Option callback
 check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES: Option compared with string, field access on any
 check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
-check src/toolchain/targets/tests/impeller        # FLAVOR-DART-FLUTTER-IMPELLER: frame.ospml calls the old layoutWidget
 
 # Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
 upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index

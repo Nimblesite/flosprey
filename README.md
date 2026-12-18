@@ -18,7 +18,7 @@
 
 <h2>What this is</h2>
 
-<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://ospreynative.dev/">Osprey Native</a>. This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
+<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are moving to <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a>'s ProGPU renderer, kept only while they match stock Flutter pixel for pixel (<a href="docs/specs/flutter.md">[FLUTTER-RENDERER]</a>); today's examples still draw through <a href="https://ospreynative.dev/">Osprey Native</a>. This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
 
 <table>
   <tr>

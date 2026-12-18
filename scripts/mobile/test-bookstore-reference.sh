@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [FLAVOR-DART-FLUTTER-IMPELLER] Launch or test the unchanged Bookstore app with the Flutter SDK.
+# [FLUTTER-BOOKSTORE] Launch or test the unchanged Bookstore app with the Flutter SDK.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mode=${1:-}
