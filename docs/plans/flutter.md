@@ -8,7 +8,7 @@ Contracts: [spec 0057](https://github.com/Nimblesite/osprey/blob/main/docs/specs
 
 ## FerroUI + ProGPU renderer [FLUTTER-RENDERER]
 
-The bet held: `make _fidelity` scores all four fixtures over the gate against stock Flutter (99.5% of pixels within ΔE 2, the ink of every glyph within half a logical pixel, which is 1.5 device pixels), so ProGPU stays ([FLUTTER-RENDERER-EXIT]: go).
+The bet held: `make _fidelity` scores all ten fixtures over the gate against stock Flutter (99.5% of pixels within ΔE 2, the ink of every glyph within half a logical pixel, which is 1.5 device pixels), so ProGPU stays ([FLUTTER-RENDERER-EXIT]: go).
 
 | Fixture | Pixels within ΔE 2 | Glyph ink off by at most |
 | --- | --- | --- |
@@ -16,8 +16,14 @@ The bet held: `make _fidelity` scores all four fixtures over the gate against st
 | Counter page | 99.76% | 0.18 device pixels |
 | Bookstore's book list | 99.62% | 0.20 device pixels |
 | Tiles ending in an ellipsis | 99.55% | 0.20 device pixels |
+| `flutter create --empty` (`hello`) | 99.97% | 0.23 device pixels |
+| `flutter create` counter (`demo`) | 99.75% | 0.18 device pixels |
+| `flutter create` counter after 1 tap (`demo-1`) | 99.76% | 0.18 device pixels |
+| `flutter create` counter after 2 taps (`demo-2`) | 99.75% | 0.18 device pixels |
+| Material 3 `Card` variants (`cards`) | 99.82% | 0.18 device pixels |
+| Material 3 `FilledButton` & tonal (`buttons`) | 99.79% | 0.18 device pixels |
 
-The four apps run on FerroUI ProGPU on macOS (`make counter-macos`) and on the iOS Simulator (`make counter-ios`); the Osprey Native scene-shape renderer is deleted.
+The four example apps (`counter`, `calculator`, `stopwatch`, `todo`) and three ported official samples (`demo`, `cards`, `buttons`) run on FerroUI ProGPU on macOS (`make <name>-macos`) and on the iOS Simulator (`make <name>-ios`); the Osprey Native scene-shape renderer is deleted.
 
 - [x] [FLUTTER-RENDERER-HOST] Give the host crate a window, a clock and input on macOS for the four example apps. Check: `counter-macos` runs and taps count (`0 -> 1 -> 2` verified E2E on native Metal ProGPU via `src/toolchain/hosts/ferroui/src/bin/desktop.rs` and `scripts/desktop/flutter-macos.sh`; all four macOS targets build cleanly).
 - [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles and text runs to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, gradients, images), each mapped once onto ProGPU. Check: a fixture of every Bookstore screen passes the gate.
@@ -34,6 +40,8 @@ The four apps run on FerroUI ProGPU on macOS (`make counter-macos`) and on the i
 - [ ] [FLUTTER-APP-DEMO] Drop `demo.dart`'s two workarounds: `.fromSeed` once dot shorthands reach static members ([osprey#709](https://github.com/Nimblesite/osprey/issues/709)) and `_MyHomePageState` once a host can scope a private State's store ([osprey#701](https://github.com/Nimblesite/osprey/issues/701)). Check: `demo.dart` is `flutter create`'s `lib/main.dart` plus the fixture directives and `buildDemo`, and still passes the gate.
 - [x] [FLUTTER-APP-DEMO] Gate the tapped frames: `demo-1` and `demo-2` are the counter after 1 and 2 taps on the FAB, 99.755% and 99.751% of pixels within ΔE 2. The pressed FAB needs no frame of its own: stock Flutter paints a held FAB exactly as an idle one (0 pixels differ at 150 ms and 1 s into the press).
 - [x] [FLUTTER-APP-DEMO] Measure the host's text options against the demo's residual, which is glyph edges: ProGPU's glyph shader takes 8 samples a row, so a stem edge has 9 coverage levels where Skia's are exact. Each host-side alternative scores worse than the calibrated default (demo 99.752%): unhinted text 99.532%, free (atlas-scaled) placement 99.488%, the frame drawn at twice the ratio and box-filtered 99.577%. Closing the rest needs analytic coverage in FerroUI's glyph shader. Rounded rects filled as paths rather than ProGPU's analytic primitive take the FAB's corner edges from 75 px off to 41 and `buttons` from 99.781% to 99.786%.
+- [x] [FLUTTER-APP-CARDS] Port Flutter's Material 3 `Card` variants sample (`card.2.dart`: elevated, filled, outlined) and gate against unmodified Flutter 3.47.4 (`99.821%` within ΔE 2, `0.18` dev px glyph ink) + run live on iOS Simulator (`make cards-ios`) and macOS (`make cards-macos`). Drop static-factory workaround once [osprey#718](https://github.com/Nimblesite/osprey/issues/718) lands.
+- [x] [FLUTTER-APP-BUTTONS] Port Flutter's Material 3 `FilledButton` & `FilledButton.tonal` sample (`filled_button.0.dart`: enabled, disabled, `ThemeData(colorSchemeSeed: ...)`) and gate against unmodified Flutter 3.47.4 (`99.786%` within ΔE 2, `0.18` dev px glyph ink) + run live on iOS Simulator (`make buttons-ios`) and macOS (`make buttons-macos`). Drop `tonal: true` workaround once [osprey#718](https://github.com/Nimblesite/osprey/issues/718) lands.
 - [ ] [FLUTTER-APP-SEED] Write `material_color_utilities` as upstream once the compiler allows: `round`/`floor`/`ceil`/`toInt` giving `int`, `toDouble` and `dart:math`'s `pi` ([osprey#710](https://github.com/Nimblesite/osprey/issues/710)), `else if` chains of returns ([osprey#713](https://github.com/Nimblesite/osprey/issues/713)), loops that reassign locals ([osprey#715](https://github.com/Nimblesite/osprey/issues/715)), list indexes and shifts that leak `DartThrow` ([osprey#703](https://github.com/Nimblesite/osprey/issues/703)), static closure fields, enum methods with parameters, super-parameter constructors and null promotion of an enum. `ColorScheme.fromSeed` catches the `%` faults Dart never raises and falls back to the baseline. Check: each row of the package's `NOTICE.md` table is gone.
 - [ ] [FLUTTER-APP-SEED] `ThemeData` derives `TextTheme`'s colours from `colorScheme.onSurface` as Flutter's `Typography.material2021` does; the port's `TextTheme` has the baseline `onSurface` fixed, which happens to equal deep purple's. Check: a fixture seeded with a colour whose `onSurface` differs passes the gate.
 - [ ] [FLUTTER-APP-SEED] Raise `material_color_utilities`' coverage threshold to its real figure once `--coverage-json` stops counting comments and prelude lines and stops dropping executed ones ([osprey#717](https://github.com/Nimblesite/osprey/issues/717)); 62% is the misreported number. Check: the package suite reports `hct_space.dart` lines the solver runs.
