@@ -1,0 +1,23 @@
+# [FLUTTER-RENDERER-HOST] The host that draws a Flutter display list with FerroUI's pure-Rust ProGPU renderer.
+# FerroUI's crates come from its source at scripts/ferroui-version, laid into target/ferroui by scripts/ferroui.sh.
+[package]
+name = "osprey-flutter-ferroui"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+ferroui-base = { path = "../../../../target/ferroui/src/FerroUI.Base" }
+ferroui-progpu-rust = { path = "../../../../target/ferroui/src/ProGPU/FerroUI.ProGPU.Rust" }
+png = "0.17"
+
+[lints.clippy]
+all = "deny"
+pedantic = "deny"

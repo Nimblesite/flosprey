@@ -1,0 +1,3 @@
+# Build output goes to the repository's gitignored target folder.
+[build]
+target-dir = "../../../../target/ferroui-host"
