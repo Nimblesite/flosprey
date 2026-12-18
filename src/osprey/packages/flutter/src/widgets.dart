@@ -1612,7 +1612,29 @@ abstract class SingleTickerProviderStateMixin {
 /// `packages/flutter/lib/src/material/tab_controller.dart`.
 class TabController extends ChangeNotifier {
   final int length;
-  final int index;
+  int _index;
+  int _previousIndex;
 
-  const TabController({int initialIndex = 0, required this.length}) : index = initialIndex;
+  /// The ticker provider that drives tab animations.
+  final Object vsync;
+
+  TabController({int initialIndex = 0, required this.length, required this.vsync})
+    : _index = initialIndex,
+      _previousIndex = initialIndex;
+
+  /// The index of the currently selected tab.
+  int get index => _index;
+
+  /// Selects tab `value` and notifies listeners when the selection changes.
+  set index(int value) {
+    if (value == _index || length < 2) {
+      return;
+    }
+    _previousIndex = _index;
+    _index = value;
+    notifyListeners();
+  }
+
+  /// The index of the previously selected tab.
+  int get previousIndex => _previousIndex;
 }
