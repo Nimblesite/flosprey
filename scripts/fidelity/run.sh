@@ -34,7 +34,8 @@ cp scripts/fidelity/fixtures/*.dart "$out/reference/lib/"
 
 echo "==> Osprey compiles the same fixtures; FerroUI's ProGPU draws them"
 scripts/ferroui.sh >/dev/null
-"${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build scripts/fidelity/frame --target="$target" --memory=arc -o "$out/frame.a"
+ar_bin=${OSPREY_AR:-$(command -v llvm-ar || command -v ar)}
+OSPREY_AR="$ar_bin" "${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build scripts/fidelity/frame --target="$target" --memory=arc -o "$out/frame.a"
 # From the crate's folder: its .cargo/config.toml puts the build in target/ferroui-host.
 (cd src/toolchain/hosts/ferroui && OSPREY_FLUTTER_FRAME=$out/frame.a cargo build --release --bins 2> "$out/host-build.log") ||
     { cat "$out/host-build.log"; exit 1; }

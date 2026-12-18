@@ -245,8 +245,8 @@ jobs:
           path: target/flutter-sdk
           filter: blob:none
           persist-credentials: false
-      - name: Install Vulkan software adapter (lavapipe) for headless ProGPU
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers
+      - name: Install Vulkan software adapter (lavapipe) and llvm-ar for headless ProGPU
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers llvm
       - name: Set up Flutter SDK path and cached registry packages
         run: |
           echo "$GITHUB_WORKSPACE/target/flutter-sdk/bin" >> "$GITHUB_PATH"
