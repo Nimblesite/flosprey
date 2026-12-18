@@ -8,10 +8,10 @@
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    IDrawingContextImpl, IFontManagerImpl, IGlyphRunImpl, IPlatformRenderInterface, ITextShaperImpl,
+    IDrawingContextImpl, IFontManagerImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface, ITextShaperImpl,
 };
 use ferroui_base::{FerroLocator, LocatorExtensions, Point, Rect};
-use osprey_flutter_ferroui::frame::{argb_u32, draw_oval, draw_rect, draw_shadow, draw_stroke_rect};
+use osprey_flutter_ferroui::frame::{argb_u32, draw_oval, draw_shadow, draw_stroke_rect, fill_rect, rounded_rect_path};
 use osprey_flutter_ferroui::text::{font_file, icon_text, shape, Faces};
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr};
@@ -241,13 +241,25 @@ pub fn report(line: &str) {
     drop(writeln!(io::stdout().lock(), "{line}"));
 }
 
-/// A display list with its text shaped: `Send`, so a render thread can replay it.
+/// What an op needs built on the UI thread, where `ProGPU`'s services are, before a render thread draws it.
+#[derive(Clone)]
+enum Built {
+    /// Nothing: the op draws from its own fields.
+    Nothing,
+    /// The shaped glyphs of a text op whose font loaded.
+    Glyphs(Arc<dyn IGlyphRunImpl>),
+    /// The path of a rectangle with rounded corners.
+    Path(Arc<dyn IGeometryImpl>),
+}
+
+/// A display list with its text shaped and its rounded rectangles traced: `Send`, so a render thread can
+/// replay it.
 #[derive(Clone, Default)]
 pub struct Frame {
     /// The draw calls, in paint order.
     pub ops: Vec<Op>,
-    /// The glyph run of each op that is text and whose font loaded.
-    runs: Vec<Option<Arc<dyn IGlyphRunImpl>>>,
+    /// What each op had built.
+    built: Vec<Built>,
 }
 
 impl fmt::Debug for Frame {
@@ -260,19 +272,20 @@ impl Frame {
     /// Clears to white and draws every op; text draws its shaped glyph run.
     pub fn replay(&self, ctx: &mut dyn IDrawingContextImpl) {
         ctx.clear(Color::from_uint32(0xffff_ffff));
-        for (op, run) in self.ops.iter().zip(&self.runs) {
-            match (op, run) {
-                (Op::Rect(bounds, radius, argb), _) => draw_rect(ctx, *bounds, *radius, *argb),
+        for (op, built) in self.ops.iter().zip(&self.built) {
+            match (op, built) {
+                (Op::Rect(bounds, _, argb), Built::Path(path)) => fill_rect(ctx, Some(&**path), *bounds, *argb),
+                (Op::Rect(bounds, _, argb), _) => fill_rect(ctx, None, *bounds, *argb),
                 (Op::StrokeRect(bounds, radius, width, argb), _) => {
                     draw_stroke_rect(ctx, *bounds, *radius, *width, *argb);
                 }
                 (Op::Shadow(bounds, radius, elev, argb), _) => draw_shadow(ctx, *bounds, *radius, *elev, *argb),
                 (Op::Oval(bounds, argb), _) => draw_oval(ctx, *bounds, *argb),
-                (Op::Text { argb, .. }, Some(run)) => {
+                (Op::Text { argb, .. }, Built::Glyphs(run)) => {
                     let ink = ImmutableSolidColorBrush::new(Color::from_uint32(*argb));
                     ctx.draw_glyph_run(Some(&ink), &**run);
                 }
-                (Op::Text { .. }, None) => {}
+                (Op::Text { .. }, _) => {}
             }
         }
     }
@@ -351,10 +364,20 @@ impl Painter {
         self.faces.as_mut()?.text_width(&*self.fonts, &*self.shaper, text, file, size, spacing)
     }
 
-    /// Shapes each text op into a glyph run; a font that is missing leaves its text out.
+    /// Shapes each text op into a glyph run and traces each rounded rectangle; a font that is missing
+    /// leaves its text out.
     pub fn frame(&mut self, ops: Vec<Op>) -> Frame {
-        let runs = ops.iter().map(|op| self.run(op)).collect();
-        Frame { ops, runs }
+        let built = ops.iter().map(|op| self.build(op)).collect();
+        Frame { ops, built }
+    }
+
+    /// What `op` needs built before it is drawn.
+    fn build(&mut self, op: &Op) -> Built {
+        match op {
+            Op::Rect(bounds, radius, _) => rounded_rect_path(&*self.render, *bounds, *radius).map_or(Built::Nothing, Built::Path),
+            Op::Text { .. } => self.run(op).map_or(Built::Nothing, Built::Glyphs),
+            Op::StrokeRect(..) | Op::Shadow(..) | Op::Oval(..) => Built::Nothing,
+        }
     }
 
     /// The glyph run of `op` when it is text.

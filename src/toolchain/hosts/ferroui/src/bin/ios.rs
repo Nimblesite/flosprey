@@ -42,7 +42,7 @@ pub mod ios {
     };
     use ferroui_ios::{FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions};
     use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
-    use osprey_flutter_ferroui::frame::draw_rect;
+    use osprey_flutter_ferroui::frame::fill_rect;
     use std::cell::{Cell, RefCell};
     use std::path::{Path, PathBuf};
     use std::rc::Rc;
@@ -215,7 +215,7 @@ pub mod ios {
             self.frame.replay(ctx);
             ctx.set_transform(base);
             let strip = Rect::new(0.0, 0.0, self.bounds.width, self.top);
-            draw_rect(ctx, strip, 0.0, self.frame.top_colour(self.bounds.width).unwrap_or(0xffff_ffff));
+            fill_rect(ctx, None, strip, self.frame.top_colour(self.bounds.width).unwrap_or(0xffff_ffff));
         }
     }
 }

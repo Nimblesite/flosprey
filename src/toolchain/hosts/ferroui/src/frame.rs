@@ -5,12 +5,12 @@ use crate::glyphs::Cell;
 use crate::text::{shape, Faces};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush, IImmutableBrush};
+use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush, IImmutableBrush, SweepDirection};
 use ferroui_base::platform::{
-    IDrawingContextImpl, IFontManagerImpl, IPlatformRenderInterface, IRenderTargetBitmapImpl,
+    IDrawingContextImpl, IFontManagerImpl, IGeometryImpl, IPlatformRenderInterface, IRenderTargetBitmapImpl,
     ITextShaperImpl, PixelFormat,
 };
-use ferroui_base::{FerroLocator, Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
+use ferroui_base::{FerroLocator, Matrix, PixelSize, Point, Rect, RoundedRect, Size, Vector};
 use ferroui_progpu_rust::{ProGpuFontManager, ProGpuPlatformRenderInterface, ProGpuTextShaper};
 use std::fmt;
 use std::path::Path;
@@ -144,12 +144,46 @@ pub fn argb_u32(argb: i64) -> u32 {
     u32::try_from(argb & 0xffff_ffff).unwrap_or(0)
 }
 
-/// Fills a rounded rectangle on any `ProGPU` drawing context.
-pub fn draw_rect(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, radius: f64, argb: u32) {
+/// A rectangle with corners of `radius` as a path; `None` when square.
+///
+/// `ProGPU` fills a path from 8x8 coverage samples a pixel, while its analytic rounded rectangle covers the
+/// pixels an arc crosses more than Flutter does.
+#[must_use]
+pub fn rounded_rect_path(
+    render: &dyn IPlatformRenderInterface,
+    bounds: Rect,
+    radius: f64,
+) -> Option<Arc<dyn IGeometryImpl>> {
+    let r = radius.min(bounds.width / 2.0).min(bounds.height / 2.0);
+    if r <= 0.0 {
+        return None;
+    }
+    let (left, top, right, bottom) = (bounds.x, bounds.y, bounds.right(), bounds.bottom());
+    // Each side from the arc before it, then the arc of the corner it runs into, clockwise from the top.
+    let sides = [
+        (Point::new(right - r, top), Point::new(right, top + r)),
+        (Point::new(right, bottom - r), Point::new(right - r, bottom)),
+        (Point::new(left + r, bottom), Point::new(left, bottom - r)),
+        (Point::new(left, top + r), Point::new(left + r, top)),
+    ];
+    let mut path = render.create_stream_geometry_builder(None);
+    path.begin_figure(Point::new(left + r, top), true);
+    for (side, arc) in sides {
+        path.line_to(side, false);
+        path.arc_to(arc, Size::new(r, r), 0.0, false, SweepDirection::Clockwise, false);
+    }
+    path.end_figure(true);
+    Some(path.to_geometry())
+}
+
+/// Fills `path`, or the rectangle `bounds` when it has no rounded path.
+pub fn fill_rect(ctx: &mut dyn IDrawingContextImpl, path: Option<&dyn IGeometryImpl>, bounds: Rect, argb: u32) {
     let fill = brush(argb);
     let paint: &dyn IBrush = &fill;
-    let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
-    ctx.draw_rectangle(Some(paint), None, rounded, &BoxShadows::default());
+    match path {
+        Some(shape) => ctx.draw_geometry(Some(paint), None, shape),
+        None => ctx.draw_rectangle(Some(paint), None, RoundedRect::from_rect(bounds), &BoxShadows::default()),
+    }
 }
 
 /// Strokes a rounded rectangle inset inside `bounds` (matching Flutter's `BorderSide.strokeAlignInside`).
@@ -264,7 +298,8 @@ impl Frame {
 
     /// Fills a rectangle whose corners are rounded by `radius`.
     pub fn rect(&mut self, bounds: Rect, radius: f64, argb: u32) {
-        draw_rect(&mut *self.context, bounds, radius, argb);
+        let path = rounded_rect_path(&*self.render, bounds, radius);
+        fill_rect(&mut *self.context, path.as_deref(), bounds, argb);
     }
 
     /// Strokes a rounded rectangle inset inside `bounds`.
