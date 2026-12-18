@@ -6,3 +6,5 @@ hello 360 640
 demo 360 640
 demo-1 360 640
 demo-2 360 640
+cards 360 640
+buttons 360 640

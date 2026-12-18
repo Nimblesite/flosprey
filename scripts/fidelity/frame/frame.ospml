@@ -3,6 +3,8 @@
 namespace frame
 
 import fixture::BookListFixture
+import fixture::ButtonsFixture
+import fixture::CardsFixture
 import fixture::CounterFixture
 import fixture::DemoFixture
 import fixture::DividerFixture
@@ -40,6 +42,8 @@ shown (name, draw, tap) = match name
     "demo" => draw (DemoFixture::buildDemo ())
     "demo-1" => tap (DemoFixture::buildDemo (), 1)
     "demo-2" => tap (DemoFixture::buildDemo (), 2)
+    "cards" => draw (CardsFixture::buildCards ())
+    "buttons" => draw (ButtonsFixture::buildButtons ())
     _ => -1
 
 // One fixture at the C boundary: the commands drawn, or -1 when the frame is refused.
