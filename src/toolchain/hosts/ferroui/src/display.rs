@@ -11,7 +11,7 @@ use ferroui_base::platform::{
     IDrawingContextImpl, IFontManagerImpl, IGlyphRunImpl, IPlatformRenderInterface, ITextShaperImpl,
 };
 use ferroui_base::{FerroLocator, LocatorExtensions, Point, Rect};
-use osprey_flutter_ferroui::frame::{argb_u32, draw_oval, draw_rect, draw_shadow};
+use osprey_flutter_ferroui::frame::{argb_u32, draw_oval, draw_rect, draw_shadow, draw_stroke_rect};
 use osprey_flutter_ferroui::text::{font_file, icon_text, shape, Faces};
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr};
@@ -35,6 +35,8 @@ unsafe extern "C" {
 pub enum Op {
     /// A rounded rectangle: bounds, corner radius, ARGB.
     Rect(Rect, f64, u32),
+    /// A stroked rounded rectangle: bounds, corner radius, stroke width, ARGB.
+    StrokeRect(Rect, f64, f64, u32),
     /// A Material shadow: bounds, corner radius, elevation, ARGB.
     Shadow(Rect, f64, f64, u32),
     /// The ellipse inscribed in the bounds, ARGB.
@@ -77,6 +79,20 @@ fn push_op(op: Op) -> i64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn flutter_host_rect(x: f64, y: f64, w: f64, h: f64, radius: f64, argb: i64) -> i64 {
     push_op(Op::Rect(Rect::new(x, y, w, h), radius, argb_u32(argb)))
+}
+
+/// Records a stroked rounded rectangle inset inside its bounds.
+#[unsafe(no_mangle)]
+pub extern "C" fn flutter_host_stroke_rect(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    radius: f64,
+    width: f64,
+    argb: i64,
+) -> i64 {
+    push_op(Op::StrokeRect(Rect::new(x, y, w, h), radius, width, argb_u32(argb)))
 }
 
 /// Records a Material shadow under a rounded rectangle.
@@ -247,6 +263,9 @@ impl Frame {
         for (op, run) in self.ops.iter().zip(&self.runs) {
             match (op, run) {
                 (Op::Rect(bounds, radius, argb), _) => draw_rect(ctx, *bounds, *radius, *argb),
+                (Op::StrokeRect(bounds, radius, width, argb), _) => {
+                    draw_stroke_rect(ctx, *bounds, *radius, *width, *argb);
+                }
                 (Op::Shadow(bounds, radius, elev, argb), _) => draw_shadow(ctx, *bounds, *radius, *elev, *argb),
                 (Op::Oval(bounds, argb), _) => draw_oval(ctx, *bounds, *argb),
                 (Op::Text { argb, .. }, Some(run)) => {
@@ -265,7 +284,7 @@ impl Frame {
             Op::Rect(b, _, _) if (b.width - 56.0).abs() < 1.0 && (b.height - 56.0).abs() < 1.0 => {
                 Some(Point::new(b.x + b.width / 2.0, b.y + b.height / 2.0))
             }
-            Op::Rect(..) | Op::Shadow(..) | Op::Oval(..) | Op::Text { .. } => None,
+            Op::Rect(..) | Op::StrokeRect(..) | Op::Shadow(..) | Op::Oval(..) | Op::Text { .. } => None,
         })
     }
 
@@ -276,7 +295,7 @@ impl Frame {
             .iter()
             .filter_map(|op| match op {
                 Op::Text { text, .. } => Some(text.clone()),
-                Op::Rect(..) | Op::Shadow(..) | Op::Oval(..) => None,
+                Op::Rect(..) | Op::StrokeRect(..) | Op::Shadow(..) | Op::Oval(..) => None,
             })
             .collect()
     }
@@ -286,7 +305,7 @@ impl Frame {
     pub fn top_colour(&self, width: f64) -> Option<u32> {
         self.ops.iter().rev().find_map(|op| match op {
             Op::Rect(b, _, argb) if b.y.abs() < 0.5 && (b.width - width).abs() < 0.5 => Some(*argb),
-            Op::Rect(..) | Op::Shadow(..) | Op::Oval(..) | Op::Text { .. } => None,
+            Op::Rect(..) | Op::StrokeRect(..) | Op::Shadow(..) | Op::Oval(..) | Op::Text { .. } => None,
         })
     }
 }

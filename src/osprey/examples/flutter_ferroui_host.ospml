@@ -3,7 +3,6 @@
 // the frame's `DrawOp` display list straight to FerroUI's ProGPU host.
 namespace flutter_ferroui
 
-import dart_core::Errors
 import flutter::Material
 import flutter::Painting
 import flutter::TextEngine
@@ -16,8 +15,6 @@ effect KeepSnap
 mut snap = App::AppState_empty ()
 
 _render (w, h, tapped, x, y) =
-    handle Errors::DartThrow
-        raise _ => -1
     handle KeepSnap
         keepSnap next => snap := next
     handle TextEngine::TextMeasure

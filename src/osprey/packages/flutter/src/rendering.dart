@@ -31,6 +31,18 @@ class DrawRect extends DrawOp {
   const DrawRect(this.x, this.y, this.width, this.height, this.color, {this.radius = 0.0});
 }
 
+/// Stroked rounded rectangle draw operation (border inset inside bounds, matching `BorderSide.strokeAlignInside`).
+class DrawStrokeRect extends DrawOp {
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final double radius;
+  final double strokeWidth;
+  final int color;
+  const DrawStrokeRect(this.x, this.y, this.width, this.height, this.radius, this.strokeWidth, this.color);
+}
+
 /// [FLUTTER-RENDERER-SHADOW] The shadow a Material surface at `elevation` casts (`Canvas.drawShadow`), under its
 /// rounded rectangle.
 class DrawShadow extends DrawOp {
@@ -86,6 +98,8 @@ class RenderNode {
   final double elevation;
   final double thickness;
   final double radius;
+  final int borderColor;
+  final double borderWidth;
   final TextRun? text;
   final bool enabled;
   final bool checked;
@@ -100,6 +114,8 @@ class RenderNode {
     this.elevation = 0.0,
     this.thickness = 0.0,
     this.radius = 0.0,
+    this.borderColor = 0x00000000,
+    this.borderWidth = 0.0,
     this.text,
     this.enabled = false,
     this.checked = false,
@@ -120,6 +136,8 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     elevation: node.elevation,
     thickness: node.thickness,
     radius: node.radius,
+    borderColor: node.borderColor,
+    borderWidth: node.borderWidth,
     text: node.text,
     enabled: node.enabled,
     checked: node.checked,
@@ -331,13 +349,14 @@ List<RenderNode> _layoutChildrenList(
   BuildContext ctx,
   BoxConstraints childBox,
   bool vertical,
+  double spacing,
   double cursor,
   int index,
   List<RenderNode> acc,
 ) {
   return switch (listGet(items, index)) {
     Error(message: _) => acc,
-    Success(value: final item) => _layoutNextChild(items, item, ctx, childBox, vertical, cursor, index, acc),
+    Success(value: final item) => _layoutNextChild(items, item, ctx, childBox, vertical, spacing, cursor, index, acc),
   };
 }
 
@@ -347,6 +366,7 @@ List<RenderNode> _layoutNextChild(
   BuildContext ctx,
   BoxConstraints childBox,
   bool vertical,
+  double spacing,
   double cursor,
   int index,
   List<RenderNode> acc,
@@ -355,8 +375,8 @@ List<RenderNode> _layoutNextChild(
   final placed = vertical
       ? _shiftNode(laid, Offset(dx: 0.0, dy: cursor))
       : _shiftNode(laid, Offset(dx: cursor, dy: 0.0));
-  final nextCursor = vertical ? cursor + laid.size.height : cursor + laid.size.width;
-  return _layoutChildrenList(items, ctx, childBox, vertical, nextCursor, satAdd(index, 1), listAppend(acc, placed));
+  final nextCursor = (vertical ? cursor + laid.size.height : cursor + laid.size.width) + spacing;
+  return _layoutChildrenList(items, ctx, childBox, vertical, spacing, nextCursor, satAdd(index, 1), listAppend(acc, placed));
 }
 
 double _sumWidth(List<RenderNode> nodes) => foldList(nodes, 0.0, (acc, n) => acc + n.size.width);
@@ -370,7 +390,8 @@ class FlexProps {
   final MainAxisAlignment mainAxisAlignment;
   final MainAxisSize mainAxisSize;
   final CrossAxisAlignment crossAxisAlignment;
-  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment);
+  final double spacing;
+  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment, {this.spacing = 0.0});
 }
 
 /// Children packed at the start of both axes, the flex as small as they are.
@@ -386,8 +407,10 @@ FlexProps _packed(bool vertical) => FlexProps(
 /// by `mainAxisAlignment` and each child placed across by `crossAxisAlignment`.
 RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps flex, BuildContext ctx, BoxConstraints constraints) {
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final laid = _layoutChildrenList(children, ctx, loose, flex.vertical, 0.0, 0, []);
-  final used = flex.vertical ? _sumHeight(laid) : _sumWidth(laid);
+  final laid = _layoutChildrenList(children, ctx, loose, flex.vertical, flex.spacing, 0.0, 0, []);
+  final count = listLength(laid);
+  final gaps = count > 1 ? flex.spacing * toFloat(satSub(count, 1)) : 0.0;
+  final used = (flex.vertical ? _sumHeight(laid) : _sumWidth(laid)) + gaps;
   final thick = flex.vertical ? _maxWidth(laid) : _maxHeight(laid);
   final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
   final extent = flex.mainAxisSize == MainAxisSize.max ? limit : used;
@@ -424,21 +447,70 @@ double _crossOffset(FlexProps flex, double cross, RenderNode node) {
       : (flex.crossAxisAlignment == CrossAxisAlignment.end ? spare : 0.0);
 }
 
-RenderNode _layoutButton(Widget w, String kind, bool enabled, Widget? child, int bg, BuildContext ctx, BoxConstraints constraints) {
-  final pad = EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0);
-  final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final inner = _layoutOptional(child, ctx, deflateConstraints(loose, pad));
-  final width = inner.size.width + 32.0;
-  final height = inner.size.height + 20.0;
-  return RenderNode(
-    widget: w,
-    kind: kind,
-    size: constrainSize(constraints, Size(width: width < 64.0 ? 64.0 : width, height: height < 40.0 ? 40.0 : height)),
-    color: bg,
-    enabled: enabled,
-    children: [_shiftNode(inner, Offset(dx: 16.0, dy: 10.0))],
-  );
+/// Replaces the alpha byte of packed ARGB `argb` with `alpha` (0..255).
+int _withAlpha(int argb, int alpha) => (alpha << 24) | (argb & 0x00FFFFFF);
+
+/// Material 3 visual parameters for one button kind in its enabled or disabled state.
+class _ButtonSpec {
+  final int bg;
+  final int fg;
+  final double elevation;
+  final int borderColor;
+  final double borderWidth;
+  final double horizontalPad;
+  const _ButtonSpec(this.bg, this.fg, this.elevation, this.borderColor, this.borderWidth, this.horizontalPad);
 }
+
+_ButtonSpec _buttonSpec(String kind, bool enabled, ColorScheme scheme) {
+  final disabledBg = _withAlpha(scheme.onSurface, 0x1F);
+  final disabledFg = _withAlpha(scheme.onSurface, 0x61);
+  final outline = scheme.isDark ? 0xFF938F99 : 0xFF79747E;
+  return switch (kind) {
+    'ElevatedButton' => _ButtonSpec(enabled ? scheme.surfaceContainerLow : disabledBg, enabled ? scheme.primary : disabledFg, enabled ? 1.0 : 0.0, Colors.transparent, 0.0, 24.0),
+    'FilledButton' => _ButtonSpec(enabled ? scheme.primary : disabledBg, enabled ? scheme.onPrimary : disabledFg, 0.0, Colors.transparent, 0.0, 24.0),
+    'OutlinedButton' => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, enabled ? outline : disabledBg, 1.0, 24.0),
+    'TextButton' => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, Colors.transparent, 0.0, 12.0),
+    _ => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, Colors.transparent, 0.0, 16.0),
+  };
+}
+
+/// Lays out a Material 3 stadium button centred in its 48 px padded tap target.
+RenderNode _layoutButton(Widget w, String kind, bool enabled, Widget? child, BuildContext ctx, BoxConstraints constraints) {
+  final spec = _buttonSpec(kind, enabled, ctx.theme.colorScheme);
+  final labelStyle = ctx.theme.textTheme.labelLarge.copyWith(color: spec.fg);
+  final styledCtx = _withIconColor(_withTextStyle(ctx, labelStyle), spec.fg);
+  final pad = EdgeInsets.symmetric(horizontal: spec.horizontalPad);
+  final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
+  final inner = _layoutOptional(child, styledCtx, deflateConstraints(loose, pad));
+  final visW = inner.size.width + spec.horizontalPad * 2.0;
+  final visH = inner.size.height + 16.0;
+  final pillSize = constrainSize(constraints, Size(width: visW < 64.0 ? 64.0 : visW, height: visH < 40.0 ? 40.0 : visH));
+  final outerSize = constrainSize(constraints, Size(width: pillSize.width, height: pillSize.height < 48.0 ? 48.0 : pillSize.height));
+  final childShift = Offset(dx: (pillSize.width - inner.size.width) * 0.5, dy: (pillSize.height - inner.size.height) * 0.5);
+  final pill = RenderNode(
+    widget: SizedBox(),
+    kind: 'Material',
+    offset: Offset(dx: 0.0, dy: (outerSize.height - pillSize.height) * 0.5),
+    size: pillSize,
+    color: spec.bg,
+    elevation: spec.elevation,
+    radius: pillSize.height * 0.5,
+    borderColor: spec.borderColor,
+    borderWidth: spec.borderWidth,
+    children: [_shiftNode(inner, childShift)],
+  );
+  return RenderNode(widget: w, kind: kind, size: outerSize, enabled: enabled, children: [pill]);
+}
+
+double _shapeRadius(ShapeBorder shape) => switch (shape) {
+  RoundedRectangleBorder(side: _, borderRadius: final br) => br.topLeft.x,
+  StadiumBorder(side: _) => 0.0,
+};
+
+BorderSide _shapeSide(ShapeBorder shape) => switch (shape) {
+  RoundedRectangleBorder(side: final s, borderRadius: _) => s,
+  StadiumBorder(side: final s) => s,
+};
 
 RenderNode _layoutCard(
   Widget w,
@@ -471,6 +543,7 @@ RenderNode _layoutCard(
       ? RoundedRectangleBorder(side: BorderSide(color: scheme.outlineVariant), borderRadius: defaultRadius)
       : RoundedRectangleBorder(borderRadius: defaultRadius);
   final effectiveShape = shape ?? defaultShape;
+  final border = _shapeSide(effectiveShape);
   final clip = clipBehavior ?? Clip.none;
   final inner = _layoutOptional(child, ctx, deflateConstraints(constraints, m));
   final matWidget = makeMaterial(bg, shadow, tint, elev, effectiveShape, clip, child);
@@ -480,6 +553,9 @@ RenderNode _layoutCard(
     size: inner.size,
     color: bg,
     elevation: elev,
+    radius: _shapeRadius(effectiveShape),
+    borderColor: border.color,
+    borderWidth: border.width,
     children: [inner],
   );
   final padWidget = Padding(padding: m, child: matWidget);
@@ -493,7 +569,6 @@ RenderNode _layoutCard(
     widget: w,
     kind: 'Card',
     size: constrainSize(constraints, padNode.size),
-    color: bg,
     elevation: elev,
     children: [padNode],
   );
@@ -733,12 +808,12 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Directionality(textDirection: _, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, ctx, constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
     SingleChildScrollView(child: final ch) => _wrapChild(widget, 'SingleChildScrollView', _layoutOptional(ch, ctx, constraints)),
-    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: _, children: final cs) =>
-      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca), ctx, constraints),
-    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: _, children: final cs) =>
-      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca), ctx, constraints),
-    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, clipBehavior: _, spacing: _, children: final cs) =>
-      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca), ctx, constraints),
+    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
+    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
+    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, clipBehavior: _, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
     Flexible(flex: _, fit: _, child: final ch) => _wrapChild(widget, 'Flexible', layoutWidget(ch, ctx, constraints)),
     Stack(alignment: _, textDirection: _, fit: _, clipBehavior: _, children: final cs) => _layoutFlex(widget, 'Stack', cs, _packed(true), ctx, constraints),
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
@@ -751,11 +826,11 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutAxisDivider(widget, 'Divider', false, h, t, ind, end, c, r, ctx, constraints),
     VerticalDivider(width: final w, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
       _layoutAxisDivider(widget, 'VerticalDivider', true, w, t, ind, end, c, r, ctx, constraints),
-    ElevatedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'ElevatedButton', _isPresent(op), ch, ctx.theme.colorScheme.primary, ctx, constraints),
-    TextButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'TextButton', _isPresent(op), ch, Colors.transparent, ctx, constraints),
-    CupertinoButton(child: final ch, onPressed: final op) => _layoutButton(widget, 'CupertinoButton', _isPresent(op), ch, Colors.transparent, ctx, constraints),
-    FilledButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'FilledButton', _isPresent(op), ch, ctx.theme.colorScheme.primary, ctx, constraints),
-    OutlinedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'OutlinedButton', _isPresent(op), ch, Colors.transparent, ctx, constraints),
+    ElevatedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'ElevatedButton', _isPresent(op), ch, ctx, constraints),
+    TextButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'TextButton', _isPresent(op), ch, ctx, constraints),
+    CupertinoButton(child: final ch, onPressed: final op) => _layoutButton(widget, 'CupertinoButton', _isPresent(op), ch, ctx, constraints),
+    FilledButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'FilledButton', _isPresent(op), ch, ctx, constraints),
+    OutlinedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'OutlinedButton', _isPresent(op), ch, ctx, constraints),
     IconButton(icon: final ic, onPressed: final op, tooltip: _, iconSize: _) => _sizedNode(
       widget,
       'IconButton',
@@ -987,7 +1062,10 @@ List<DrawOp> _paintNode(RenderNode node, double ox, double oy, List<DrawOp> acc)
     Some(value: final run) => listAppend(acc, DrawText(x: x, y: y, fontSize: node.fontSize, color: node.color, run: run)),
     null => _paintBox(node, x, y, acc),
   };
-  return foldList(node.children, painted, (ops, child) => _paintNode(child, x, y, ops));
+  final withKids = foldList(node.children, painted, (ops, child) => _paintNode(child, x, y, ops));
+  return node.borderWidth > 0.0 && node.borderColor != Colors.transparent
+      ? listAppend(withKids, DrawStrokeRect(x: x, y: y, width: node.size.width, height: node.size.height, radius: node.radius, strokeWidth: node.borderWidth, color: node.borderColor))
+      : withKids;
 }
 
 /// The box of a node: nothing when transparent, else its shadow when raised, then its rounded rectangle.
@@ -1007,6 +1085,7 @@ List<DrawOp> _paintBox(RenderNode node, double x, double y, List<DrawOp> acc) {
 List<T> mapDrawOps<T>(
   List<DrawOp> ops,
   T Function(double, double, double, double, double, int, int) onRect,
+  T Function(double, double, double, double, double, double, int, int) onStrokeRect,
   T Function(double, double, double, double, double, double, int, int) onShadow,
   T Function(double, double, double, int, int) onCircle,
   T Function(TextRun, double, double, double, int, int) onText,
@@ -1016,6 +1095,8 @@ List<T> mapDrawOps<T>(
     return listAppend(shapes, switch (op) {
       DrawRect(x: final x, y: final y, width: final w, height: final h, color: final c, radius: final r) =>
         onRect(x, y, w, h, r, c, depth),
+      DrawStrokeRect(x: final x, y: final y, width: final w, height: final h, radius: final r, strokeWidth: final sw, color: final c) =>
+        onStrokeRect(x, y, w, h, r, sw, c, depth),
       DrawShadow(x: final x, y: final y, width: final w, height: final h, radius: final r, elevation: final e, color: final c) =>
         onShadow(x, y, w, h, r, e, c, depth),
       DrawCircle(cx: final cx, cy: final cy, radius: final r, color: final c) =>

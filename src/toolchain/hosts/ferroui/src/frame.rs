@@ -3,9 +3,9 @@
 
 use crate::glyphs::Cell;
 use crate::text::{shape, Faces};
-use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush};
+use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush, IImmutableBrush};
 use ferroui_base::platform::{
     IDrawingContextImpl, IFontManagerImpl, IPlatformRenderInterface, IRenderTargetBitmapImpl,
     ITextShaperImpl, PixelFormat,
@@ -151,6 +151,31 @@ pub fn draw_rect(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, radius: f64, a
     ctx.draw_rectangle(Some(paint), None, rounded, &BoxShadows::default());
 }
 
+/// Strokes a rounded rectangle inset inside `bounds` (matching Flutter's `BorderSide.strokeAlignInside`).
+pub fn draw_stroke_rect(
+    ctx: &mut dyn IDrawingContextImpl,
+    bounds: Rect,
+    radius: f64,
+    width: f64,
+    argb: u32,
+) {
+    if width <= 0.0 || (argb >> 24) == 0 {
+        return;
+    }
+    let inset = width * 0.5;
+    let inner = Rect::new(
+        bounds.x + inset,
+        bounds.y + inset,
+        (bounds.width - width).max(0.0),
+        (bounds.height - width).max(0.0),
+    );
+    let inner_r = (radius - inset).max(0.0);
+    let stroke: Rc<dyn IImmutableBrush> = Rc::new(brush(argb));
+    let pen = ImmutablePen::with_brush(Some(stroke), width);
+    let rounded = RoundedRect::from_radius_xy(inner, inner_r, inner_r);
+    ctx.draw_rectangle(None, Some(&pen), rounded, &BoxShadows::default());
+}
+
 /// Fills an ellipse inscribed in `bounds` on any `ProGPU` drawing context.
 pub fn draw_oval(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, argb: u32) {
     let fill = brush(argb);
@@ -225,6 +250,11 @@ impl Frame {
     /// Fills a rectangle whose corners are rounded by `radius`.
     pub fn rect(&mut self, bounds: Rect, radius: f64, argb: u32) {
         draw_rect(&mut *self.context, bounds, radius, argb);
+    }
+
+    /// Strokes a rounded rectangle inset inside `bounds`.
+    pub fn stroke_rect(&mut self, bounds: Rect, radius: f64, width: f64, argb: u32) {
+        draw_stroke_rect(&mut *self.context, bounds, radius, width, argb);
     }
 
     /// Fills the ellipse inscribed in `bounds`.

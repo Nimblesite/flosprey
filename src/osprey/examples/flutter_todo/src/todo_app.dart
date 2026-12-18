@@ -130,6 +130,7 @@ class AppState extends State<TodoApp> {
                 ),
                 Column(
                   mainAxisAlignment: MainAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: rows,
                 ),

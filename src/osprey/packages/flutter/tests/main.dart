@@ -89,6 +89,7 @@ _frame() {
   final shapes = mapDrawOps(
     frameOps(),
     (x, y, w, h, _r, _c, _d) => 'box@$x,$y+$w,$h',
+    (x, y, w, h, _r, _sw, _c, _d) => 'border@$x,$y+$w,$h',
     (_x, _y, _w, _h, _r, _e, _c, _d) => 'shadow',
     (_cx, _cy, _r, _c, _d) => 'disc',
     (run, _x, _y, _sz, _c, _d) => run.text,

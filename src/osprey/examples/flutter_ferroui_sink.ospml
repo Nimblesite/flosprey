@@ -6,6 +6,7 @@ import flutter::Painting
 import flutter::Rendering
 
 extern flutter_host_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (argb : int) -> int
+extern flutter_host_stroke_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (width : float) (argb : int) -> int
 extern flutter_host_shadow (x : float) (y : float) (w : float) (h : float) (radius : float) (elevation : float) (argb : int) -> int
 extern flutter_host_oval (x : float) (y : float) (w : float) (h : float) (argb : int) -> int
 extern flutter_host_text (text : string) (glyph : int) (family : string) (weight : int) (spacing : float) (x : float) (baseline : float) (size : float) (argb : int) -> int
@@ -29,6 +30,7 @@ drawn results = match foldList (results, 0, \(sum, status) => satAdd (sum, statu
 emit ops = drawn (Rendering::mapDrawOps (
     ops,
     \(x, y, width, height, radius, color, _) => flutter_host_rect (x, y, width, height, radius, color),
+    \(x, y, width, height, radius, strokeWidth, color, _) => flutter_host_stroke_rect (x, y, width, height, radius, strokeWidth, color),
     \(x, y, width, height, radius, elevation, color, _) => flutter_host_shadow (x, y, width, height, radius, elevation, color),
     \(cx, cy, r, color, _) => flutter_host_oval (cx - r, cy - r, r * 2.0, r * 2.0, color),
     \(run, x, y, size, color, _) => flutter_host_text (run.text, run.codePoint, run.fontFamily, run.weight, run.letterSpacing, x, y + run.baseline, size, color)

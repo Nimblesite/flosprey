@@ -38,6 +38,7 @@ extract ops = Rendering::mapDrawOps (
     ops,
     \(x, y, w, h, _, _, _) => rectProbe (x, y, w, h),
     \(x, y, _, _, _, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y),
+    \(x, y, _, _, _, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y),
     \(cx, cy, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = cx, probeY = cy),
     \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = run.text, probeX = x + 2.0, probeY = y + 2.0)
 )

@@ -56,6 +56,23 @@ pub extern "C" fn flutter_host_rect(x: f64, y: f64, w: f64, h: f64, radius: f64,
     })
 }
 
+/// Strokes a rounded rectangle inset inside its bounds.
+#[unsafe(no_mangle)]
+pub extern "C" fn flutter_host_stroke_rect(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    radius: f64,
+    width: f64,
+    argb: i64,
+) -> i64 {
+    on_frame(|frame| {
+        frame.stroke_rect(Rect::new(x, y, w, h), radius, width, colour(argb));
+        true
+    })
+}
+
 /// Fills the ellipse inscribed in the rectangle.
 #[unsafe(no_mangle)]
 pub extern "C" fn flutter_host_oval(x: f64, y: f64, w: f64, h: f64, argb: i64) -> i64 {

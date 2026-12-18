@@ -120,3 +120,19 @@ pub fn font_file(family: &str, weight: i64) -> &'static str {
 pub fn width(glyphs: &[GlyphInfo]) -> f64 {
     glyphs.iter().map(|glyph| glyph.glyph_advance).sum()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{font_file, icon_text};
+
+    #[test]
+    fn maps_font_families_and_icon_code_points() {
+        assert_eq!(font_file("MaterialIcons", 400), "MaterialIcons-Regular.otf");
+        assert_eq!(font_file("Roboto", 700), "Roboto-Bold.ttf");
+        assert_eq!(font_file("Roboto", 500), "Roboto-Medium.ttf");
+        assert_eq!(font_file("Roboto", 400), "Roboto-Regular.ttf");
+        assert_eq!(icon_text(0), None);
+        assert_eq!(icon_text(-1), None);
+        assert_eq!(icon_text(0xe047), Some("\u{e047}".to_owned()));
+    }
+}
