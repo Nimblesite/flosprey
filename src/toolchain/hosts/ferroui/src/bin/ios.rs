@@ -26,7 +26,7 @@ pub mod ios {
     #![expect(unsafe_code, reason = "starts the linked Osprey app through its C ABI")]
     #![expect(clippy::float_arithmetic, reason = "the safe area offsets real-valued logical pixels")]
 
-    use super::display::{capture, log, osprey_main, report, Frame, Op, Painter, APP_STAMP};
+    use super::display::{capture_frame, log, osprey_main, report, Frame, APP_STAMP};
     use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerReleasedEventArgs};
     use ferroui_base::interactivity::InteractiveImpl;
     use ferroui_base::layout::LayoutableImpl;
@@ -44,7 +44,7 @@ pub mod ios {
     use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
     use osprey_flutter_ferroui::frame::draw_rect;
     use std::cell::{Cell, RefCell};
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::rc::Rc;
     use std::sync::Arc;
     use std::time::Duration;
@@ -100,8 +100,8 @@ pub mod ios {
     struct FlutterView {
         /// The `FerroUI` control.
         base: Control,
-        /// Shapes text; made on the first render, once `ProGPU` is registered.
-        painter: RefCell<Option<Painter>>,
+        /// The bundle directory holding the Material font files.
+        font_dir: Option<PathBuf>,
         /// The last frame Osprey drew.
         last_good: RefCell<Arc<Frame>>,
         /// The tap the next frame handles, in view coordinates.
@@ -128,8 +128,8 @@ pub mod ios {
             this.watch_insets();
             let (width, height, top) = (this.bounds().width, this.bounds().height, this.safe_top());
             let tap = this.pending_tap.take().map(|pt| Point::new(pt.x, pt.y - top));
-            match capture(width, height - top, tap) {
-                Ok(ops) => *this.last_good.borrow_mut() = Arc::new(this.shape(ops)),
+            match capture_frame(width, height - top, tap, this.font_dir.as_deref()) {
+                Ok(frame) => *this.last_good.borrow_mut() = Arc::new(frame),
                 Err(reason) => log(&format!("refused frame (keeping last good): {reason}")),
             }
             let frame = Arc::clone(&this.last_good.borrow());
@@ -140,11 +140,12 @@ pub mod ios {
     }
 
     impl FlutterView {
-        /// A view with no frame yet.
+        /// A view with no frame yet; fonts sit beside the executable in the app bundle.
         fn new() -> Ref<Self> {
+            let font_dir = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
             instantiate(Self {
                 base: Control::construct(),
-                painter: RefCell::new(None),
+                font_dir,
                 last_good: RefCell::new(Arc::default()),
                 pending_tap: Cell::new(None),
                 insets_watch: RefCell::new(None),
@@ -188,16 +189,6 @@ pub mod ios {
                 }
             });
             *slot = self.insets().map(|insets| insets.safe_area_changed(redraw));
-        }
-
-        /// Shapes on the UI thread, whose locator holds `ProGPU`'s services; fonts sit beside the executable.
-        fn shape(&self, ops: Vec<Op>) -> Frame {
-            let mut slot = self.painter.borrow_mut();
-            let painter = slot.get_or_insert_with(|| {
-                let bundle = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
-                Painter::new(bundle.as_deref())
-            });
-            painter.frame(ops)
         }
     }
 

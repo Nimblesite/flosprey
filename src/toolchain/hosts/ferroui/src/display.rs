@@ -12,7 +12,7 @@ use ferroui_base::platform::{
 };
 use ferroui_base::{FerroLocator, LocatorExtensions, Point, Rect};
 use osprey_flutter_ferroui::frame::{argb_u32, draw_oval, draw_rect, draw_shadow};
-use osprey_flutter_ferroui::text::{font_file, shape, Faces};
+use osprey_flutter_ferroui::text::{font_file, icon_text, shape, Faces};
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr};
 use std::fmt;
@@ -59,6 +59,8 @@ pub enum Op {
 thread_local! {
     /// The display list of the frame Osprey is running, if any.
     static RECORDED: RefCell<Option<Vec<Op>>> = const { RefCell::new(None) };
+    /// The UI thread's `ProGPU` painter, used for both text measurement during layout and shaping.
+    static PAINTER: RefCell<Option<Painter>> = const { RefCell::new(None) };
 }
 
 /// Appends `op` to the recording frame: 1, or -1 when no frame is recording.
@@ -118,9 +120,8 @@ pub unsafe extern "C" fn flutter_host_text(
     let (Some(text), Some(family)) = (unsafe { borrowed(text) }, unsafe { borrowed(family) }) else {
         return -1;
     };
-    let icon = u32::try_from(glyph).ok().filter(|&cp| cp != 0).and_then(char::from_u32).map(String::from);
     push_op(Op::Text {
-        text: icon.unwrap_or_else(|| text.to_owned()),
+        text: icon_text(glyph).unwrap_or_else(|| text.to_owned()),
         file: font_file(family, weight),
         spacing,
         origin: Point::new(x + spacing / 2.0, baseline),
@@ -129,17 +130,89 @@ pub unsafe extern "C" fn flutter_host_text(
     })
 }
 
-/// Runs one Osprey frame at `width` x `height` logical pixels, with an optional tap, and returns its display list.
+/// Queries the UI thread's `ProGPU` painter for text metrics, if initialized and the font is loaded.
+fn measured(measure: impl FnOnce(&mut Painter) -> Option<f64>) -> Option<f64> {
+    PAINTER.with_borrow_mut(|slot| slot.as_mut().and_then(measure))
+}
+
+/// The advance width of `text` in `family` at `weight` and `size`, each glyph followed by `spacing`.
+///
+/// # Safety
+/// `text` and `family` are NUL-terminated strings that outlive the call, as Osprey passes them.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn flutter_host_text_width(
+    text: *const c_char,
+    family: *const c_char,
+    weight: i64,
+    size: f64,
+    spacing: f64,
+) -> f64 {
+    // SAFETY: see the function's contract.
+    let (Some(text), Some(family)) = (unsafe { borrowed(text) }, unsafe { borrowed(family) }) else {
+        return 0.0;
+    };
+    let file = font_file(family, weight);
+    measured(|painter| painter.text_width(text, file, size, spacing)).unwrap_or_else(|| {
+        let count = f64::from(u32::try_from(text.chars().count()).unwrap_or(u32::MAX));
+        count * size * 0.6
+    })
+}
+
+/// The ascent of `family` at `weight` and `size`.
+///
+/// # Safety
+/// `family` is a NUL-terminated string that outlives the call, as Osprey passes it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn flutter_host_ascent(family: *const c_char, weight: i64, size: f64) -> f64 {
+    // SAFETY: see the function's contract.
+    let Some(family) = (unsafe { borrowed(family) }) else {
+        return size * 1.12;
+    };
+    let file = font_file(family, weight);
+    measured(|painter| painter.vertical_metrics(file, size).map(|(ascent, _)| ascent)).unwrap_or(size * 1.12)
+}
+
+/// The descent of `family` at `weight` and `size`.
+///
+/// # Safety
+/// `family` is a NUL-terminated string that outlives the call, as Osprey passes it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn flutter_host_descent(family: *const c_char, weight: i64, size: f64) -> f64 {
+    // SAFETY: see the function's contract.
+    let Some(family) = (unsafe { borrowed(family) }) else {
+        return size * 0.28;
+    };
+    let file = font_file(family, weight);
+    measured(|painter| painter.vertical_metrics(file, size).map(|(_, descent)| descent)).unwrap_or(size * 0.28)
+}
+
+/// Ensures the UI thread's `ProGPU` painter is ready, runs one Osprey frame with real text metrics,
+/// and returns its shaped [`Frame`].
 ///
 /// # Errors
 /// The frame's size when Osprey refused or faulted it.
-pub fn capture(width: f64, height: f64, tap: Option<Point>) -> Result<Vec<Op>, String> {
+pub fn capture_frame(
+    width: f64,
+    height: f64,
+    tap: Option<Point>,
+    font_dir: Option<&Path>,
+) -> Result<Frame, String> {
+    PAINTER.with_borrow_mut(|slot| {
+        if slot.is_none() {
+            *slot = Some(Painter::new(font_dir));
+        }
+    });
     RECORDED.set(Some(Vec::new()));
     let (tapped, x, y) = tap.map_or((false, 0.0, 0.0), |pt| (true, pt.x, pt.y));
     // SAFETY: called on the one UI thread; Osprey exports `osprey_flutter_ferroui_frame`.
     let status = unsafe { osprey_flutter_ferroui_frame(width, height, tapped, x, y) };
     let ops = RECORDED.take().unwrap_or_default();
-    if status < 0 { Err(format!("Osprey refused frame ({width}x{height})")) } else { Ok(ops) }
+    if status < 0 {
+        return Err(format!("Osprey refused frame ({width}x{height})"));
+    }
+    Ok(PAINTER.with_borrow_mut(|slot| {
+        slot.as_mut().map_or_else(Frame::default, |painter| painter.frame(ops))
+    }))
 }
 
 /// Writes one line of the host's log to standard error; a closed stream drops it.
@@ -247,6 +320,16 @@ impl Painter {
             shaper: locator.get_required_service::<dyn ITextShaperImpl>(),
             faces: font_dir.map(Faces::new),
         }
+    }
+
+    /// The ascent and descent of the face in `file` at `size`.
+    pub fn vertical_metrics(&mut self, file: &str, size: f64) -> Option<(f64, f64)> {
+        self.faces.as_mut()?.vertical_metrics(&*self.fonts, file, size)
+    }
+
+    /// The advance width of `text` in `file` at `size`, each glyph followed by `spacing`.
+    pub fn text_width(&mut self, text: &str, file: &str, size: f64, spacing: f64) -> Option<f64> {
+        self.faces.as_mut()?.text_width(&*self.fonts, &*self.shaper, text, file, size, spacing)
     }
 
     /// Shapes each text op into a glyph run; a font that is missing leaves its text out.

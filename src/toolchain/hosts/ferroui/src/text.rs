@@ -48,6 +48,43 @@ impl Faces {
         let face = GlyphTypeface::new(platform, FontSimulations::None).ok()?;
         Some(Rc::clone(self.loaded.entry(file.to_owned()).or_insert(face)))
     }
+
+    /// The ascent and descent of the face in `file` at `size`, or `None` when the font is missing.
+    #[expect(clippy::float_arithmetic, reason = "scales font design units to logical pixels")]
+    pub fn vertical_metrics(
+        &mut self,
+        fonts: &dyn IFontManagerImpl,
+        file: &str,
+        size: f64,
+    ) -> Option<(f64, f64)> {
+        let face = self.face(fonts, file)?;
+        let metrics = face.metrics();
+        let scale = size / f64::from(metrics.design_em_height);
+        Some((
+            f64::from(metrics.ascent.abs()) * scale,
+            f64::from(metrics.descent.abs()) * scale,
+        ))
+    }
+
+    /// The advance width of `text` in `file` at `size`, each glyph followed by `spacing`.
+    pub fn text_width(
+        &mut self,
+        fonts: &dyn IFontManagerImpl,
+        shaper: &dyn ITextShaperImpl,
+        text: &str,
+        file: &str,
+        size: f64,
+        spacing: f64,
+    ) -> Option<f64> {
+        let face = self.face(fonts, file)?;
+        Some(width(&shape(shaper, &face, text, size, spacing)))
+    }
+}
+
+/// The icon of code point `glyph`, or `None` when it is 0 or not a character.
+#[must_use]
+pub fn icon_text(glyph: i64) -> Option<String> {
+    u32::try_from(glyph).ok().filter(|&point| point != 0).and_then(char::from_u32).map(String::from)
 }
 
 /// The glyphs of `text` at `size`, left to right, each followed by `spacing`.

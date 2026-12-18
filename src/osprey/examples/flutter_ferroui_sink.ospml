@@ -2,12 +2,23 @@
 // commands to FerroUI's ProGPU host (`src/toolchain/hosts/ferroui`).
 namespace flutter_ferroui_sink
 
+import flutter::Painting
 import flutter::Rendering
 
 extern flutter_host_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (argb : int) -> int
 extern flutter_host_shadow (x : float) (y : float) (w : float) (h : float) (radius : float) (elevation : float) (argb : int) -> int
 extern flutter_host_oval (x : float) (y : float) (w : float) (h : float) (argb : int) -> int
 extern flutter_host_text (text : string) (glyph : int) (family : string) (weight : int) (spacing : float) (x : float) (baseline : float) (size : float) (argb : int) -> int
+extern flutter_host_text_width (text : string) (family : string) (weight : int) (size : float) (spacing : float) -> float ![]
+extern flutter_host_ascent (family : string) (weight : int) (size : float) -> float ![]
+extern flutter_host_descent (family : string) (weight : int) (size : float) -> float ![]
+
+// The host's text engine, as the port's layout asks for it ([FLUTTER-RENDERER-TEXT]).
+measure (text, family, weight, size, spacing) = Painting::TextMetrics(
+    width = flutter_host_text_width (text, family, weight, size, spacing),
+    ascent = flutter_host_ascent (family, weight, size),
+    descent = flutter_host_descent (family, weight, size)
+)
 
 // The number of commands the host drew, or -1 when it refused one: the host answers 1 for each it draws.
 drawn results = match foldList (results, 0, \(sum, status) => satAdd (sum, status)) == length results

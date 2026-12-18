@@ -2,7 +2,7 @@
 #![expect(clippy::float_arithmetic, reason = "geometry, shadows and device scaling are in real-valued logical pixels")]
 
 use crate::glyphs::Cell;
-use crate::text::{shape, width, Faces};
+use crate::text::{shape, Faces};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush};
@@ -243,16 +243,9 @@ impl Frame {
     /// # Errors
     /// When the font file cannot be read.
     pub fn vertical_metrics(&mut self, file: &str, size: f64) -> Result<(f64, f64), FrameError> {
-        let face = self
-            .faces
-            .face(&*self.fonts, file)
-            .ok_or_else(|| FrameError::Font(file.to_owned()))?;
-        let metrics = face.metrics();
-        let scale = size / f64::from(metrics.design_em_height);
-        Ok((
-            f64::from(metrics.ascent.abs()) * scale,
-            f64::from(metrics.descent.abs()) * scale,
-        ))
+        self.faces
+            .vertical_metrics(&*self.fonts, file, size)
+            .ok_or_else(|| FrameError::Font(file.to_owned()))
     }
 
     /// The advance width of `text` in the face of `file` at `size`, each glyph followed by `spacing`.
@@ -266,11 +259,9 @@ impl Frame {
         size: f64,
         spacing: f64,
     ) -> Result<f64, FrameError> {
-        let face = self
-            .faces
-            .face(&*self.fonts, file)
-            .ok_or_else(|| FrameError::Font(file.to_owned()))?;
-        Ok(width(&shape(&*self.shaper, &face, text, size, spacing)))
+        self.faces
+            .text_width(&*self.fonts, &*self.shaper, text, file, size, spacing)
+            .ok_or_else(|| FrameError::Font(file.to_owned()))
     }
 
     /// Draws one line of `text` with its baseline starting at `origin`, each glyph followed by `spacing`.

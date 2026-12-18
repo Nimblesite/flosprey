@@ -9,6 +9,7 @@ namespace flutter_tap_tests
 import flutter::Painting
 import flutter::Material
 import flutter::Rendering
+import flutter::TextEngine
 import flutter_app::App
 
 type Hit = NoHit | At float float
@@ -71,11 +72,11 @@ miss step =
     _ = print "FAIL [${step}]: target not found in painted frameOps"
     1
 
-captureFrame (down, x, y) = try (Material::RootBinding_scope (\() =>
+captureFrame (down, x, y) = try (TextEngine::withEstimatedText (\() => Material::RootBinding_scope (\() =>
     _ = Material::setSurface (Painting::Size(width = 393.0, height = 852.0))
     _ = Material::setPointer (down, x, y)
     _ = App::main ()
-    Material::frameOps ())) ?: []
+    Material::frameOps ()))) ?: []
 
 runFrame (snap, down, x, y) =
     App::AppState_scope (\() =>

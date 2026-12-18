@@ -6,7 +6,7 @@
 use ferroui_base::{Point, Rect};
 use osprey_flutter_ferroui::frame::argb_u32 as colour;
 use osprey_flutter_ferroui::glyphs::write_cells;
-use osprey_flutter_ferroui::text::font_file;
+use osprey_flutter_ferroui::text::{font_file, icon_text};
 use osprey_flutter_ferroui::{save, Frame};
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr, CString};
@@ -103,7 +103,7 @@ pub unsafe extern "C" fn flutter_host_text(
     else {
         return -1;
     };
-    let line = icon(glyph).unwrap_or_else(|| text.to_owned());
+    let line = icon_text(glyph).unwrap_or_else(|| text.to_owned());
     // Flutter's paragraph puts half of the letter spacing before each glyph and half after it.
     let origin = Point::new(spacing.mul_add(0.5, x), baseline);
     on_frame(|frame| {
@@ -118,11 +118,6 @@ pub unsafe extern "C" fn flutter_host_text(
             )
             .is_ok()
     })
-}
-
-/// The icon of code point `glyph`, or `None` when it is 0 or not a character.
-fn icon(glyph: i64) -> Option<String> {
-    u32::try_from(glyph).ok().filter(|&point| point != 0).and_then(char::from_u32).map(String::from)
 }
 
 /// A measure of the active frame's text engine, or -1 when no frame is open or the font is missing.

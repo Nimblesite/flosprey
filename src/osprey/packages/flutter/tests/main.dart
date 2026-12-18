@@ -105,43 +105,45 @@ _tapAt(app, x, y) {
 }
 
 main() {
-  final app = CounterApp(count: 3);
-  runApp(app);
-  final mounted = runAppWithSize(app, const Size(800.0, 600.0));
-  final ops = frameOps();
-  final nodes = _countNodes(mounted.root);
-  print('kind=${mounted.root.kind} size=${mounted.root.size.width}x${mounted.root.size.height} nodes=$nodes ops=${listLength(ops)}');
-  const tapApp = TapCounter();
-  setSurface(const Size(393.0, 852.0));
-  runApp(tapApp);
-  print(_frame());
-  // Tap twice, disarm, tap the disabled button, re-arm, tap, then miss everything.
-  final journey = [
-    _tapAt(tapApp, 70.0, 40.0),
-    _tapAt(tapApp, 70.0, 40.0),
-    _tapAt(tapApp, 70.0, 75.0),
-    _tapAt(tapApp, 70.0, 40.0),
-    _tapAt(tapApp, 70.0, 75.0),
-    _tapAt(tapApp, 70.0, 40.0),
-    _tapAt(tapApp, 300.0, 700.0),
-  ];
-  print(foldList(journey, '', (acc, shown) => '$acc$shown\n'));
-  // Text too long for its tile ends in an ellipsis where the rest fits; text that fits is left whole.
-  for (final width in [393.0, 240.0, 120.0, 60.0]) {
-    setSurface(Size(width, 200.0));
-    runApp(const MaterialApp(
-      home: Scaffold(
-        body: ListView(
-          children: [
-            ListTile(
-              title: Text('A title that is far too long for one line of a tile', overflow: TextOverflow.ellipsis),
-              subtitle: Text('Its subtitle is also too long to be shown whole', overflow: TextOverflow.ellipsis),
-            ),
-            ListTile(title: Text('Short', overflow: TextOverflow.ellipsis), subtitle: Text('Not cut: no overflow is asked for')),
-          ],
+  withEstimatedText(() {
+    final app = CounterApp(count: 3);
+    runApp(app);
+    final mounted = runAppWithSize(app, const Size(800.0, 600.0));
+    final ops = frameOps();
+    final nodes = _countNodes(mounted.root);
+    print('kind=${mounted.root.kind} size=${mounted.root.size.width}x${mounted.root.size.height} nodes=$nodes ops=${listLength(ops)}');
+    const tapApp = TapCounter();
+    setSurface(const Size(393.0, 852.0));
+    runApp(tapApp);
+    print(_frame());
+    // Tap twice, disarm, tap the disabled button, re-arm, tap, then miss everything.
+    final journey = [
+      _tapAt(tapApp, 70.0, 40.0),
+      _tapAt(tapApp, 70.0, 40.0),
+      _tapAt(tapApp, 70.0, 75.0),
+      _tapAt(tapApp, 70.0, 40.0),
+      _tapAt(tapApp, 70.0, 75.0),
+      _tapAt(tapApp, 70.0, 40.0),
+      _tapAt(tapApp, 300.0, 700.0),
+    ];
+    print(foldList(journey, '', (acc, shown) => '$acc$shown\n'));
+    // Text too long for its tile ends in an ellipsis where the rest fits; text that fits is left whole.
+    for (final width in [393.0, 240.0, 120.0, 60.0]) {
+      setSurface(Size(width, 200.0));
+      runApp(const MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              ListTile(
+                title: Text('A title that is far too long for one line of a tile', overflow: TextOverflow.ellipsis),
+                subtitle: Text('Its subtitle is also too long to be shown whole', overflow: TextOverflow.ellipsis),
+              ),
+              ListTile(title: Text('Short', overflow: TextOverflow.ellipsis), subtitle: Text('Not cut: no overflow is asked for')),
+            ],
+          ),
         ),
-      ),
-    ));
-    print('$width: ${_frame()}');
-  }
+      ));
+      print('$width: ${_frame()}');
+    }
+  });
 }

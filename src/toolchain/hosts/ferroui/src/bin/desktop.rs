@@ -23,7 +23,7 @@ fn main() -> std::process::ExitCode {
 pub mod macos {
     #![expect(unsafe_code, reason = "starts the linked Osprey app through its C ABI")]
 
-    use super::display::{capture, log, osprey_main, report, Frame, Painter, APP_STAMP};
+    use super::display::{capture_frame, log, osprey_main, report, Frame, APP_STAMP};
     use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
     use ferroui_base::input::{FocusManager, IInputRoot, InputElement};
     use ferroui_base::platform::{
@@ -37,7 +37,7 @@ pub mod macos {
     use ferroui_controls::WindowResizeReason;
     use ferroui_native::{FerroNativePlatform, FerroNativePlatformOptions, FerroNativeRenderingMode};
     use std::cell::{Cell, RefCell};
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
     use std::process::ExitCode;
     use std::rc::Rc;
     use std::sync::Arc;
@@ -72,8 +72,8 @@ pub mod macos {
         backend: Rc<dyn IPlatformRenderInterfaceContext>,
         /// The window's render target, made on the first paint.
         render_target: RefCell<Option<Rc<dyn IRenderTarget>>>,
-        /// Shapes each frame's text.
-        painter: RefCell<Painter>,
+        /// The Material font folder passed on the command line.
+        font_dir: Option<PathBuf>,
         /// The last frame Osprey drew.
         last_good: RefCell<Frame>,
         /// The tap the next frame handles.
@@ -88,8 +88,8 @@ pub mod macos {
             let (size, scale) = (self.window.client_size(), self.window.render_scaling());
             let pixels = PixelSize::from_size(size, scale);
             if pixels.width <= 0 || pixels.height <= 0 { return; }
-            match capture(size.width, size.height, self.pending_tap.take()) {
-                Ok(ops) => *self.last_good.borrow_mut() = self.painter.borrow_mut().frame(ops),
+            match capture_frame(size.width, size.height, self.pending_tap.take(), self.font_dir.as_deref()) {
+                Ok(frame) => *self.last_good.borrow_mut() = frame,
                 Err(reason) => log(&format!("refused frame (keeping last good): {reason}")),
             }
             let target = Rc::clone(
@@ -155,7 +155,7 @@ pub mod macos {
     }
 
     /// Starts `FerroUI.Native` and `ProGPU`, and opens the window's state.
-    fn open(title: &str, font_dir: Option<&Path>) -> Rc<HostState> {
+    fn open(title: &str, font_dir: Option<PathBuf>) -> Rc<HostState> {
         let options = FerroNativePlatformOptions {
             rendering_mode: vec![FerroNativeRenderingMode::Metal, FerroNativeRenderingMode::Software],
             ..FerroNativePlatformOptions::default()
@@ -170,7 +170,7 @@ pub mod macos {
             window: locator.get_required_service::<dyn IWindowingPlatform>().create_window(),
             backend: render.create_backend_context(gfx),
             render_target: RefCell::new(None),
-            painter: RefCell::new(Painter::new(font_dir)),
+            font_dir,
             last_good: RefCell::new(Frame::default()),
             pending_tap: Cell::new(None),
             paints: Cell::new(0),
@@ -209,7 +209,7 @@ pub mod macos {
             return ExitCode::FAILURE;
         }
         let (title, font_dir) = parse_args(&std::env::args().collect::<Vec<_>>());
-        let (state, cancel) = (open(&title, font_dir.as_deref()), CancellationToken::new());
+        let (state, cancel) = (open(&title, font_dir), CancellationToken::new());
         wire_window(&state, &cancel);
         state.window.set_title(Some(&title));
         state.window.resize(Size::new(393.0, 852.0), WindowResizeReason::Application);
