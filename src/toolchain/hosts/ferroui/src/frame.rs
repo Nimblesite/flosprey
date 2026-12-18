@@ -123,15 +123,16 @@ const SPOT: Light = Light {
     alpha: 246,
 };
 
-/// The box shadow of `light` at `elevation`; `ProGPU` takes a blur radius, whose sigma is `0.288675 * blur + 0.5`.
-fn box_shadow(light: &Light, elevation: f64, color: Color) -> BoxShadow {
+/// The box shadow of `light` at `elevation`, cast by a shape pulled in by `inset`; `ProGPU` takes a blur
+/// radius, whose sigma is `0.288675 * blur + 0.5`.
+fn box_shadow(light: &Light, elevation: f64, inset: f64, color: Color) -> BoxShadow {
     let thousandths = u16::from(color.a).saturating_mul(light.alpha).saturating_add(500);
     let alpha = u8::try_from(thousandths.checked_div(1000).unwrap_or(0)).unwrap_or(u8::MAX);
     BoxShadow {
         offset_x: 0.0,
         offset_y: light.fall * elevation,
         blur: (light.sigma.mul_add(elevation, -0.5) / 0.288_675).max(0.0),
-        spread: light.spread * elevation,
+        spread: light.spread.mul_add(elevation, inset),
         color: Color::from_argb(alpha, color.r, color.g, color.b),
         is_inset: false,
     }
@@ -191,17 +192,31 @@ pub fn draw_shadow(
     elevation: f64,
     argb: u32,
 ) {
-    let shadows = material_shadows(elevation, Color::from_uint32(argb));
-    let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
+    let inset = shadow_inset(bounds, radius);
+    let shadows = material_shadows(elevation, inset, Color::from_uint32(argb));
+    let rounded = RoundedRect::from_radius_xy(bounds.deflate(inset), radius - inset, radius - inset);
     ctx.draw_rectangle(None, None, rounded, &shadows);
 }
 
-/// [FLUTTER-RENDERER-SHADOW] Flutter's shadow for `elevation` (`Canvas.drawShadow`).
+/// `ProGPU` keeps a shadow out from under the shape that casts it, but Flutter paints the shadow whole, so the
+/// shape's antialiased edge lies over shadow. Pulling the shape in by this much, and spreading the shadow by as
+/// much, casts the same shadow with shadow under the shape's edge.
+const SHADOW_INSET: f64 = 0.5;
+
+/// How far a shape of `bounds` with corners of `radius` can be pulled in and keep its corners' kind.
+fn shadow_inset(bounds: Rect, radius: f64) -> f64 {
+    let fits = bounds.width > 2.0 * SHADOW_INSET && bounds.height > 2.0 * SHADOW_INSET;
+    let corners_kept = radius == 0.0 || radius > SHADOW_INSET;
+    if fits && corners_kept { SHADOW_INSET } else { 0.0 }
+}
+
+/// [FLUTTER-RENDERER-SHADOW] Flutter's shadow for `elevation` (`Canvas.drawShadow`), cast by a shape pulled in
+/// by `inset`.
 #[must_use]
-pub fn material_shadows(elevation: f64, color: Color) -> BoxShadows {
+pub fn material_shadows(elevation: f64, inset: f64, color: Color) -> BoxShadows {
     BoxShadows::with_rest(
-        box_shadow(&AMBIENT, elevation, color),
-        &[box_shadow(&SPOT, elevation, color)],
+        box_shadow(&AMBIENT, elevation, inset, color),
+        &[box_shadow(&SPOT, elevation, inset, color)],
     )
 }
 
