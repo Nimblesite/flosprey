@@ -17,14 +17,15 @@ The bet held: `make _fidelity` scores all four fixtures over the gate against st
 | Bookstore's book list | 99.62% | 0.20 device pixels |
 | Tiles ending in an ellipsis | 99.55% | 0.20 device pixels |
 
-The Osprey Native scene-shape renderer and every iOS launcher on it are deleted; the four apps run on FerroUI on macOS only.
+The four apps run on FerroUI ProGPU on macOS (`make counter-macos`) and on the iOS Simulator (`make counter-ios`); the Osprey Native scene-shape renderer is deleted.
 
 - [x] [FLUTTER-RENDERER-HOST] Give the host crate a window, a clock and input on macOS for the four example apps. Check: `counter-macos` runs and taps count (`0 -> 1 -> 2` verified E2E on native Metal ProGPU via `src/toolchain/hosts/ferroui/src/bin/desktop.rs` and `scripts/desktop/flutter-macos.sh`; all four macOS targets build cleanly).
 - [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles and text runs to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, gradients, images), each mapped once onto ProGPU. Check: a fixture of every Bookstore screen passes the gate.
 - [ ] [FLUTTER-RENDERER-TEXT] Wrapping and several lines through ProGPU's shaper, then `maxLines` above one with an ellipsis. Check: a fixture of a tile whose title wraps onto two lines passes the gate.
 - [ ] [FLUTTER-RENDERER-TEXT] ProGPU antialiases a glyph's edge a little differently from Skia, about 57 device pixels a glyph past ΔE 2, which is what holds text-heavy fixtures near 99.5%. Check: measure FerroUI's text options against the fixtures and report the edge difference upstream.
 - [ ] [FLUTTER-RENDERER-SHADOW] Draw Skia's shadow ramp itself instead of the Gaussians fitted to it at elevation 6. Check: a fixture of cards at elevations 1, 3, 8 and 12 passes the gate.
-- [ ] [FLUTTER-RENDERER-EXIT] iOS and Android on the FerroUI host. Check: the four example apps run on both from `make`.
+- [x] [FLUTTER-RENDERER-HOST] The four example apps on the iOS Simulator through `FerroUI.iOS` and ProGPU on Metal (`src/toolchain/hosts/ferroui/src/bin/ios.rs`, `scripts/mobile/flutter-ios.sh`). Check: `SIMCTL_CHILD_OSPREY_IOS_SMOKE_TAPS=3` taps each FAB three times (counter `0 -> 3`, stopwatch laps `0 -> 3`, To-Do `3 -> 6` items).
+- [ ] [FLUTTER-RENDERER-HOST] Android on the FerroUI host. Check: the four example apps run from `make`.
 - [ ] [FLUTTER-RENDERER-TEXT] Stock Flutter on Linux, Android and Windows rasterizes text with FreeType, lighter and placed up to 0.75 device pixels from its Core Text frames, and ProGPU matches the Core Text ones. Check: a second set of references drawn by Flutter on Linux, and a ProGPU text option per platform that passes the gate against each.
 - [ ] `BuildContext.measure`, `.textStyle` and `.iconColor` stand in for `DefaultTextStyle.of` and `IconTheme.of` until `InheritedWidget` is ported; `layoutRootMeasured` and `TextMeasurer` are the port's own names for the engine's paragraph metrics. Check: both lookups go through `InheritedWidget` and the three fields are gone.
 

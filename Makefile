@@ -6,8 +6,9 @@ _COMPILER = $(shell scripts/osprey-compiler.sh)
 FLUTTER_UPSTREAM ?= ../flutter-upstream
 _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
 _MACOS_EXAMPLES = counter-macos calculator-macos stopwatch-macos todo-macos
+_IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
 
-.PHONY: $(_MACOS_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
 	_upstream-suites _adaptive-reference _bookstore-reference
 
 ## counter-macos: Run Counter on macOS with FerroUI's ProGPU renderer.
@@ -20,6 +21,17 @@ stopwatch-macos:
 todo-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
+
+## counter-ios: Run Counter on the iOS Simulator with FerroUI's ProGPU renderer.
+counter-ios:
+## calculator-ios: Run Calculator on the iOS Simulator with FerroUI's ProGPU renderer.
+calculator-ios:
+## stopwatch-ios: Run Stopwatch on the iOS Simulator with FerroUI's ProGPU renderer.
+stopwatch-ios:
+## todo-ios: Run To-Do on the iOS Simulator with FerroUI's ProGPU renderer.
+todo-ios:
+$(_IOS_EXAMPLES): %-ios: _setup
+	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
 
 ## bookstore-ios: Run the unchanged Bookstore app on the iOS Simulator with the Flutter SDK.
 bookstore-ios:

@@ -52,6 +52,7 @@
   <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows and duplication</td></tr>
   <tr><td><code>make _fidelity</code></td><td>Draw the four fixtures with stock Flutter and Osprey on FerroUI's ProGPU and gate pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
   <tr><td><code>make counter-macos</code>, <code>make calculator-macos</code>, <code>make stopwatch-macos</code>, <code>make todo-macos</code></td><td>Launch the Osprey examples natively on macOS using FerroUI's ProGPU Metal host</td></tr>
+  <tr><td><code>make counter-ios</code>, <code>make calculator-ios</code>, <code>make stopwatch-ios</code>, <code>make todo-ios</code></td><td>Launch the Osprey examples on the iOS Simulator using FerroUI's ProGPU Metal host</td></tr>
   <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/701">osprey#701</a> blocks the Osprey build</td></tr>
   <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>

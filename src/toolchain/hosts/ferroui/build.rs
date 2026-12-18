@@ -1,4 +1,4 @@
-//! Links Osprey-compiled Flutter static libraries into the `frame` and `desktop` binaries.
+//! Links Osprey-compiled Flutter static libraries into the `frame`, `desktop` and `ios` binaries.
 
 /// FNV-1a of the library's bytes: each binary embeds it so a rebuilt archive forces a relink.
 fn stamp(bytes: &[u8]) -> u64 {
@@ -7,20 +7,23 @@ fn stamp(bytes: &[u8]) -> u64 {
     })
 }
 
-fn link_archive(bin: &str, env_var: &str, stamp_var: &str) {
+/// Links the archive named by `env_var` into each of `bins` and exports its stamp as `stamp_var`.
+fn link_archive(bins: &[&str], env_var: &str, stamp_var: &str) -> Result<(), String> {
     println!("cargo:rerun-if-env-changed={env_var}");
     let Ok(library) = std::env::var(env_var) else {
         println!("cargo:rustc-env={stamp_var}=none");
-        return;
+        return Ok(());
     };
     println!("cargo:rerun-if-changed={library}");
-    println!("cargo:rustc-link-arg-bin={bin}={library}");
-    let bytes = std::fs::read(&library)
-        .unwrap_or_else(|error| panic!("{env_var} {library}: {error}"));
+    for bin in bins {
+        println!("cargo:rustc-link-arg-bin={bin}={library}");
+    }
+    let bytes = std::fs::read(&library).map_err(|error| format!("{env_var} {library}: {error}"))?;
     println!("cargo:rustc-env={stamp_var}={:016x}", stamp(&bytes));
+    Ok(())
 }
 
-fn main() {
-    link_archive("frame", "OSPREY_FLUTTER_FRAME", "OSPREY_FLUTTER_FRAME_STAMP");
-    link_archive("desktop", "OSPREY_FLUTTER_APP", "OSPREY_FLUTTER_APP_STAMP");
+fn main() -> Result<(), String> {
+    link_archive(&["frame"], "OSPREY_FLUTTER_FRAME", "OSPREY_FLUTTER_FRAME_STAMP")?;
+    link_archive(&["desktop", "ios"], "OSPREY_FLUTTER_APP", "OSPREY_FLUTTER_APP_STAMP")
 }

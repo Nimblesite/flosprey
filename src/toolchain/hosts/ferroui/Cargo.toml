@@ -18,9 +18,15 @@ name = "desktop"
 path = "src/bin/desktop.rs"
 required-features = ["macos-window"]
 
+[[bin]]
+name = "ios"
+path = "src/bin/ios.rs"
+required-features = ["ios-view"]
+
 [features]
 default = []
 macos-window = ["dep:ferroui-controls", "dep:ferroui-native"]
+ios-view = ["dep:ferroui-controls", "dep:ferroui-ios"]
 
 [dependencies]
 ferroui-base = { path = "../../../../target/ferroui/src/FerroUI.Base" }
@@ -30,6 +36,9 @@ png = "0.18"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { path = "../../../../target/ferroui/src/FerroUI.Native", optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-ios = { path = "../../../../target/ferroui/src/iOS/FerroUI.iOS", default-features = false, optional = true }
 
 # Every lint from the Rust repos in use (Deslop, SharpLsp, lspkit, osprey, osprey-native, tsrs, typeDiagram, Shipwright,
 # DataProvider, acp_client, agent, dart_macros, FerroUI) plus recommended extras, all errors. Groups sit at priority -1.
