@@ -9,14 +9,12 @@ effect KeepSnap
 
 mut snap = DemoFixture::MyHomePageState_empty ()
 
-_render (w, h, tapped, x, y) =
-    handle KeepSnap
-        keepSnap next => snap := next
-    DemoFixture::MyHomePageState_scope (\() =>
-        _ = DemoFixture::MyHomePageState_restore snap
-        drawn = flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, DemoFixture::buildDemo ())
-        _ = perform KeepSnap.keepSnap (DemoFixture::MyHomePageState_snapshot ())
-        drawn)
-
 frame (w, h, tapped, x, y) =
-    flutter_ferroui_sink::boundary (\() => _render (w, h, tapped, x, y))
+    flutter_ferroui_sink::boundary (\() =>
+        handle KeepSnap
+            keepSnap next => snap := next
+        DemoFixture::MyHomePageState_scope (\() =>
+            _ = DemoFixture::MyHomePageState_restore snap
+            drawn = flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, DemoFixture::buildDemo ())
+            _ = perform KeepSnap.keepSnap (DemoFixture::MyHomePageState_snapshot ())
+            drawn))

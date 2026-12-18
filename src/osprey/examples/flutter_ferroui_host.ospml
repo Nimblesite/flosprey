@@ -11,15 +11,13 @@ effect KeepSnap
 
 mut snap = App::AppState_empty ()
 
-_render (w, h, tapped, x, y) =
-    handle KeepSnap
-        keepSnap next => snap := next
-    App::AppState_scope (\() =>
-        _ = App::AppState_restore snap
-        drawn = flutter_ferroui_sink::renderWith (w, h, tapped, x, y, App::main)
-        _ = perform KeepSnap.keepSnap (App::AppState_snapshot ())
-        drawn)
-
 // One frame at the C boundary: returns the number of commands drawn, or -1 if refused or faulted.
 frame (w, h, tapped, x, y) =
-    flutter_ferroui_sink::boundary (\() => _render (w, h, tapped, x, y))
+    flutter_ferroui_sink::boundary (\() =>
+        handle KeepSnap
+            keepSnap next => snap := next
+        App::AppState_scope (\() =>
+            _ = App::AppState_restore snap
+            drawn = flutter_ferroui_sink::renderWith (w, h, tapped, x, y, App::main)
+            _ = perform KeepSnap.keepSnap (App::AppState_snapshot ())
+            drawn))
