@@ -2,10 +2,13 @@
 # [FLUTTER-RENDERER-FIDELITY] Draws every fixture of fixtures.txt twice, with stock Flutter and with the Osprey port
 # on FerroUI's ProGPU renderer, and scores the second against the first. Frames, difference images and scores land in
 # target/fidelity. Fails when a fixture has fewer than LEAST of its pixels within TOLERANCE (CIEDE2000).
+# Modes: (default) both reference + Osprey; --reference-only draws stock Flutter PNGs and copies its material_fonts;
+# --osprey-only compiles and renders Osprey on ProGPU and scores against existing target/fidelity/*.flutter.png.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 here=$PWD
 out=$here/target/fidelity
+mode=${1:-all}
 # The device pixel ratio of flutter_tester's own view: the engine sizes shadows by it whatever a test asks for,
 # so only at this ratio is the reference what a device draws.
 ratio=3
@@ -23,14 +26,25 @@ esac
 target=${OSPREY_TARGET:-$default_target}
 mkdir -p "$out"
 
-echo "==> Stock Flutter draws the reference frames"
-fonts=$("$flutter" --version --machine | python3 -c 'import json, sys; print(json.load(sys.stdin)["flutterRoot"])')/bin/cache/artifacts/material_fonts
-rm -rf "$out/reference/lib" "$out/reference/test"
-mkdir -p "$out/reference/lib"
-cp -R scripts/fidelity/reference/. "$out/reference/"
-cp scripts/fidelity/fixtures/*.dart "$out/reference/lib/"
-(cd "$out/reference" && FIDELITY_RATIO=$ratio FIDELITY_FONTS=$fonts FIDELITY_FRAMES=$out \
-    FIDELITY_FIXTURES=$here/scripts/fidelity/fixtures.txt "$flutter" test)
+fonts=${FIDELITY_FONTS:-}
+if [ -z "$fonts" ]; then
+    fonts=$("$flutter" --version --machine | python3 -c 'import json, sys; print(json.load(sys.stdin)["flutterRoot"])')/bin/cache/artifacts/material_fonts
+fi
+
+if [ "$mode" = all ] || [ "$mode" = --reference-only ]; then
+    echo "==> Stock Flutter draws the reference frames"
+    rm -rf "$out/reference/lib" "$out/reference/test"
+    mkdir -p "$out/reference/lib"
+    cp -R scripts/fidelity/reference/. "$out/reference/"
+    cp scripts/fidelity/fixtures/*.dart "$out/reference/lib/"
+    (cd "$out/reference" && FIDELITY_RATIO=$ratio FIDELITY_FONTS=$fonts FIDELITY_FRAMES=$out \
+        FIDELITY_FIXTURES=$here/scripts/fidelity/fixtures.txt "$flutter" test)
+    if [ "$mode" = --reference-only ]; then
+        rm -rf "$out/fonts"
+        cp -R "$fonts" "$out/fonts"
+        exit 0
+    fi
+fi
 
 echo "==> Osprey compiles the same fixtures; FerroUI's ProGPU draws them"
 scripts/ferroui.sh >/dev/null

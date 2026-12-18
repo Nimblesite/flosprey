@@ -178,9 +178,9 @@ jobs:
           path: |
             target/flutter-sdk
             ~/.pub-cache
-          key: flutter-sdk-3.47.4-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
+          key: flutter-sdk-${{ runner.os }}-3.47.4-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
           restore-keys: |
-            flutter-sdk-3.47.4-d3dd271d-
+            flutter-sdk-${{ runner.os }}-3.47.4-d3dd271d-
       - name: Clone Stock Flutter SDK on cache miss
         if: steps.flutter-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -207,9 +207,50 @@ jobs:
           fi
           exit "$result"
 
-  test-fidelity:
-    name: "Phase 2: Fidelity Gate"
+  test-fidelity-reference:
+    name: "Phase 2: Fidelity Reference (Stock Flutter macOS)"
     needs: build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - name: Cache Stock Flutter SDK and pub cache on macOS
+        id: flutter-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/flutter-sdk
+            ~/.pub-cache
+          key: flutter-sdk-${{ runner.os }}-3.47.4-${{ hashFiles('scripts/fidelity/reference/pubspec.yaml') }}
+          restore-keys: |
+            flutter-sdk-${{ runner.os }}-3.47.4-
+      - name: Clone Stock Flutter SDK on cache miss
+        if: steps.flutter-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: flutter/flutter
+          ref: refs/tags/3.47.4
+          path: target/flutter-sdk
+          filter: blob:none
+          persist-credentials: false
+      - name: Draw Stock Flutter reference frames (CoreText unhinted outlines)
+        run: |
+          echo "$GITHUB_WORKSPACE/target/flutter-sdk/bin" >> "$GITHUB_PATH"
+          "$GITHUB_WORKSPACE/target/flutter-sdk/bin/flutter" --version >/dev/null
+          FLUTTER="$GITHUB_WORKSPACE/target/flutter-sdk/bin/flutter" scripts/fidelity/run.sh --reference-only
+      - name: Upload Stock Flutter reference frames and Material fonts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fidelity-reference
+          path: |
+            target/fidelity/*.flutter.png
+            target/fidelity/fonts/
+          retention-days: 1
+          if-no-files-found: error
+
+  test-fidelity:
+    name: "Phase 2: Fidelity Gate (FerroUI ProGPU)"
+    needs: [build, test-fidelity-reference]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -226,33 +267,17 @@ jobs:
             target/ferroui-host
           key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
           fail-on-cache-miss: true
-      - name: Cache Stock Flutter SDK and pub cache
-        id: flutter-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Download Stock Flutter reference frames and Material fonts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: |
-            target/flutter-sdk
-            ~/.pub-cache
-          key: flutter-sdk-3.47.4-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
-          restore-keys: |
-            flutter-sdk-3.47.4-d3dd271d-
-      - name: Clone Stock Flutter SDK on cache miss
-        if: steps.flutter-cache.outputs.cache-hit != 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: flutter/flutter
-          ref: refs/tags/3.47.4
-          path: target/flutter-sdk
-          filter: blob:none
-          persist-credentials: false
+          name: fidelity-reference
+          path: target/fidelity
       - name: Install Vulkan software adapter (lavapipe) and llvm-ar for headless ProGPU
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers llvm
-      - name: Set up Flutter SDK path and cached registry packages
-        run: |
-          echo "$GITHUB_WORKSPACE/target/flutter-sdk/bin" >> "$GITHUB_PATH"
-          scripts/osprey-packages.sh
+      - name: Lay cached registry packages
+        run: scripts/osprey-packages.sh
       - name: Score FerroUI ProGPU frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
-        run: make _fidelity
+        run: FIDELITY_FONTS="$PWD/target/fidelity/fonts" scripts/fidelity/run.sh --osprey-only
       - name: Upload fidelity frames and difference images on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -288,7 +313,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [build, analyze, test-suites, test-upstream, test-reference, test-fidelity, coverage]
+    needs: [build, analyze, test-suites, test-upstream, test-reference, test-fidelity-reference, test-fidelity, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
