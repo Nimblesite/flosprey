@@ -40,7 +40,8 @@ for p in pkgs:
     found = sorted(glob.glob(f'{pk}/{p}/lib/**/*.dart', recursive=True))
     sources += found
 host = '../../scripts/mobile/flutter_host/main.ospml'
-roots = [host, '.', 'lib', f'{pk}/flutter/src', f'{pk}/native/src',
+canvas = '../../src/osprey/examples/flutter_counter/src/host.ospml'
+roots = [host, canvas, '.', 'lib', f'{pk}/flutter/src', f'{pk}/native/src',
          f'{pk}/graphics/src', f'{pk}/json/src'] + [f'{pk}/{p}/lib' for p in pkgs]
 open('osprey.toml', 'w').write(
     '[project]\nname = "bookstore"\nsource_roots = ' + json.dumps(roots)

@@ -65,22 +65,7 @@ plutil -insert CFBundleIdentifier -string "$identifier" "$bundle/Info.plist"
 plutil -insert CFBundleName -string "$name" "$bundle/Info.plist"
 codesign --force --sign - "$bundle" >/dev/null
 
-device=${OSPREY_IOS_SIMULATOR:-$(xcrun simctl list devices available --json | node -e '
-const devices = Object.values(JSON.parse(require("fs").readFileSync(0, "utf8")).devices).flat();
-const booted = devices.find((d) => d.state === "Booted" && d.name.toLowerCase().includes("iphone"));
-const any = devices.find((d) => d.name.toLowerCase().includes("iphone"));
-console.log((booted ?? any)?.udid ?? "");')}
-[[ -n "$device" ]] || { echo "No iPhone simulator available" >&2; exit 1; }
-
-xcrun simctl boot "$device" 2>/dev/null || true
-xcrun simctl bootstatus "$device" -b >/dev/null
-if [[ "${OSPREY_IOS_HEADLESS:-0}" != "1" ]]; then
-    if [[ -d /Applications/Xcode.app/Contents/Applications/DeviceHub.app ]]; then
-        open /Applications/Xcode.app/Contents/Applications/DeviceHub.app
-    elif [[ -d /Applications/Xcode.app/Contents/Developer/Applications/Simulator.app ]]; then
-        open /Applications/Xcode.app/Contents/Developer/Applications/Simulator.app
-    fi
-fi
+device=$(bash "$repo/scripts/mobile/ios-simulator.sh" --app)
 xcrun simctl terminate "$device" "$identifier" 2>/dev/null || true
 xcrun simctl install "$device" "$bundle"
 xcrun simctl launch "$device" "$identifier"

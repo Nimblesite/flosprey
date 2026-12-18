@@ -10,7 +10,7 @@
 
 ## 🏗️ Workspace
 - 📍 Released Osprey only: the compiler at `scripts/osprey-version`, `@osprey/native`, `graphics` and `json` from the registry (`scripts/packages/osprey.lock`), laid into gitignored folders. ❌ read or copy an osprey or osprey-native checkout; the iOS host is the one exception, through `OSPREY_NATIVE_SWIFT_HOST`
-- 🎯 `make help` first: `make setup`, `make lint`, `make test` (`ONLY="go_router"`), `make ci`
+- 🎯 `make _help` first: `make _setup`, `make _lint`, `make _test` (`ONLY="go_router"`), `make _ci`
 - 🐛 A compiler or Dart-frontend bug → an issue on [osprey](https://github.com/Nimblesite/osprey/issues) with a repro, plus a ledger line. ❌ work around it silently
 - 🧾 Specs and plans: `docs/`. The Dart flavor's spec stays in osprey (spec 0057)
 - 🚫📦 No build output in git. Media in Git LFS, without hooks: after `git push`, run `git lfs push origin <branch>`

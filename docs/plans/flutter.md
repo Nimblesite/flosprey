@@ -8,11 +8,11 @@ Contracts: [spec 0057](https://github.com/Nimblesite/osprey/blob/main/docs/specs
 
 ## Headless iOS Simulator Runs (CI & Automated E2E Note)
 
-`xcrun simctl boot` + `simctl install` + `simctl launch` + `simctl io <udid> screenshot` run the full ARM64 iOS Simulator (`OspreyViewHostIOS` + Dart-flavor Flutter app) completely **headless** with no GUI (`DeviceHub.app` / `Simulator.app`) required. Pass `OSPREY_IOS_HEADLESS=1 make ios` to skip opening the simulator GUI — ideal for automated visual-regression goldens and headless CI/E2E runs on macOS runners.
+`xcrun simctl boot` + `simctl install` + `simctl launch` + `simctl io <udid> screenshot` run the full ARM64 iOS Simulator (`OspreyViewHostIOS` + Dart-flavor Flutter app) completely **headless** with no GUI (`DeviceHub.app` / `Simulator.app`) required. Pass `OSPREY_IOS_HEADLESS=1 make counter-ios` to skip opening the simulator GUI — ideal for automated visual-regression goldens and headless CI/E2E runs on macOS runners.
 
 ## Material widgets and ported Material widget test suites
 
-- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: give `url_launcher` and `window_size` a suite; `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`); the four app hosts call `Runtime::guarded`, which the released `@osprey/native` lacks; the Impeller frame calls a `layoutWidget` signature that has changed. Check: each line is deleted because its check passes under GC and ARC.
+- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: give `url_launcher` and `window_size` a suite; `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`); the Impeller frame calls a `layoutWidget` signature that has changed. Check: each line is deleted because its check passes under GC and ARC.
 - [ ] [PORT-PUBLISH] Publish `@osprey/flutter` and the packages built on it once the registry accepts `dart_sources`, and every export has a doc comment and an example. Check: `osprey <package> --check` is clean and the publish workflow ships it.
 - [ ] [FLAVOR-DART-FLUTTER-TEST-WIDGETS] Execute the original Flutter Material suites under GC and ARC. The 206 local checks were removed in 7e280530d. The upstream divider suite passes all 14 cases on stock Flutter.
 
@@ -90,7 +90,9 @@ Named redirecting factories now forward the target constructor's witnesses ([FLA
 
 
 - [x] [FLUTTER-CHECKS] Reproduce the full Bookstore app check independently of the iOS host and track it in the known-failures ledger.
-- [ ] Compile the unchanged Bookstore app. `CHECK_ONLY=1 make bookstore-ios` fails at `_tabController.index = widget.selectedIndex` in `lib/src/screens/books.dart:38` on Osprey v0.44.0 and v0.44.1. Resolve the setter assignment in [osprey#678](https://github.com/Nimblesite/osprey/issues/678) and remove the ledger entry when the full graph passes.
+- [ ] Compile the unchanged Bookstore app. `CHECK_ONLY=1 make _bookstore-osprey-ios` fails at `_tabController.index = widget.selectedIndex` in `lib/src/screens/books.dart:38` on Osprey v0.44.0 and v0.44.1. Resolve the setter assignment in [osprey#678](https://github.com/Nimblesite/osprey/issues/678) and remove the ledger entry when the full graph passes.
+- [x] Expose five app launchers in CommandTree and prefix maintenance targets with `_`. Launch the unchanged Bookstore app with the Flutter SDK while its Osprey build is blocked.
+- [x] Handle frame failures at the shared iOS C ABI boundary and return a status to the host.
 - [x] [FLUTTER-CHECKS] Discover and run every tracked golden suite and vendored Material and widget test on both memory backends, including when lint fails.
 - [ ] Fix the newly surfaced compiler failures and warnings in the full matrix and resolve the Deslop warnings so the required CI check passes.
 
@@ -98,10 +100,10 @@ Flutter Test's direct-run reporter supplies the suite result. The runner require
 
 The runner takes tests and helpers directly from the pinned Flutter Git tree. With no `SUITE` filter it discovers all 195 Material and 393 widget suites, including nested suites. Relative source collection succeeded for all 588 suites. Divider and the nested Material Cupertino theme suite both reached the Flutter library diagnostics under GC and ARC.
 
-- [ ] Compile the pinned Flutter and Flutter Test `lib/` trees. A `--check` of each complete source inventory with the Dec 2 compiler reported diagnostics in 616 of 695 Flutter files and 34 of 41 Flutter Test files. The run used separate manifests for each library and stopped at frontend diagnostics before dependency linking. `make lint` verifies the complete Dart source inventory and blob contents.
+- [ ] Compile the pinned Flutter and Flutter Test `lib/` trees. A `--check` of each complete source inventory with the Dec 2 compiler reported diagnostics in 616 of 695 Flutter files and 34 of 41 Flutter Test files. The run used separate manifests for each library and stopped at frontend diagnostics before dependency linking. `make _lint` verifies the complete Dart source inventory and blob contents.
 
 [Upstream standalone SDK and artifact matrix](https://github.com/flutter/flutter/blob/9584c6713b324636289d067944a46fd6b49df14b/engine/src/flutter/impeller/toolkit/interop/README.md)
 
 ## Code health
 
-- [ ] Duplication is 14.4% of our own code (`.deslop.toml`): the four app hosts (`main.ospml`) and their test drivers are near copies. Share one host and one driver over each app's `App` module, then lower the ceiling. Check: `make lint` passes at 5% or less.
+- [ ] Duplication is 14.4% of our own code (`.deslop.toml`): the four app hosts (`main.ospml`) and their test drivers are near copies. Share one host and one driver over each app's `App` module, then lower the ceiling. Check: `make _lint` passes at 5% or less.

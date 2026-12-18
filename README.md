@@ -35,15 +35,16 @@
 
 <h2>Build and test</h2>
 
-<p>Everything builds from this checkout with released Osprey only: the compiler at <code>scripts/osprey-version</code>, checked against its SHA-256, and <code>@osprey/native</code>, <code>graphics</code> and <code>json</code> from the registry. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
+<p>Osprey builds use the released compiler at <code>scripts/osprey-version</code>, checked against its SHA-256, and <code>@osprey/native</code>, <code>graphics</code> and <code>json</code> from the registry. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
 
 <table>
   <tr><th>Command</th><th>What it does</th></tr>
-  <tr><td><code>make setup</code></td><td>Fetches the compiler and the registry packages</td></tr>
-  <tr><td><code>make test</code></td><td>Every suite under GC and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
-  <tr><td><code>make lint</code></td><td>Vendored files against upstream, links, Python, shell, workflows and duplication</td></tr>
-  <tr><td><code>make ios APP=counter</code></td><td>Builds an example app and launches it on the iOS Simulator (needs Osprey Native's Swift host)</td></tr>
-  <tr><td><code>make help</code></td><td>Every target</td></tr>
+  <tr><td><code>make _setup</code></td><td>Fetches the compiler and the registry packages</td></tr>
+  <tr><td><code>make _test</code></td><td>Every suite under GC and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
+  <tr><td><code>make _lint</code></td><td>Vendored files against upstream, links, Python, shell, workflows and duplication</td></tr>
+  <tr><td><code>make counter-ios</code>, <code>make calculator-ios</code>, <code>make stopwatch-ios</code>, <code>make todo-ios</code></td><td>Launch the Osprey examples on the iOS Simulator using Osprey Native's Swift host</td></tr>
+  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/678">osprey#678</a> blocks the Osprey build</td></tr>
+  <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>
 
 <p>GitHub CI lints, then runs every check on Linux and macOS. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>

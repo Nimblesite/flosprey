@@ -38,6 +38,9 @@ canvasLook = ui::Look(ink = 0, fill = 0, points = 0.0, inset = 0.0, gap = 0.0, c
 
 empty () = Live(width = 393.0, height = 852.0)
 
+// The C host expects a status code. Return a failure if a frame raises an effect.
+withView work = try (Views::shared work) ?: 1
+
 // One frame: the surface and the event's pointer go in, the app's `main` runs
 // (`runApp` lays out, delivers the tap and paints), and the frame comes out.
 frame (entry, w, h, tapped, x, y) =

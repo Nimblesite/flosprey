@@ -1,7 +1,6 @@
 // iOS/Native GPU canvas host boundary for the Dart-flavor Flutter Counter App.
 namespace app
 
-import ui::Views
 import flutter_examples
 import counter::App
 
@@ -23,7 +22,7 @@ hosted work =
         keepSnap next => snap := next
     handle flutter_examples::Keep
         keep next => live := next
-    Views::shared (\() => framed work)
+    flutter_examples::withView (\() => framed work)
 
 argument (_ : string) = 0
 

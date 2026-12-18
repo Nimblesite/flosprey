@@ -6,6 +6,6 @@ description: "Runs this repository's CI locally and fixes what fails. Use before
 # CI prep 🚦
 
 1. 🔴 Red on GitHub → `gh run view <id> --log-failed`
-2. 📖 Read `.github/workflows/ci.yml`, then `make ci`
+2. 📖 Read `.github/workflows/ci.yml`, then `make _ci`
 3. 🔧 Fix the cause. ❌ ledger lines, skips or weakened checks to get green
 4. 📋 Report each step: pass, fail or fixed

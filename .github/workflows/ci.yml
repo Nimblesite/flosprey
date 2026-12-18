@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: "24"
       - name: Lint
-        run: make lint
+        run: make _lint
 
   test:
     name: "Tests (${{ matrix.os }})"
@@ -59,7 +59,7 @@ jobs:
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
       - name: Every check against the known-failures ledger
-        run: make test
+        run: make _test
 
   reference:
     name: Stock Flutter reference suites

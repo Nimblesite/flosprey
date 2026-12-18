@@ -4,7 +4,9 @@ The Dart application in `lib/` and the library test come verbatim from Flutter's
 
 Run `flutter test` in this directory for the reference implementation. The navigation test signs in, opens a book and its author, returns through the nested routes, opens and cancels a settings dialog, then signs out. Osprey acceptance requires this same application and journey on both mobile targets. See [plan 0063](../../../../docs/plans/flutter.md).
 
-Run `make lint` from the repository root to verify that every file in `lib/` and the upstream library test match the pinned Git blobs.
+Run `make _lint` from the repository root to verify that every file in `lib/` and the upstream library test match the pinned Git blobs.
+
+Run `make bookstore-ios` from the repository root to launch the unchanged app on the iOS Simulator with the Flutter SDK. The Osprey build is tracked in [osprey#678](https://github.com/Nimblesite/osprey/issues/678) and can be checked with `CHECK_ONLY=1 make _bookstore-osprey-ios`.
 
 The [adaptive navigation](../../packages/adaptive_navigation/) and [adaptive breakpoints](../../packages/adaptive_breakpoints/) packages preserve the libraries, tests, licenses and pubspecs from the releases pinned in `pubspec.lock`. Run `make _adaptive-reference` to test these local packages together on stock Flutter and run the upstream Material suites against Flutter Gold. See plan 0063 for their remaining Osprey compiler requirements.
 

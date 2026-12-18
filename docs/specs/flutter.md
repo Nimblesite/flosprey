@@ -23,10 +23,10 @@ Package `@osprey/flutter-test` (`src/osprey/packages/flutter_test/`) ports Flutt
 
 ## Vendored upstream packages — [FLUTTER-VENDORED]
 
-`collection`, `logging`, `meta`, `plugin_platform_interface`, `url_launcher_platform_interface`, `adaptive_breakpoints`, `adaptive_navigation` and the `lib/` trees of `go_router`, `url_launcher` and `window_size` are upstream source, unchanged, each with its own `LICENSE`. `scripts/packages/verify-vendored-upstreams.mjs` compares every file with its blob at the pinned upstream commit or tag; a single changed byte fails `make lint` ([PACKAGE-LICENSES]).
+`collection`, `logging`, `meta`, `plugin_platform_interface`, `url_launcher_platform_interface`, `adaptive_breakpoints`, `adaptive_navigation` and the `lib/` trees of `go_router`, `url_launcher` and `window_size` are upstream source, unchanged, each with its own `LICENSE`. `scripts/packages/verify-vendored-upstreams.mjs` compares every file with its blob at the pinned upstream commit or tag; a single changed byte fails `make _lint` ([PACKAGE-LICENSES]).
 
 ## Checks and the known-failures ledger — [FLUTTER-CHECKS]
 
-`scripts/test.py` discovers tracked golden suites and vendored Flutter test files, runs them and the Bookstore library test under GC and ARC, and checks every project. Golden suites compare `expected_output.txt` byte for byte and require zero live objects under ARC. The runner also checks the full Bookstore iOS source graph without a Swift host or simulator. Run that check locally with `CHECK_ONLY=1 make bookstore-ios`.
+`scripts/test.py` discovers tracked golden suites and vendored Flutter test files, runs them and the Bookstore library test under GC and ARC, and checks every project. Golden suites compare `expected_output.txt` byte for byte and require zero live objects under ARC. The runner also checks the full Bookstore iOS source graph without a Swift host or simulator. Run that check locally with `CHECK_ONLY=1 make _bookstore-osprey-ios`.
 
 Compiler and Deslop warnings fail CI. A check that fails on the released compiler is listed in `scripts/known-failures.txt` with its issue. A listed check that passes fails the run until its line is deleted. The stock Flutter job runs Bookstore, the adaptive packages and their Material widget reference suites. Device and renderer comparisons use the `_bookstore-reference`, `_impeller-android` and `_impeller-ios` targets with a locally provisioned device or simulator.
