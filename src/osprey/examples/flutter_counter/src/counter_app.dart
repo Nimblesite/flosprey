@@ -4,8 +4,6 @@
 import 'package:flutter/material.dart';
 
 /// Verbatim Flutter Counter App written in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
-/// Compiles via Osprey's canonical AST + LLVM to a native iOS archive rendered
-/// by Osprey Native's SwiftUI iOS host.
 class CounterApp extends StatefulWidget {
   const CounterApp({super.key});
 

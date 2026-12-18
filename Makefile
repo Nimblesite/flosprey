@@ -5,23 +5,11 @@ SHELL = bash
 _COMPILER = $(shell scripts/osprey-compiler.sh)
 FLUTTER_UPSTREAM ?= ../flutter-upstream
 _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
-_LAID = src/osprey/packages/native src/osprey/packages/graphics src/osprey/packages/json src/osprey/packages/.lock
-_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
+_LAID = src/osprey/packages/json src/osprey/packages/.lock
 _MACOS_EXAMPLES = counter-macos calculator-macos stopwatch-macos todo-macos
 
-.PHONY: $(_EXAMPLES) $(_MACOS_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _bookstore-osprey-ios _clean \
+.PHONY: $(_MACOS_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
 	_upstream-suites _adaptive-reference _bookstore-reference
-
-## counter-ios: Run Counter on the iOS Simulator with Osprey.
-counter-ios:
-## calculator-ios: Run Calculator on the iOS Simulator with Osprey.
-calculator-ios:
-## stopwatch-ios: Run Stopwatch on the iOS Simulator with Osprey.
-stopwatch-ios:
-## todo-ios: Run To-Do on the iOS Simulator with Osprey.
-todo-ios:
-$(_EXAMPLES): %-ios: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_NAME=Flutter_$* OSPREY_IOS_ID=org.ospreylang.flutter$* bash scripts/mobile/flutter-ios.sh
 
 ## counter-macos: Run Counter on macOS with FerroUI's ProGPU renderer.
 counter-macos:
@@ -71,10 +59,6 @@ _ci: _lint _host _test _coverage
 ## _fidelity: Draw each fixture with stock Flutter and Osprey+FerroUI ProGPU, scored with CIEDE2000 [FLUTTER-RENDERER-FIDELITY].
 _fidelity: _setup
 	scripts/fidelity/run.sh
-
-## _bookstore-osprey-ios: Build Bookstore with Osprey (blocked by osprey#678). CHECK_ONLY=1 checks without the Swift host.
-_bookstore-osprey-ios: _setup
-	bash scripts/mobile/bookstore-ios.sh
 
 ## _clean: Delete everything the build writes.
 _clean:

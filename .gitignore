@@ -15,7 +15,5 @@ __pycache__/
 build/
 
 # Laid from the registry by scripts/osprey-packages.sh, never edited here
-/src/osprey/packages/native/
-/src/osprey/packages/graphics/
 /src/osprey/packages/json/
 /src/osprey/packages/.lock

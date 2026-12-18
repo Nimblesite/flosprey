@@ -1,7 +1,6 @@
 # Checks that fail on the released compiler, each with the issue that tracks it. scripts/test.py fails when a listed
 # check passes, so delete its line the moment it does: this list only shrinks.
 bookstore [arc]                                   # osprey#662: ARC 'Invalid mutable object handle'
-check bookstore-ios                              # osprey#678: Dart setter assignment in the unchanged app
 upstream widgets/center_test.dart [gc]            # FLAVOR-DART-FLUTTER-TEST-WIDGETS: Dart flavor gaps, docs/plans/flutter.md
 upstream widgets/center_test.dart [arc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS
 upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: `this is Animation<double>`

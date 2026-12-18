@@ -4,7 +4,7 @@ The Dart flavor that compiles these packages is specified in [osprey's spec 0057
 
 ## Foundational Flutter port — [FLAVOR-DART-FLUTTER]
 
-Package `@osprey/flutter` (`src/osprey/packages/flutter/`) ports enough of Flutter's foundational layers in Dart-flavor Osprey to build, lay out, render, and interactively drive a basic Flutter application (e.g., the Flutter counter app), following `@osprey/native`'s host-independent immutable frame and control-ordinal dispatch model:
+Package `@osprey/flutter` (`src/osprey/packages/flutter/`) ports enough of Flutter's foundational layers in Dart-flavor Osprey to build, lay out, render, and interactively drive a basic Flutter application (e.g., the Flutter counter app), with an immutable frame and control-ordinal dispatch model:
 
 - **[FLAVOR-DART-FLUTTER-FOUNDATION]** `src/foundation.dart`: `Key` (`ValueKey`, `UniqueKey`, `NoKey`), `VoidCallback`, `ValueChanged<T>`, `DiagnosticLevel`, immutable state transitions.
 - **[FLAVOR-DART-FLUTTER-PAINTING]** `src/painting.dart`: `Color` (`Color.fromARGB`, `Colors` palette), `Offset`, `Size`, `Rect`, `EdgeInsets` (`all`, `symmetric`, `only`, `zero`), `FontWeight`, `TextStyle`, `Alignment`, `MainAxisAlignment`, `CrossAxisAlignment`, `Axis`, `BoxConstraints` (`tight`, `loose`, `constrain`).
@@ -38,7 +38,7 @@ Package `@osprey/flutter-test` (`src/osprey/packages/flutter_test/`) ports Flutt
 
 ## Checks, coverage and the known-failures ledger — [FLUTTER-CHECKS]
 
-`scripts/test.py` discovers tracked golden suites and vendored Flutter test files, runs them and the Bookstore library test under GC (recording line coverage during the GC pass without re-running) and ARC, and checks every project. Golden suites compare `expected_output.txt` byte for byte and require zero live objects under ARC. The runner also checks the full Bookstore iOS source graph without a Swift host or simulator. Run that check locally with `CHECK_ONLY=1 make _bookstore-osprey-ios`.
+`scripts/test.py` discovers tracked golden suites and vendored Flutter test files, runs them and the Bookstore library test under GC (recording line coverage during the GC pass without re-running) and ARC, and checks every project. Golden suites compare `expected_output.txt` byte for byte and require zero live objects under ARC.
 
 - **[FLUTTER-COVERAGE]** `scripts/coverage.py` merges all `target/coverage/*.json` reports and enforces every owned package and Flutter example's floor in `scripts/coverage-thresholds.json` (with explicit exemptions only for compiler-blocked packages) and ratchets thresholds monotonically against `main` ([COVERAGE-RATCHET]).
 

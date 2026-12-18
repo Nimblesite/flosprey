@@ -6,5 +6,3 @@ source_roots = []
 
 [dependencies]
 "@osprey/json" = { epoch = 1, min_release = 2 }
-"@osprey/graphics" = { epoch = 1, min_release = 4 }
-"@osprey/native" = { epoch = 1, min_release = 12 }

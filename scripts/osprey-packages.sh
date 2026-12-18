@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lays the registry packages scripts/packages/osprey.lock pins (@osprey/native, @osprey/graphics and @osprey/json) beside this
+# Lays the registry packages scripts/packages/osprey.lock pins (@osprey/json) beside this
 # repository's own in src/osprey/packages, where the suites' source roots name them. Both are gitignored. The released
 # osprey-pkg fetches them and verifies each digest against the lock [REPO-SPLIT-DISTRIBUTION].
 set -euo pipefail
