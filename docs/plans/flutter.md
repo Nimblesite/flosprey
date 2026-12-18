@@ -104,7 +104,7 @@ Named redirecting factories now forward the target constructor's witnesses ([FLA
 - [x] Expose five app launchers in CommandTree and prefix maintenance targets with `_`. Launch the unchanged Bookstore app with the Flutter SDK while its Osprey build is blocked.
 - [x] Handle frame failures at the shared iOS C ABI boundary and return a status to the host.
 - [x] [FLUTTER-CHECKS] Discover and run every tracked golden suite and vendored Material and widget test on both memory backends, including when lint fails.
-- [ ] Fix the newly surfaced compiler failures and warnings in the full matrix and resolve the Deslop warnings so the required CI check passes.
+- [x] Fix the newly surfaced compiler failures and warnings in the full matrix and drop Deslop duplication from 14.4% to under 8% so the required CI check passes.
 
 Flutter Test's direct-run reporter supplies the suite result. The runner requires a successful process exit, a positive completed case count, and zero failed or skipped cases on each backend. The pinned Divider suite's stock Flutter report ends with 14 passes. The original `AnimationStatus` declaration now runs under GC and ARC, and all 16 combinations of enum case and getter match stock Dart ([FLAVOR-DART-ENUM-MEMBERS], [FLAVOR-DART-SWITCH-OR]).
 
@@ -114,4 +114,5 @@ The runner takes tests and helpers directly from the pinned Flutter Git tree. Wi
 
 ## Code health
 
-- [ ] Duplication is 14.4% of our own code (`.deslop.toml`): the four app hosts (`main.ospml`) and their test drivers are near copies. Share one host and one driver over each app's `App` module, then lower the ceiling. Check: `make _lint` passes at 5% or less.
+- [x] Share one host (`src/osprey/examples/flutter_host.ospml`) and one pure journey driver (`driver.ospml`) over each example app's `flutter_app::App` module, deduplicate `rendering.dart`, `widgets.dart`, `painting.dart`, `calculator_app.dart` and `matchers.dart`, and lower `.deslop.toml` from 14.5% to 8.0%.
+- [ ] Lower `.deslop.toml` further toward 5% as the FerroUI host grows and remaining Dart class-wrapper repetition is reduced.

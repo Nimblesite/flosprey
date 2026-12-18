@@ -1,4 +1,4 @@
-// osprey: namespace=counter
+// osprey: namespace=flutter_app
 // osprey: module=App
 
 import 'package:flutter/material.dart';
@@ -10,10 +10,10 @@ class CounterApp extends StatefulWidget {
   const CounterApp({super.key});
 
   @override
-  State<CounterApp> createState() => CounterAppState();
+  State<CounterApp> createState() => AppState();
 }
 
-class CounterAppState extends State<CounterApp> {
+class AppState extends State<CounterApp> {
   int count = 0;
   bool darkMode = false;
 

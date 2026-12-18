@@ -38,6 +38,8 @@ canvasLook = ui::Look(ink = 0, fill = 0, points = 0.0, inset = 0.0, gap = 0.0, c
 
 empty () = Live(width = 393.0, height = 852.0)
 
+isResize (kind, x, y) = kind == Hosting::viewed && x > 0.0 && y > 0.0
+
 // The C host expects a status code. Return a failure if a frame raises an effect.
 withView work = try (Views::shared work) ?: 1
 
@@ -64,6 +66,19 @@ runAttached (entry, w, h) = frame (entry, w, h, false, 0.0, 0.0)
 
 // A tap lands when the pointer lifts, as Flutter's `onTap` does: the host
 // reports `down` again on every move of a held pointer.
-touchAttached (entry, held, kind, x, y, down) = match kind == Hosting::viewed && x > 0.0 && y > 0.0
+touchAttached (entry, held, kind, x, y, down) = match isResize (kind, x, y)
     true => frame (entry, x, y, false, 0.0, 0.0)
     false => frame (entry, held.width, held.height, kind == Hosting::pointer && down == false, x, y)
+
+runStateful (scope, restore, snapshot, current, save, work) =
+    withView (\() =>
+        scope (\() =>
+            _ = restore current
+            out = work ()
+            _ = save (snapshot ())
+            out))
+
+openStateful (hosted, entry) = hosted (\() => runAttached (entry, 393.0, 852.0))
+
+eventStateful (hosted, entry, held, kind, x, y, down) =
+    hosted (\() => touchAttached (entry, held, kind, x, y, down))

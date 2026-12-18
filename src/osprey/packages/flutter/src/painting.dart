@@ -425,20 +425,19 @@ class BoxConstraints {
     maxHeight: size.height,
   );
   /// Creates box constraints tight for any non-null `width` or `height`.
-  factory BoxConstraints.tightFor({double? width, double? height}) => BoxConstraints(
-    minWidth: width ?? 0.0,
-    maxWidth: width ?? 1000000.0,
-    minHeight: height ?? 0.0,
-    maxHeight: height ?? 1000000.0,
-  );
+  factory BoxConstraints.tightFor({double? width, double? height}) =>
+      _boxConstraintsFor(width, height, 0.0);
   /// Creates box constraints that expand to fill another box constraints.
-  factory BoxConstraints.expand({double? width, double? height}) => BoxConstraints(
-    minWidth: width ?? 1000000.0,
-    maxWidth: width ?? 1000000.0,
-    minHeight: height ?? 1000000.0,
-    maxHeight: height ?? 1000000.0,
-  );
+  factory BoxConstraints.expand({double? width, double? height}) =>
+      _boxConstraintsFor(width, height, 1000000.0);
 }
+
+BoxConstraints _boxConstraintsFor(double? width, double? height, double minFallback) => BoxConstraints(
+  minWidth: width ?? minFallback,
+  maxWidth: width ?? 1000000.0,
+  minHeight: height ?? minFallback,
+  maxHeight: height ?? 1000000.0,
+);
 
 /// Tight constraints forcing exact `(width, height)`.
 BoxConstraints boxConstraintsTight(double width, double height) =>

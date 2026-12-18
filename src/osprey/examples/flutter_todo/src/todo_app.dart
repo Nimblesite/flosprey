@@ -1,4 +1,4 @@
-// osprey: namespace=todo
+// osprey: namespace=flutter_app
 // osprey: module=App
 
 import 'package:flutter/material.dart';
@@ -30,10 +30,10 @@ class TodoApp extends StatefulWidget {
   const TodoApp({super.key});
 
   @override
-  State<TodoApp> createState() => TodoAppState();
+  State<TodoApp> createState() => AppState();
 }
 
-class TodoAppState extends State<TodoApp> {
+class AppState extends State<TodoApp> {
   List<TodoItem> items = _initialTodos();
   int nextId = 4;
   TodoFilter filter = TodoFilter.all;

@@ -361,9 +361,11 @@ RenderNode _layoutCard(
   );
 }
 
-RenderNode _layoutDivider(
+RenderNode _layoutAxisDivider(
   Widget w,
-  double? height,
+  String kind,
+  bool vertical,
+  double? extent,
   double? thickness,
   double? indent,
   double? endIndent,
@@ -372,29 +374,39 @@ RenderNode _layoutDivider(
   BuildContext ctx,
   BoxConstraints constraints,
 ) {
-  final h = height ?? 16.0;
+  final span = extent ?? 16.0;
   final t = thickness ?? (ctx.theme.useMaterial3 ? 1.0 : 0.0);
   final start = indent ?? 0.0;
   final end = endIndent ?? 0.0;
-  final boxSize = constrainSize(constraints, Size(width: constraints.maxWidth, height: h));
-  final lineW = boxSize.width - start - end;
+  final preferred = vertical
+      ? Size(width: span, height: constraints.maxHeight)
+      : Size(width: constraints.maxWidth, height: span);
+  final boxSize = constrainSize(constraints, preferred);
+  final lineLen = (vertical ? boxSize.height : boxSize.width) - start - end;
+  final safeLen = lineLen < 0.0 ? 0.0 : lineLen;
   final lineColor = color ?? ctx.theme.colorScheme.outlineVariant;
+  final side = BorderSide(color: lineColor, width: t);
   final dec = BoxDecoration(
-    border: Border(bottom: BorderSide(color: lineColor, width: t)),
+    border: vertical ? Border(left: side) : Border(bottom: side),
     borderRadius: radius,
   );
   final line = RenderNode(
     widget: DecoratedBox(decoration: dec),
     kind: _kindDecoratedBox,
-    offset: Offset(dx: start, dy: (boxSize.height - t) * 0.5),
-    size: Size(width: lineW < 0.0 ? 0.0 : lineW, height: t),
+    offset: vertical
+        ? Offset(dx: (boxSize.width - t) * 0.5, dy: start)
+        : Offset(dx: start, dy: (boxSize.height - t) * 0.5),
+    size: vertical ? Size(width: t, height: safeLen) : Size(width: safeLen, height: t),
     color: lineColor,
     thickness: t,
   );
   final container = RenderNode(
     widget: Container(
-      height: t,
-      margin: EdgeInsets(left: start, top: 0.0, right: end, bottom: 0.0),
+      width: vertical ? t : null,
+      height: vertical ? null : t,
+      margin: vertical
+          ? EdgeInsets(left: 0.0, top: start, right: 0.0, bottom: end)
+          : EdgeInsets(left: start, top: 0.0, right: end, bottom: 0.0),
       decoration: dec,
     ),
     kind: 'Container',
@@ -403,7 +415,7 @@ RenderNode _layoutDivider(
   );
   return RenderNode(
     widget: w,
-    kind: 'Divider',
+    kind: kind,
     size: boxSize,
     color: lineColor,
     thickness: t,
@@ -411,53 +423,25 @@ RenderNode _layoutDivider(
   );
 }
 
-RenderNode _layoutVerticalDivider(
-  Widget w,
-  double? width,
-  double? thickness,
-  double? indent,
-  double? endIndent,
-  int? color,
-  BorderRadius? radius,
-  BuildContext ctx,
-  BoxConstraints constraints,
-) {
-  final divW = width ?? 16.0;
-  final t = thickness ?? (ctx.theme.useMaterial3 ? 1.0 : 0.0);
-  final start = indent ?? 0.0;
-  final end = endIndent ?? 0.0;
-  final boxSize = constrainSize(constraints, Size(width: divW, height: constraints.maxHeight));
-  final lineH = boxSize.height - start - end;
-  final lineColor = color ?? ctx.theme.colorScheme.outlineVariant;
-  final dec = BoxDecoration(
-    border: Border(left: BorderSide(color: lineColor, width: t)),
-    borderRadius: radius,
-  );
-  final line = RenderNode(
-    widget: DecoratedBox(decoration: dec),
-    kind: _kindDecoratedBox,
-    offset: Offset(dx: (boxSize.width - t) * 0.5, dy: start),
-    size: Size(width: t, height: lineH < 0.0 ? 0.0 : lineH),
-    color: lineColor,
-    thickness: t,
-  );
-  final container = RenderNode(
-    widget: Container(
-      width: t,
-      margin: EdgeInsets(left: 0.0, top: start, right: 0.0, bottom: end),
-      decoration: dec,
-    ),
-    kind: 'Container',
-    size: boxSize,
-    children: [line],
-  );
+RenderNode _sizedNode(
+  Widget widget,
+  String kind,
+  double width,
+  double height,
+  BoxConstraints constraints, {
+  int color = 0,
+  bool enabled = true,
+  bool checked = false,
+  List<RenderNode> children = const [],
+}) {
   return RenderNode(
-    widget: w,
-    kind: 'VerticalDivider',
-    size: boxSize,
-    color: lineColor,
-    thickness: t,
-    children: [container],
+    widget: widget,
+    kind: kind,
+    size: constrainSize(constraints, Size(width: width, height: height)),
+    color: color,
+    enabled: enabled,
+    checked: checked,
+    children: children,
   );
 }
 
@@ -528,12 +512,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Align(alignment: _, child: final ch) => _layoutCenter(widget, 'Align', ch, ctx, constraints),
     Padding(padding: final p, child: final ch) => _layoutPadding(widget, p, ch, ctx, constraints),
     SizedBox(key: _, width: final w, height: final h, child: final ch) => _layoutSizedBox(widget, w, h, ch, ctx, constraints),
-    Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) => RenderNode(
-      widget: widget,
-      kind: 'Placeholder',
-      size: constrainSize(constraints, Size(width: fw, height: fh)),
-      color: c,
-    ),
+    Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) =>
+      _sizedNode(widget, 'Placeholder', fw, fh, constraints, color: c),
     ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, c)),
     Expanded(flex: _, child: final ch) => _wrapChild(widget, 'Expanded', layoutWidget(ch, ctx, constraints)),
     Container(color: final c, padding: final p, margin: _, width: final w, height: final h, decoration: final d, alignment: _, constraints: _, child: final ch) =>
@@ -555,57 +535,69 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
-      _layoutDivider(widget, h, t, ind, end, c, r, ctx, constraints),
+      _layoutAxisDivider(widget, 'Divider', false, h, t, ind, end, c, r, ctx, constraints),
     VerticalDivider(width: final w, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
-      _layoutVerticalDivider(widget, w, t, ind, end, c, r, ctx, constraints),
+      _layoutAxisDivider(widget, 'VerticalDivider', true, w, t, ind, end, c, r, ctx, constraints),
     ElevatedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'ElevatedButton', _isPresent(op), ch, ctx.theme.colorScheme.primary, ctx, constraints),
     TextButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'TextButton', _isPresent(op), ch, Colors.transparent, ctx, constraints),
     CupertinoButton(child: final ch, onPressed: final op) => _layoutButton(widget, 'CupertinoButton', _isPresent(op), ch, Colors.transparent, ctx, constraints),
     FilledButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'FilledButton', _isPresent(op), ch, ctx.theme.colorScheme.primary, ctx, constraints),
     OutlinedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'OutlinedButton', _isPresent(op), ch, Colors.transparent, ctx, constraints),
-    IconButton(icon: final ic, onPressed: final op, tooltip: _, iconSize: _) => RenderNode(
-      widget: widget,
-      kind: 'IconButton',
-      size: constrainSize(constraints, Size(width: 48.0, height: 48.0)),
+    IconButton(icon: final ic, onPressed: final op, tooltip: _, iconSize: _) => _sizedNode(
+      widget,
+      'IconButton',
+      48.0,
+      48.0,
+      constraints,
       enabled: _isPresent(op),
       children: [layoutWidget(ic, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0)))],
     ),
-    FloatingActionButton(onPressed: final op, tooltip: _, child: final ch) => RenderNode(
-      widget: widget,
-      kind: 'FloatingActionButton',
-      size: constrainSize(constraints, Size(width: 56.0, height: 56.0)),
+    FloatingActionButton(onPressed: final op, tooltip: _, child: final ch) => _sizedNode(
+      widget,
+      'FloatingActionButton',
+      56.0,
+      56.0,
+      constraints,
       color: ctx.theme.colorScheme.primary,
       enabled: _isPresent(op),
       children: [_layoutOptional(ch, ctx, BoxConstraints.loose(Size(width: 56.0, height: 56.0)))],
     ),
-    Checkbox(value: final v, onChanged: final oc, activeColor: final ac) => RenderNode(
-      widget: widget,
-      kind: 'Checkbox',
-      size: constrainSize(constraints, Size(width: 48.0, height: 48.0)),
+    Checkbox(value: final v, onChanged: final oc, activeColor: final ac) => _sizedNode(
+      widget,
+      'Checkbox',
+      48.0,
+      48.0,
+      constraints,
       color: ac ?? ctx.theme.colorScheme.primary,
       enabled: _isPresent(oc),
       checked: v,
     ),
-    Switch(value: final v, onChanged: final oc, activeColor: final ac) => RenderNode(
-      widget: widget,
-      kind: 'Switch',
-      size: constrainSize(constraints, Size(width: 52.0, height: 32.0)),
+    Switch(value: final v, onChanged: final oc, activeColor: final ac) => _sizedNode(
+      widget,
+      'Switch',
+      52.0,
+      32.0,
+      constraints,
       color: ac ?? ctx.theme.colorScheme.primary,
       enabled: _isPresent(oc),
       checked: v,
     ),
-    Chip(label: final lbl, backgroundColor: final bg, onDeleted: final od) => RenderNode(
-      widget: widget,
-      kind: 'Chip',
-      size: constrainSize(constraints, Size(width: 96.0, height: 32.0)),
+    Chip(label: final lbl, backgroundColor: final bg, onDeleted: final od) => _sizedNode(
+      widget,
+      'Chip',
+      96.0,
+      32.0,
+      constraints,
       color: bg ?? ctx.theme.colorScheme.surfaceContainerHighest,
       enabled: _isPresent(od),
       children: [layoutWidget(lbl, ctx, BoxConstraints.loose(Size(width: 96.0, height: 32.0)))],
     ),
-    ListTile(leading: final ld, title: final t, subtitle: final sub, trailing: final tr, selected: final sel, enabled: final en, dense: final dn, onTap: final ot) => RenderNode(
-      widget: widget,
-      kind: 'ListTile',
-      size: constrainSize(constraints, Size(width: constraints.maxWidth, height: dn ? 48.0 : (_isPresent(sub) ? 72.0 : 56.0))),
+    ListTile(leading: final ld, title: final t, subtitle: final sub, trailing: final tr, selected: final sel, enabled: final en, dense: final dn, onTap: final ot) => _sizedNode(
+      widget,
+      'ListTile',
+      constraints.maxWidth,
+      dn ? 48.0 : (_isPresent(sub) ? 72.0 : 56.0),
+      constraints,
       color: sel ? ctx.theme.colorScheme.primary : Colors.transparent,
       enabled: en && _isPresent(ot),
       checked: sel,
@@ -618,45 +610,40 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     ),
     LinearProgressIndicator(value: final v, color: final c, backgroundColor: final bg, minHeight: final mh) =>
       _layoutLinearProgress(widget, v, c, bg, mh, ctx, constraints),
-    CircularProgressIndicator(value: _, color: final c, backgroundColor: _) => RenderNode(
-      widget: widget,
-      kind: 'CircularProgressIndicator',
-      size: constrainSize(constraints, Size(width: 36.0, height: 36.0)),
+    CircularProgressIndicator(value: _, color: final c, backgroundColor: _) => _sizedNode(
+      widget,
+      'CircularProgressIndicator',
+      36.0,
+      36.0,
+      constraints,
       color: c ?? ctx.theme.colorScheme.primary,
     ),
-    TextField(controller: _, decoration: _, obscureText: _, onChanged: _) => RenderNode(
-      widget: widget,
-      kind: 'TextField',
-      size: constrainSize(constraints, Size(width: constraints.maxWidth, height: 56.0)),
-    ),
+    TextField(controller: _, decoration: _, obscureText: _, onChanged: _) =>
+      _sizedNode(widget, 'TextField', constraints.maxWidth, 56.0, constraints),
     Dialog(backgroundColor: _, elevation: _, shadowColor: _, surfaceTintColor: _, insetPadding: final pad, clipBehavior: _, shape: _, alignment: _, child: final ch) =>
       _layoutPadding(widget, pad ?? EdgeInsets.symmetric(horizontal: 40.0, vertical: 24.0), ch, ctx, constraints),
-    SnackBar(content: final c, actionLabel: _, onAction: final oa) => RenderNode(
-      widget: widget,
-      kind: 'SnackBar',
-      size: constrainSize(constraints, Size(width: constraints.maxWidth, height: 48.0)),
+    SnackBar(content: final c, actionLabel: _, onAction: final oa) => _sizedNode(
+      widget,
+      'SnackBar',
+      constraints.maxWidth,
+      48.0,
+      constraints,
       color: 0xFF323232,
       enabled: _isPresent(oa),
       children: [layoutWidget(c, ctx, BoxConstraints.loose(Size(width: constraints.maxWidth, height: 48.0)))],
     ),
-    AlertDialog(title: final t, content: final c, actions: final acts) => RenderNode(
-      widget: widget,
-      kind: 'AlertDialog',
-      size: constrainSize(constraints, Size(width: 280.0, height: 180.0)),
+    AlertDialog(title: final t, content: final c, actions: final acts) => _sizedNode(
+      widget,
+      'AlertDialog',
+      280.0,
+      180.0,
+      constraints,
       color: ctx.theme.colorScheme.surface,
       children: listAppend(listAppend([_layoutOptional(t, ctx, constraints)], _layoutOptional(c, ctx, constraints)), _layoutFlex(widget, 'Row', acts, false, ctx, constraints)),
     ),
-    BottomNavigationBar(items: _, currentIndex: _, onTap: _, type: _) => RenderNode(
-      widget: widget,
-      kind: 'BottomNavigationBar',
-      size: constrainSize(constraints, Size(width: constraints.maxWidth, height: 56.0)),
-      color: ctx.theme.colorScheme.surface,
-    ),
-    Spacer(flex: _) => RenderNode(
-      widget: widget,
-      kind: 'Spacer',
-      size: constrainSize(constraints, Size(width: 0.0, height: 0.0)),
-    ),
+    BottomNavigationBar(items: _, currentIndex: _, onTap: _, type: _) =>
+      _sizedNode(widget, 'BottomNavigationBar', constraints.maxWidth, 56.0, constraints, color: ctx.theme.colorScheme.surface),
+    Spacer(flex: _) => _sizedNode(widget, 'Spacer', 0.0, 0.0, constraints),
     Drawer(child: final ch) => RenderNode(
       widget: widget,
       kind: 'Drawer',

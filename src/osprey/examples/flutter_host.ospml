@@ -1,0 +1,23 @@
+// Shared iOS/Native GPU canvas host boundary for all Dart-flavor Flutter example apps
+// ([FLAVOR-DART-FLUTTER], [FLAVOR-DART-STATE]).
+namespace app
+
+import flutter_examples
+import flutter_app::App
+
+effect KeepSnap
+    keepSnap : App::AppState_Snapshot => Unit
+
+mut live = flutter_examples::empty ()
+mut snap = App::AppState_empty ()
+
+hosted work =
+    handle KeepSnap
+        keepSnap next => snap := next
+    handle flutter_examples::Keep
+        keep next => live := next
+    flutter_examples::runStateful (App::AppState_scope, App::AppState_restore, App::AppState_snapshot, snap, \next => perform KeepSnap.keepSnap next, work)
+
+argument (_ : string) = 0
+open (_ : int, _ : int, _ : string, _ : string, _ : bool) = flutter_examples::openStateful (hosted, \() => App::main ())
+event (_ : int, kind, _ : int, _ : string, _ : string, x, y, down, _ : bool) = flutter_examples::eventStateful (hosted, \() => App::main (), live, kind, x, y, down)

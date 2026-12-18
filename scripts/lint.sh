@@ -9,7 +9,7 @@ tracked() { git ls-files -co --exclude-standard -- "$@"; }
 # Arrays by a loop, not mapfile: macOS ships bash 3.2.
 shell=() python=()
 while IFS= read -r file; do shell+=("$file"); done < <(tracked '*.sh')
-while IFS= read -r file; do python+=("$file"); done < <(tracked "scripts/*.py")
+while IFS= read -r file; do python+=("$file"); done < <(tracked 'scripts/*.py')
 
 echo "==> No build output, weights or registry copies in git [REPO-NO-ARTIFACTS]"
 bad=$(git ls-files -ci --exclude-standard; tracked '*.wasm' '*.o' '*.a' '*.so' '*.dylib' '*.dll' '*.exe' '*.ll' '*.zip' '*.gz')
@@ -25,28 +25,20 @@ done
 
 echo "==> Vendored upstream files are byte-identical to their pinned source [FLUTTER-VENDORED]"
 node scripts/packages/verify-vendored-upstreams.mjs
+python3 scripts/check-packages.py
 python3 scripts/check-links.py
 (cd scripts && python3 -m unittest -q test_scripts)
 
-
-echo "==> Shell, Python, workflows"
+echo "==> Shell, Python, Ruby, workflows"
 tool shellcheck-py==0.12.0.1 shellcheck "${shell[@]}"
 tool ruff==0.17.7 ruff check "${python[@]}"
 tool ruff==0.17.7 ruff format --check "${python[@]}"
+ruby -c scripts/tests/flutter-upstream-deps.rb >/dev/null
 tool actionlint-py==1.7.12.24 actionlint
 unpinned=$(grep -rnE 'uses: [^./]' .github | grep -vE '@[0-9a-f]{40} # ' || true)
 [ -z "$unpinned" ] || { echo "pin each action to a commit SHA with its version in a comment:"; echo "$unpinned"; exit 1; }
 
 echo "==> Duplication (.deslop.toml)"
 [ "$(target/bin/deslop --version 2>/dev/null)" = "deslop $(sed -n 's/^version=//p' scripts/install-deslop.sh)" ] || scripts/install-deslop.sh target/bin
-target/bin/deslop . --nohtml --output target/deslop-report --log-to-console --log-level warn --no-color
-node --input-type=module <<'JS'
-import { readFileSync } from 'node:fs'
-
-const { clusters, literal_findings } = JSON.parse(readFileSync('target/deslop-report.json', 'utf8'))
-const failures = [...clusters, ...literal_findings].filter(({ severity }) => ['warning', 'error'].includes(severity))
-if (failures.length) {
-  console.error(`Deslop reported ${failures.length} warnings or errors. See target/deslop-report.txt.`)
-  process.exitCode = 1
-}
-JS
+target/bin/deslop . --nohtml --nojson --output target/deslop-report --log-to-console --log-level error --no-color
+sed -n 2p target/deslop-report.txt

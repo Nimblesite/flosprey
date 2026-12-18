@@ -36,17 +36,7 @@ class ColorScheme {
     this.isDark = false,
   });
   /// Creates the default Material 3 light color scheme.
-  factory ColorScheme.light() => ColorScheme(
-    primary: 0xFF6750A4,
-    onPrimary: 0xFFFFFFFF,
-    surface: 0xFFFFFBFE,
-    onSurface: 0xFF1C1B1F,
-    surfaceContainerLow: 0xFFF7F2FA,
-    surfaceContainerHighest: 0xFFE6E0E9,
-    shadow: 0xFF000000,
-    outlineVariant: 0xFFCAC4D0,
-    isDark: false,
-  );
+  factory ColorScheme.light() => const ColorScheme();
   /// Creates the default Material 3 dark color scheme.
   factory ColorScheme.dark() => ColorScheme(
     primary: 0xFFD0BCFF,
@@ -1072,17 +1062,7 @@ class Card extends Widget {
     EdgeInsets? margin,
     Clip? clipBehavior,
     Widget? child,
-  }) => Card(
-    color: color,
-    shadowColor: shadowColor,
-    surfaceTintColor: surfaceTintColor,
-    elevation: elevation ?? 0.0,
-    shape: shape,
-    margin: margin,
-    clipBehavior: clipBehavior,
-    variant: 'filled',
-    child: child,
-  );
+  }) => _cardVariant('filled', color, shadowColor, surfaceTintColor, elevation, shape, margin, clipBehavior, child);
   /// Creates an outlined Material 3 `Card`.
   static Widget outlined({
     int? color,
@@ -1093,18 +1073,30 @@ class Card extends Widget {
     EdgeInsets? margin,
     Clip? clipBehavior,
     Widget? child,
-  }) => Card(
-    color: color,
-    shadowColor: shadowColor,
-    surfaceTintColor: surfaceTintColor,
-    elevation: elevation ?? 0.0,
-    shape: shape,
-    margin: margin,
-    clipBehavior: clipBehavior,
-    variant: 'outlined',
-    child: child,
-  );
+  }) => _cardVariant('outlined', color, shadowColor, surfaceTintColor, elevation, shape, margin, clipBehavior, child);
 }
+
+Widget _cardVariant(
+  String variant,
+  int? color,
+  int? shadowColor,
+  int? surfaceTintColor,
+  double? elevation,
+  ShapeBorder? shape,
+  EdgeInsets? margin,
+  Clip? clipBehavior,
+  Widget? child,
+) => Card(
+  color: color,
+  shadowColor: shadowColor,
+  surfaceTintColor: surfaceTintColor,
+  elevation: elevation ?? 0.0,
+  shape: shape,
+  margin: margin,
+  clipBehavior: clipBehavior,
+  variant: variant,
+  child: child,
+);
 
 /// A thin horizontal line with padding, matching Flutter's `Divider`.
 class Divider extends Widget {

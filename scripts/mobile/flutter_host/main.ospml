@@ -40,7 +40,7 @@ shown view =
     perform Keep.keep view
     0
 
-touched (held, kind, x, y) = match kind == Hosting::viewed && x > 0.0 && y > 0.0
+touched (held, kind, x, y) = match flutter_examples::isResize (kind, x, y)
     true => shown (Live(width = x, height = y))
     false => shown held
 

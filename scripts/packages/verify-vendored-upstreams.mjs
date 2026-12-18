@@ -98,20 +98,22 @@ const vendored = (check, dir) => {
   return localFiles(dir).map((file) => relative(dir, file)).filter((file) => !osprey.has(file)).sort()
 }
 
+const compareAll = (check, dir, names, blobs) => {
+  for (const name of names) compare(`${check.local}/${name}`, join(dir, name), blobs.get(name))
+  return names.length
+}
+
 const checkTree = (check, blobs) => {
   const dir = join(OSPREY, check.local)
   const actual = vendored(check, dir)
   const wanted = [...blobs.keys()].filter(check.keep).sort()
   if (JSON.stringify(actual) !== JSON.stringify(wanted)) fail(`${check.local} inventory does not match ${check.path}`)
-  for (const file of actual) compare(`${check.local}/${file}`, join(dir, file), blobs.get(file))
-  return actual.length
+  return compareAll(check, dir, actual, blobs)
 }
 
 const checkFiles = (check, blobs) => {
   const dir = join(OSPREY, check.local)
-  const names = check.only ?? vendored(check, dir)
-  for (const name of names) compare(`${check.local}/${name}`, join(dir, name), blobs.get(name))
-  return names.length
+  return compareAll(check, dir, check.only ?? vendored(check, dir), blobs)
 }
 
 const checkReadme = (check, blobs) => {
