@@ -27,5 +27,5 @@ _render (w, h, tapped, x, y) =
         flutter_ferroui_sink::emit ops)
 
 // One frame at the C boundary: returns the number of commands drawn, or -1 if refused or faulted.
-frame (w : float, h : float, tapped : bool, x : float, y : float) =
+frame (w, h, tapped, x, y) =
     try (_render (w, h, tapped, x, y)) ?: -1
