@@ -8,7 +8,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 host="$repo/src/toolchain/hosts/ferroui"
 name=$(basename "${OSPREY_FLUTTER_APP:-flutter_counter}")
-title=${OSPREY_IOS_TITLE:-"Flutter $name"}
+title=${OSPREY_IOS_TITLE:-"Flutter ${name#flutter_}"}
 bundle_id="org.ospreylang.flutter${name#flutter_}"
 triple=aarch64-apple-ios-sim
 out="$repo/target/ios/$name"

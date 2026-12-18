@@ -16,15 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 THRESHOLDS = ROOT / "scripts/coverage-thresholds.json"
 DEFAULT_REPORTS = ROOT / "target/coverage"
-LAID = {"graphics", "json", "native"}
 
 
 def owned_projects(root: Path = ROOT) -> dict[str, str]:
     found: dict[str, str] = {}
     for manifest in sorted((root / "src/osprey/packages").glob("*/osprey.toml")):
         name = manifest.parent.name
-        if name not in LAID:
-            found[name] = f"src/osprey/packages/{name}/src"
+        found[name] = f"src/osprey/packages/{name}/src"
     for manifest in sorted((root / "src/osprey/examples").glob("flutter_*/osprey.toml")):
         name = manifest.parent.name
         found[name] = f"src/osprey/examples/{name}/src"
