@@ -11,6 +11,8 @@ out=$here/target/fidelity
 ratio=3
 tolerance=${FIDELITY_TOLERANCE:-2}
 least=${FIDELITY_LEAST:-0.995}
+# Half a logical pixel, in device pixels: how far a glyph's ink may sit from the reference's.
+slack=1.5
 flutter=${FLUTTER:-flutter}
 target=${OSPREY_TARGET:-$([ "$(uname)" = Darwin ] && echo macos || echo native)}
 mkdir -p "$out"
@@ -35,7 +37,7 @@ host=$here/target/ferroui-host/release
 failed=0
 while read -r name width height; do
     "$host/frame" "$name" "$width" "$height" "$ratio" "$fonts" "$out/$name.osprey.png" >/dev/null &&
-        "$host/compare" "$out/$name.flutter.png" "$out/$name.osprey.png" "$out/$name.difference.png" "$tolerance" "$least" ||
+        "$host/compare" "$out/$name.flutter.png" "$out/$name.osprey.png" "$out/$name.difference.png" "$tolerance" "$least" "$slack" ||
         failed=1
 done < scripts/fidelity/fixtures.txt
 exit "$failed"

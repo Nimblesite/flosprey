@@ -1,7 +1,9 @@
 //! [FLUTTER-RENDERER-HOST] Draws one fixture of the linked Osprey frame with `ProGPU` and writes it as a PNG:
-//! `frame <fixture> <width> <height> <ratio> <font folder> <out.png>`.
+//! `frame <fixture> <width> <height> <ratio> <font folder> <out.png>`. The cell of each glyph it drew goes to
+//! `<out.png>.glyphs`.
 
 use ferroui_base::{Point, Rect};
+use osprey_flutter_ferroui::glyphs::write_cells;
 use osprey_flutter_ferroui::{save, Frame};
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr, CString};
@@ -247,6 +249,7 @@ fn draw(request: &Request) -> Result<i64, String> {
     if drawn < 0 {
         return Err(format!("the frame refused fixture {:?}", request.fixture));
     }
+    write_cells(Path::new(&format!("{}.glyphs", request.out)), frame.cells())?;
     let (size, rgba) = frame.finish();
     save(
         Path::new(&request.out),

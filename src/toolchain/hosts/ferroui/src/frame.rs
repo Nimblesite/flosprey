@@ -1,7 +1,9 @@
 //! [FLUTTER-RENDERER-DISPLAY-LIST] One offscreen frame: each display-list command has one mapping here.
 
+use crate::glyphs::Cell;
 use crate::text::{shape, width, Faces};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush};
 use ferroui_base::platform::{
     IDrawingContextImpl, IFontManagerImpl, IPlatformRenderInterface, IRenderTargetBitmapImpl,
@@ -31,6 +33,8 @@ pub struct Frame {
     target: Arc<dyn IRenderTargetBitmapImpl>,
     context: Box<dyn IDrawingContextImpl>,
     pixels: PixelSize,
+    ratio: f64,
+    cells: Vec<Cell>,
 }
 
 fn brush(argb: u32) -> ImmutableSolidColorBrush {
@@ -109,6 +113,21 @@ fn device(logical: f64, ratio: f64) -> i32 {
     pixels.max(1)
 }
 
+/// The cells of `glyphs` set from `origin` on the baseline: each as wide as its advance, from the face's
+/// ascent to its descent (`rise`), in device pixels at `ratio`.
+fn cells(glyphs: &[GlyphInfo], origin: Point, rise: (f64, f64), ratio: f64) -> Vec<Cell> {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let edge = |logical: f64| (logical * ratio).round().max(0.0) as u32;
+    let (top, bottom) = (edge(origin.y - rise.0), edge(origin.y + rise.1));
+    let mut pen = origin.x;
+    let cell = |glyph: &GlyphInfo| {
+        let left = pen;
+        pen += glyph.glyph_advance;
+        [edge(left), top, edge(pen), bottom]
+    };
+    glyphs.iter().map(cell).collect()
+}
+
 impl Frame {
     /// Opens a frame cleared to opaque white, reading fonts from `font_folder`.
     #[must_use]
@@ -127,6 +146,8 @@ impl Frame {
             target,
             context,
             pixels,
+            ratio,
+            cells: Vec::new(),
         }
     }
 
@@ -210,11 +231,19 @@ impl Frame {
             .face(&*self.fonts, file)
             .ok_or_else(|| FrameError::Font(file.to_owned()))?;
         let glyphs = shape(&*self.shaper, &face, text, size, spacing);
+        let rise = self.vertical_metrics(file, size)?;
+        self.cells.extend(cells(&glyphs, origin, rise, self.ratio));
         let run = self.render.create_glyph_run(&face, size, &glyphs, origin);
         let ink = brush(argb);
         self.context
             .draw_glyph_run(Some(&ink as &dyn IBrush), &*run);
         Ok(())
+    }
+
+    /// The cell of every glyph drawn so far, for the glyph score.
+    #[must_use]
+    pub fn cells(&self) -> &[Cell] {
+        &self.cells
     }
 
     /// Finishes drawing and returns the frame as rows of RGBA bytes.

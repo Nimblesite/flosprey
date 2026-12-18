@@ -12,14 +12,22 @@ Contracts: [spec 0057](https://github.com/Nimblesite/osprey/blob/main/docs/specs
 
 ## FerroUI + ProGPU renderer [FLUTTER-RENDERER]
 
-The hard bet: Flutter frames drawn by FerroUI's ProGPU renderer. `make _fidelity` scores the Material divider at 100% and the counter page at 99.76% of pixels within ΔE 2 of stock Flutter (gate: 99.5%). The example apps' hosts still turn draw commands into Osprey Native scene shapes; that path goes when the windowed FerroUI host runs the counter.
+The bet held: `make _fidelity` scores all three fixtures over the gate against stock Flutter (99.5% of pixels within ΔE 2, glyph ink within half a logical pixel), so ProGPU stays ([FLUTTER-RENDERER-EXIT]: go).
 
-- [ ] [FLUTTER-RENDERER-FIDELITY] Add Bookstore's book list as the third fixture, and score glyph boxes as well as pixels. Check: `make _fidelity` reports a pixel and a glyph score for all three fixtures.
+| Fixture | Pixels within ΔE 2 | Glyph ink off by at most |
+| --- | --- | --- |
+| Material divider | 100.00% | no text |
+| Counter page | 99.76% | 1 of 3 device pixels |
+| Bookstore's book list | 99.62% | 1 of 3 device pixels |
+
+The example apps' hosts still turn draw commands into Osprey Native scene shapes; that path goes when the windowed FerroUI host runs the counter.
+
 - [ ] [FLUTTER-RENDERER-HOST] Give the host crate a window, a clock and input on macOS for the four example apps. Check: `counter-macos` runs and taps count.
-- [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles and text runs to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, gradients, images), each mapped once onto ProGPU. Check: the Bookstore fixture passes the gate.
-- [ ] [FLUTTER-RENDERER-TEXT] Wrapping, several lines and ellipsis through ProGPU's shaper. Check: no glyph box off by more than half a logical pixel on the Bookstore list.
+- [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles and text runs to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, gradients, images), each mapped once onto ProGPU. Check: a fixture of every Bookstore screen passes the gate.
+- [ ] [FLUTTER-RENDERER-TEXT] Wrapping, several lines and ellipsis through ProGPU's shaper. Check: a fixture of a tile whose title wraps and one whose title ends in an ellipsis passes the gate.
 - [ ] [FLUTTER-RENDERER-SHADOW] Draw Skia's shadow ramp itself instead of the Gaussians fitted to it at elevation 6. Check: a fixture of cards at elevations 1, 3, 8 and 12 passes the gate.
-- [ ] [FLUTTER-RENDERER-EXIT] Go/no-go once Bookstore's list is scored. Pass → iOS and Android on the same host, then delete the scene-shape path. Miss and the fix is inside ProGPU → measure FerroUI's Skia backend on the same gate. Both miss → drop FerroUI and choose the renderer again. Record the decision here.
+- [ ] [FLUTTER-RENDERER-EXIT] iOS and Android on the same host, then delete the scene-shape path. Check: the four example apps run on both from `make`, and no host imports Osprey Native's scene shapes.
+- [ ] [FLUTTER-RENDERER-FIDELITY] Run `make _fidelity` in CI, which needs the pinned Flutter SDK and a GPU or a software adapter on the runner. Check: the required `CI` check fails when a fixture drops under the gate.
 - [ ] `BuildContext.measure`, `.textStyle` and `.iconColor` stand in for `DefaultTextStyle.of` and `IconTheme.of` until `InheritedWidget` is ported; `layoutRootMeasured` and `TextMeasurer` are the port's own names for the engine's paragraph metrics. Check: both lookups go through `InheritedWidget` and the three fields are gone.
 
 ## Material widgets and ported Material widget test suites
