@@ -22,12 +22,15 @@ class ColorScheme {
   final int onPrimary;
   final int primaryContainer;
   final int onPrimaryContainer;
+  final int secondaryContainer;
+  final int onSecondaryContainer;
   final int surface;
   final int onSurface;
   final int onSurfaceVariant;
   final int surfaceContainerLow;
   final int surfaceContainerHighest;
   final int shadow;
+  final int outline;
   final int outlineVariant;
   final int inversePrimary;
   final bool isDark;
@@ -36,12 +39,15 @@ class ColorScheme {
     this.onPrimary = 0xFFFFFFFF,
     this.primaryContainer = 0xFFEADDFF,
     this.onPrimaryContainer = 0xFF4F378B,
+    this.secondaryContainer = 0xFFE8DEF8,
+    this.onSecondaryContainer = 0xFF4A4458,
     this.surface = 0xFFFEF7FF,
     this.onSurface = 0xFF1D1B20,
     this.onSurfaceVariant = 0xFF49454F,
     this.surfaceContainerLow = 0xFFF7F2FA,
     this.surfaceContainerHighest = 0xFFE6E0E9,
     this.shadow = 0xFF000000,
+    this.outline = 0xFF79747E,
     this.outlineVariant = 0xFFCAC4D0,
     this.inversePrimary = 0xFFD0BCFF,
     this.isDark = false,
@@ -66,12 +72,15 @@ class ColorScheme {
     onPrimary: 0xFF381E72,
     primaryContainer: 0xFF4F378B,
     onPrimaryContainer: 0xFFEADDFF,
+    secondaryContainer: 0xFF4A4458,
+    onSecondaryContainer: 0xFFE8DEF8,
     surface: 0xFF141218,
     onSurface: 0xFFE6E0E9,
     onSurfaceVariant: 0xFFCAC4D0,
     surfaceContainerLow: 0xFF1D1B20,
     surfaceContainerHighest: 0xFF36343B,
     shadow: 0xFF000000,
+    outline: 0xFF938F99,
     outlineVariant: 0xFF49454F,
     inversePrimary: 0xFF6750A4,
     isDark: true,
@@ -92,12 +101,15 @@ ColorScheme _colorSchemeOf(scheme) => ColorScheme(
   onPrimary: MaterialDynamicColors.onPrimary.getArgb(scheme),
   primaryContainer: MaterialDynamicColors.primaryContainer.getArgb(scheme),
   onPrimaryContainer: MaterialDynamicColors.onPrimaryContainer.getArgb(scheme),
+  secondaryContainer: MaterialDynamicColors.secondaryContainer.getArgb(scheme),
+  onSecondaryContainer: MaterialDynamicColors.onSecondaryContainer.getArgb(scheme),
   surface: MaterialDynamicColors.surface.getArgb(scheme),
   onSurface: MaterialDynamicColors.onSurface.getArgb(scheme),
   onSurfaceVariant: MaterialDynamicColors.onSurfaceVariant.getArgb(scheme),
   surfaceContainerLow: MaterialDynamicColors.surfaceContainerLow.getArgb(scheme),
   surfaceContainerHighest: MaterialDynamicColors.surfaceContainerHighest.getArgb(scheme),
   shadow: MaterialDynamicColors.shadow.getArgb(scheme),
+  outline: MaterialDynamicColors.outline.getArgb(scheme),
   outlineVariant: MaterialDynamicColors.outlineVariant.getArgb(scheme),
   inversePrimary: MaterialDynamicColors.inversePrimary.getArgb(scheme),
   isDark: scheme.isDark,
@@ -127,11 +139,13 @@ class TextTheme {
 /// Visual theme propagated through `BuildContext`, matching Flutter's `ThemeData`.
 class ThemeData {
   final ColorScheme colorScheme;
+  final Color? colorSchemeSeed;
   final TextTheme textTheme;
   final bool useMaterial3;
   final double defaultFontSize;
   const ThemeData({
     this.colorScheme = const ColorScheme(),
+    this.colorSchemeSeed,
     this.textTheme = const TextTheme(),
     this.useMaterial3 = true,
     this.defaultFontSize = 14.0,
@@ -1235,7 +1249,8 @@ class CupertinoButton extends Widget {
 class FilledButton extends Widget {
   final VoidCallback? onPressed;
   final Widget? child;
-  const FilledButton({required this.onPressed, required this.child});
+  final bool tonal;
+  const FilledButton({required this.onPressed, required this.child, this.tonal = false});
 }
 
 /// A Material Design outlined button, matching Flutter's `OutlinedButton`.

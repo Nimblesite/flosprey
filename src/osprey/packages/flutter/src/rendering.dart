@@ -464,11 +464,11 @@ class _ButtonSpec {
 _ButtonSpec _buttonSpec(String kind, bool enabled, ColorScheme scheme) {
   final disabledBg = _withAlpha(scheme.onSurface, 0x1F);
   final disabledFg = _withAlpha(scheme.onSurface, 0x61);
-  final outline = scheme.isDark ? 0xFF938F99 : 0xFF79747E;
   return switch (kind) {
     'ElevatedButton' => _ButtonSpec(enabled ? scheme.surfaceContainerLow : disabledBg, enabled ? scheme.primary : disabledFg, enabled ? 1.0 : 0.0, Colors.transparent, 0.0, 24.0),
     'FilledButton' => _ButtonSpec(enabled ? scheme.primary : disabledBg, enabled ? scheme.onPrimary : disabledFg, 0.0, Colors.transparent, 0.0, 24.0),
-    'OutlinedButton' => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, enabled ? outline : disabledBg, 1.0, 24.0),
+    'FilledTonalButton' => _ButtonSpec(enabled ? scheme.secondaryContainer : disabledBg, enabled ? scheme.onSecondaryContainer : disabledFg, 0.0, Colors.transparent, 0.0, 24.0),
+    'OutlinedButton' => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, enabled ? scheme.outline : disabledBg, 1.0, 24.0),
     'TextButton' => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, Colors.transparent, 0.0, 12.0),
     _ => _ButtonSpec(Colors.transparent, enabled ? scheme.primary : disabledFg, 0.0, Colors.transparent, 0.0, 16.0),
   };
@@ -780,9 +780,22 @@ RenderNode _wrapMaterial(Widget w, MaterialProps mp, BuildContext ctx, BoxConstr
   );
 }
 
+/// Resolves `ThemeData.colorSchemeSeed` through `ColorScheme.fromSeed` when given.
+ThemeData _resolveTheme(ThemeData theme) => switch (theme.colorSchemeSeed) {
+  Some(value: final seed) => ThemeData(
+    colorScheme: ColorScheme.fromSeed(seedColor: seed.value),
+    textTheme: theme.textTheme,
+    useMaterial3: theme.useMaterial3,
+    defaultFontSize: theme.defaultFontSize,
+  ),
+  null => theme,
+};
+
 /// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
-BuildContext _materialContext(ThemeData theme, BuildContext ctx) =>
-    Element(theme, ctx.viewportSize, measure: ctx.measure, textStyle: theme.textTheme.bodyMedium, iconColor: ctx.iconColor);
+BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
+  final resolved = _resolveTheme(theme);
+  return Element(resolved, ctx.viewportSize, measure: ctx.measure, textStyle: resolved.textTheme.bodyMedium, iconColor: ctx.iconColor);
+}
 
 /// Lay out any verbatim Flutter `Widget` under `ctx` and `constraints`.
 RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constraints) {
@@ -829,7 +842,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     ElevatedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'ElevatedButton', _isPresent(op), ch, ctx, constraints),
     TextButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'TextButton', _isPresent(op), ch, ctx, constraints),
     CupertinoButton(child: final ch, onPressed: final op) => _layoutButton(widget, 'CupertinoButton', _isPresent(op), ch, ctx, constraints),
-    FilledButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'FilledButton', _isPresent(op), ch, ctx, constraints),
+    FilledButton(onPressed: final op, child: final ch, tonal: final t) => _layoutButton(widget, t ? 'FilledTonalButton' : 'FilledButton', _isPresent(op), ch, ctx, constraints),
     OutlinedButton(onPressed: final op, child: final ch) => _layoutButton(widget, 'OutlinedButton', _isPresent(op), ch, ctx, constraints),
     IconButton(icon: final ic, onPressed: final op, tooltip: _, iconSize: _) => _sizedNode(
       widget,

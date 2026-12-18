@@ -148,6 +148,9 @@ class SchemeTonalSpot {
   /// Primary colors: the source hue at chroma 36.
   TonalPalette get primaryPalette => TonalPalette.of(sourceColorHct.hue, 36.0);
 
+  /// Secondary colors: the source hue at chroma 16.
+  TonalPalette get secondaryPalette => TonalPalette.of(sourceColorHct.hue, 16.0);
+
   /// Neutral colors: the source hue at chroma 6.
   TonalPalette get neutralPalette => TonalPalette.of(sourceColorHct.hue, 6.0);
 
@@ -167,6 +170,7 @@ enum MaterialDynamicColors {
   onSurface,
   onSurfaceVariant,
   inverseSurface,
+  outline,
   outlineVariant,
   shadow,
   primary,
@@ -174,6 +178,9 @@ enum MaterialDynamicColors {
   primaryContainer,
   onPrimaryContainer,
   inversePrimary,
+  secondary,
+  secondaryContainer,
+  onSecondaryContainer,
 }
 
 /// The members upstream's `DynamicColor` gives each role: palette, tone, background, contrast curve
@@ -187,7 +194,11 @@ extension DynamicColorRole on MaterialDynamicColors {
     MaterialDynamicColors.primaryContainer => s.primaryPalette,
     MaterialDynamicColors.onPrimaryContainer => s.primaryPalette,
     MaterialDynamicColors.inversePrimary => s.primaryPalette,
+    MaterialDynamicColors.secondary => s.secondaryPalette,
+    MaterialDynamicColors.secondaryContainer => s.secondaryPalette,
+    MaterialDynamicColors.onSecondaryContainer => s.secondaryPalette,
     MaterialDynamicColors.onSurfaceVariant => s.neutralVariantPalette,
+    MaterialDynamicColors.outline => s.neutralVariantPalette,
     MaterialDynamicColors.outlineVariant => s.neutralVariantPalette,
     _ => s.neutralPalette,
   };
@@ -206,6 +217,7 @@ extension DynamicColorRole on MaterialDynamicColors {
     MaterialDynamicColors.onSurface => s.isDark ? 90.0 : 10.0,
     MaterialDynamicColors.onSurfaceVariant => s.isDark ? 80.0 : 30.0,
     MaterialDynamicColors.inverseSurface => s.isDark ? 90.0 : 20.0,
+    MaterialDynamicColors.outline => s.isDark ? 60.0 : 50.0,
     MaterialDynamicColors.outlineVariant => s.isDark ? 30.0 : 80.0,
     MaterialDynamicColors.shadow => 0.0,
     MaterialDynamicColors.primary => s.isDark ? 80.0 : 40.0,
@@ -213,6 +225,9 @@ extension DynamicColorRole on MaterialDynamicColors {
     MaterialDynamicColors.primaryContainer => s.isDark ? 30.0 : 90.0,
     MaterialDynamicColors.onPrimaryContainer => s.isDark ? 90.0 : 30.0,
     MaterialDynamicColors.inversePrimary => s.isDark ? 40.0 : 80.0,
+    MaterialDynamicColors.secondary => s.isDark ? 80.0 : 40.0,
+    MaterialDynamicColors.secondaryContainer => s.isDark ? 30.0 : 90.0,
+    MaterialDynamicColors.onSecondaryContainer => s.isDark ? 90.0 : 30.0,
   };
 
   /// Whether this role is a background that other roles keep their contrast against.
@@ -224,6 +239,8 @@ extension DynamicColorRole on MaterialDynamicColors {
     MaterialDynamicColors.surfaceContainerHighest => true,
     MaterialDynamicColors.primary => true,
     MaterialDynamicColors.primaryContainer => true,
+    MaterialDynamicColors.secondary => true,
+    MaterialDynamicColors.secondaryContainer => true,
     _ => false,
   };
 
@@ -231,12 +248,16 @@ extension DynamicColorRole on MaterialDynamicColors {
   MaterialDynamicColors background(SchemeTonalSpot s) => switch (this) {
     MaterialDynamicColors.onSurface => highestSurface(s),
     MaterialDynamicColors.onSurfaceVariant => highestSurface(s),
+    MaterialDynamicColors.outline => highestSurface(s),
     MaterialDynamicColors.outlineVariant => highestSurface(s),
     MaterialDynamicColors.primary => highestSurface(s),
     MaterialDynamicColors.primaryContainer => highestSurface(s),
     MaterialDynamicColors.onPrimary => MaterialDynamicColors.primary,
     MaterialDynamicColors.onPrimaryContainer => MaterialDynamicColors.primaryContainer,
     MaterialDynamicColors.inversePrimary => MaterialDynamicColors.inverseSurface,
+    MaterialDynamicColors.secondary => highestSurface(s),
+    MaterialDynamicColors.secondaryContainer => highestSurface(s),
+    MaterialDynamicColors.onSecondaryContainer => MaterialDynamicColors.secondaryContainer,
     _ => this,
   };
 
@@ -244,20 +265,26 @@ extension DynamicColorRole on MaterialDynamicColors {
   ContrastCurve contrastCurve() => switch (this) {
     MaterialDynamicColors.onSurface => const ContrastCurve(4.5, 7.0, 11.0, 21.0),
     MaterialDynamicColors.onSurfaceVariant => const ContrastCurve(3.0, 4.5, 7.0, 11.0),
+    MaterialDynamicColors.outline => const ContrastCurve(1.5, 3.0, 4.5, 7.0),
     MaterialDynamicColors.outlineVariant => const ContrastCurve(1.0, 1.0, 3.0, 4.5),
     MaterialDynamicColors.primary => const ContrastCurve(3.0, 4.5, 7.0, 7.0),
     MaterialDynamicColors.onPrimary => const ContrastCurve(4.5, 7.0, 11.0, 21.0),
     MaterialDynamicColors.primaryContainer => const ContrastCurve(1.0, 1.0, 3.0, 4.5),
     MaterialDynamicColors.onPrimaryContainer => const ContrastCurve(3.0, 4.5, 7.0, 11.0),
     MaterialDynamicColors.inversePrimary => const ContrastCurve(3.0, 4.5, 7.0, 7.0),
+    MaterialDynamicColors.secondary => const ContrastCurve(3.0, 4.5, 7.0, 7.0),
+    MaterialDynamicColors.secondaryContainer => const ContrastCurve(1.0, 1.0, 3.0, 4.5),
+    MaterialDynamicColors.onSecondaryContainer => const ContrastCurve(3.0, 4.5, 7.0, 11.0),
     _ => const ContrastCurve(1.0, 1.0, 1.0, 1.0),
   };
 
-  /// Whether this role's tone is tied to another role's: upstream's `ToneDeltaPair` of [primary] and
-  /// [primaryContainer], the only pair these roles have.
+  /// Whether this role's tone is tied to another role's: upstream's `ToneDeltaPair` of [primary]/[primaryContainer]
+  /// and [secondary]/[secondaryContainer].
   bool get hasToneDeltaPair => switch (this) {
     MaterialDynamicColors.primary => true,
     MaterialDynamicColors.primaryContainer => true,
+    MaterialDynamicColors.secondary => true,
+    MaterialDynamicColors.secondaryContainer => true,
     _ => false,
   };
 
@@ -278,15 +305,17 @@ extension DynamicColorRole on MaterialDynamicColors {
     return hasToneDeltaPair ? this._pairedTone(scheme, bgTone) : this._contrastedTone(scheme, bgTone);
   }
 
-  /// The tone of [primary] or [primaryContainer]. Upstream's pair has delta 10, polarity `nearer` and
-  /// `stayTogether` false, so the container is the nearer role: both keep their contrast with the
-  /// background and stay at least 10 apart.
+  /// The tone of a paired foreground/container role (`primary`/`primaryContainer` or `secondary`/`secondaryContainer`).
+  /// Upstream's pairs have delta 10, polarity `nearer` and `stayTogether` false, so the container is the nearer role.
   double _pairedTone(SchemeTonalSpot scheme, double bgTone) {
+    final isSecondary = this == MaterialDynamicColors.secondary || this == MaterialDynamicColors.secondaryContainer;
+    final nearerRole = isSecondary ? MaterialDynamicColors.secondaryContainer : MaterialDynamicColors.primaryContainer;
+    final fartherRole = isSecondary ? MaterialDynamicColors.secondary : MaterialDynamicColors.primary;
     final expansionDir = scheme.isDark ? 1.0 : -1.0;
-    final nTone = MaterialDynamicColors.primaryContainer._contrastedInitialTone(scheme, bgTone);
-    final fTone = MaterialDynamicColors.primary._contrastedInitialTone(scheme, bgTone);
+    final nTone = nearerRole._contrastedInitialTone(scheme, bgTone);
+    final fTone = fartherRole._contrastedInitialTone(scheme, bgTone);
     final tones = _outOfBand(_apart(nTone, fTone, 10.0, expansionDir), 10.0, expansionDir);
-    return this == MaterialDynamicColors.primaryContainer ? tones.nearer : tones.farther;
+    return this == nearerRole ? tones.nearer : tones.farther;
   }
 
   /// This role's own tone, or the nearest tone that meets its contrast with [bgTone].

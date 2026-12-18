@@ -26,7 +26,11 @@ const List<MaterialDynamicColors> roles = [
   MaterialDynamicColors.onSurface,
   MaterialDynamicColors.onSurfaceVariant,
   MaterialDynamicColors.inverseSurface,
+  MaterialDynamicColors.outline,
   MaterialDynamicColors.outlineVariant,
+  MaterialDynamicColors.secondary,
+  MaterialDynamicColors.secondaryContainer,
+  MaterialDynamicColors.onSecondaryContainer,
   MaterialDynamicColors.shadow,
 ];
 
