@@ -43,7 +43,8 @@ jobs:
             ~/.cache/osprey-flutter
             target/packages
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
-      - name: Cache pinned FerroUI source and ProGPU host build
+      - name: Cache pinned FerroUI source and ProGPU host build on Linux
+        if: runner.os == 'Linux'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -62,13 +63,11 @@ jobs:
       - name: Warm deslop binary cache on Linux
         if: runner.os == 'Linux'
         run: scripts/install-deslop.sh target/bin
-      - name: Fetch pinned FerroUI and build ProGPU host library and scorer
+      - name: Fetch pinned FerroUI, build ProGPU host and lint with clippy on Linux
+        if: runner.os == 'Linux'
         run: |
           scripts/ferroui.sh >/dev/null
-          (cd src/toolchain/hosts/ferroui && cargo build --release --lib --bin compare && cargo test --release --lib --no-run)
-      - name: Lint FerroUI ProGPU host with clippy on Linux
-        if: runner.os == 'Linux'
-        run: (cd src/toolchain/hosts/ferroui && cargo clippy --release --all-targets -- -D warnings)
+          (cd src/toolchain/hosts/ferroui && cargo build --release --lib --bin compare && cargo test --release --lib --no-run && cargo clippy --release --all-targets -- -D warnings)
 
   analyze:
     name: "Phase 1: Analyze"
@@ -114,7 +113,8 @@ jobs:
             target/packages
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
           fail-on-cache-miss: true
-      - name: Restore cached FerroUI source and ProGPU host build
+      - name: Restore cached FerroUI source and ProGPU host build on Linux
+        if: runner.os == 'Linux'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -130,7 +130,8 @@ jobs:
         run: command -v gtimeout >/dev/null || brew install coreutils
       - name: Lay cached registry packages
         run: scripts/osprey-packages.sh
-      - name: Run FerroUI ProGPU host unit tests on cached build
+      - name: Run FerroUI ProGPU host unit tests on cached Linux build
+        if: runner.os == 'Linux'
         run: (cd src/toolchain/hosts/ferroui && cargo test --release --lib)
       - name: Run golden suites (with coverage on Linux) and Bookstore under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group suites --workers 4 ${{ runner.os == 'Linux' && '--coverage-dir target/coverage' || '' }}
