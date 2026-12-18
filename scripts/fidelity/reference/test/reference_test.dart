@@ -30,7 +30,7 @@ Future<void> loadFamily(String family, List<String> files) async {
   await loader.load();
 }
 
-void frame(String name, Size size, Widget Function() build) {
+void frame(String name, Size size, Widget Function() build, int taps) {
   testWidgets(name, (tester) async {
     await tester.runAsync(() async {
       await loadFamily('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']);
@@ -48,6 +48,10 @@ void frame(String name, Size size, Widget Function() build) {
       Directionality(textDirection: TextDirection.ltr, child: RepaintBoundary(key: key, child: build())),
     );
     await tester.pumpAndSettle();
+    for (var tap = 0; tap < taps; tap++) {
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+    }
     final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: ratio);
@@ -62,6 +66,8 @@ void frame(String name, Size size, Widget Function() build) {
 void main() {
   for (final line in File(Platform.environment['FIDELITY_FIXTURES']!).readAsLinesSync()) {
     final [name, width, height] = line.split(' ');
-    frame(name, Size(double.parse(width), double.parse(height)), fixtures[name]!);
+    // `<fixture>-<taps>` is `<fixture>` after `<taps>` taps on its `FloatingActionButton`.
+    final [fixture, ...taps] = name.split('-');
+    frame(name, Size(double.parse(width), double.parse(height)), fixtures[fixture]!, taps.isEmpty ? 0 : int.parse(taps.single));
   }
 }
