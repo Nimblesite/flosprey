@@ -149,18 +149,74 @@ enum FontWeight {
   bold,
 }
 
+/// How the extra height of a line is shared above and below its text, matching `dart:ui`'s
+/// `TextLeadingDistribution`.
+enum TextLeadingDistribution {
+  proportional,
+  even,
+}
+
 /// Text styling attributes.
 class TextStyle {
   final double fontSize;
   final int color;
   final int weight;
   final FontWeight? fontWeight;
+  final String? fontFamily;
+  final double? letterSpacing;
+  final double? height;
+  final TextLeadingDistribution? leadingDistribution;
   const TextStyle({
     this.fontSize = 14.0,
     this.color = 0xFF000000,
     this.weight = 400,
     this.fontWeight,
+    this.fontFamily,
+    this.letterSpacing,
+    this.height,
+    this.leadingDistribution,
   });
+}
+
+/// One line of text as a text engine shapes it: its advance `width` with letter spacing, and the
+/// face's `ascent` and `descent` at the font size. Flutter reads these from `dart:ui`'s `Paragraph`.
+class TextMetrics {
+  final double width;
+  final double ascent;
+  final double descent;
+  const TextMetrics(this.width, this.ascent, this.descent);
+}
+
+/// The host's text engine: the metrics of `text` in `fontFamily` at `weight`, `fontSize` and
+/// `letterSpacing` ([FLUTTER-RENDERER-TEXT]).
+typedef TextMeasurer = TextMetrics Function(String text, String fontFamily, int weight, double fontSize, double letterSpacing);
+
+/// The metrics where no text engine is attached: 0.6 em a character, in a line 1.4 em high.
+TextMetrics estimateTextMetrics(String text, String _, int _, double fontSize, double _) =>
+    TextMetrics(width: toFloat(length(text)) * fontSize * 0.6, ascent: fontSize * 1.12, descent: fontSize * 0.28);
+
+/// A laid-out line of text: its box, and how far its baseline sits below the box's top.
+class TextLine {
+  final double width;
+  final double height;
+  final double baseline;
+  const TextLine(this.width, this.height, this.baseline);
+}
+
+/// Lays one line out as Flutter's paragraph does. A style with no `height` takes the face's own ascent
+/// and descent; with one, the line is `fontSize * height` and the difference is shared by
+/// `leadingDistribution`. Flutter's paragraph then rounds the line's height and its baseline to whole
+/// logical pixels.
+TextLine layoutTextLine(TextMetrics metrics, TextStyle style) {
+  final natural = metrics.ascent + metrics.descent;
+  final height = switch (style.height) {
+    Some(value: final multiple) => style.fontSize * multiple,
+    null => natural,
+  };
+  final ascent = style.leadingDistribution == TextLeadingDistribution.even
+      ? metrics.ascent + (height - natural) * 0.5
+      : height * metrics.ascent / natural;
+  return TextLine(width: metrics.width, height: round(height), baseline: floor(ascent + 0.5));
 }
 
 /// Default body text style (14.0, black, w400).

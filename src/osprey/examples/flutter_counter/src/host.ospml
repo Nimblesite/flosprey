@@ -29,9 +29,10 @@ argbToRgba argb =
 
 toPrimitives ops = Rendering::mapDrawOps (
     ops,
-    \(x, y, w, h, c, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba c, d),
+    \(x, y, w, h, _, c, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba c, d),
+    \(x, y, w, h, _, _, _, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba 0, d),
     \(cx, cy, r, c, d) => Scenes::disc (cx, cy, r, argbToRgba c, d),
-    \(t, x, y, sz, c, d) => Scenes::lettering (t, x, y, sz, argbToRgba c, 0, 400.0, d)
+    \(run, x, y, sz, c, d) => Scenes::lettering (run.text, x, y, sz, argbToRgba c, 0, 400.0, d)
 )
 
 canvasLook = ui::Look(ink = 0, fill = 0, points = 0.0, inset = 0.0, gap = 0.0, corner = 0.0, heft = 400)

@@ -2,7 +2,7 @@
 name = "flutter_fidelity_frame"
 entry = "frame.ospml"
 source_roots = ["frame.ospml", "../fixtures", "../../../src/osprey/packages/flutter/src"]
-dart_sources = ["../../../src/osprey/packages/flutter/src/foundation.dart", "../../../src/osprey/packages/flutter/src/gestures.dart", "../../../src/osprey/packages/flutter/src/painting.dart", "../../../src/osprey/packages/flutter/src/widgets.dart", "../../../src/osprey/packages/flutter/src/rendering.dart", "../../../src/osprey/packages/flutter/src/material.dart", "../fixtures/divider.dart"]
+dart_sources = ["../../../src/osprey/packages/flutter/src/foundation.dart", "../../../src/osprey/packages/flutter/src/gestures.dart", "../../../src/osprey/packages/flutter/src/painting.dart", "../../../src/osprey/packages/flutter/src/widgets.dart", "../../../src/osprey/packages/flutter/src/rendering.dart", "../../../src/osprey/packages/flutter/src/material.dart", "../fixtures/counter.dart", "../fixtures/divider.dart"]
 default_namespace = "frame"
 
 [modules]

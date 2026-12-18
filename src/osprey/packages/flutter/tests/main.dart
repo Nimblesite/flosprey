@@ -88,9 +88,10 @@ _countNodes(RenderNode node) {
 _frame() {
   final shapes = mapDrawOps(
     frameOps(),
-    (x, y, w, h, _c, _d) => 'box@$x,$y+$w,$h',
+    (x, y, w, h, _r, _c, _d) => 'box@$x,$y+$w,$h',
+    (_x, _y, _w, _h, _r, _e, _c, _d) => 'shadow',
     (_cx, _cy, _r, _c, _d) => 'disc',
-    (t, _x, _y, _sz, _c, _d) => t,
+    (run, _x, _y, _sz, _c, _d) => run.text,
   );
   return foldList(shapes, '', (acc, shape) => '$acc[$shape]');
 }
@@ -116,12 +117,12 @@ main() {
   print(_frame());
   // Tap twice, disarm, tap the disabled button, re-arm, tap, then miss everything.
   final journey = [
-    _tapAt(tapApp, 30.0, 40.0),
-    _tapAt(tapApp, 30.0, 40.0),
-    _tapAt(tapApp, 20.0, 75.0),
-    _tapAt(tapApp, 30.0, 40.0),
-    _tapAt(tapApp, 20.0, 75.0),
-    _tapAt(tapApp, 30.0, 40.0),
+    _tapAt(tapApp, 70.0, 40.0),
+    _tapAt(tapApp, 70.0, 40.0),
+    _tapAt(tapApp, 70.0, 75.0),
+    _tapAt(tapApp, 70.0, 40.0),
+    _tapAt(tapApp, 70.0, 75.0),
+    _tapAt(tapApp, 70.0, 40.0),
     _tapAt(tapApp, 300.0, 700.0),
   ];
   print(foldList(journey, '', (acc, shown) => '$acc$shown\n'));

@@ -8,12 +8,32 @@ use std::ffi::{c_char, CStr, CString};
 use std::path::Path;
 use std::process::ExitCode;
 
-const REGULAR: &str = "Roboto-Regular.ttf";
+/// The font file of a family at a weight, as Flutter's Material fonts name them.
+fn font_file(family: &str, weight: i64) -> &'static str {
+    match (family, weight) {
+        ("MaterialIcons", _) => "MaterialIcons-Regular.otf",
+        (_, 700..) => "Roboto-Bold.ttf",
+        (_, 500..) => "Roboto-Medium.ttf",
+        _ => "Roboto-Regular.ttf",
+    }
+}
+
+/// A NUL-terminated string of the Osprey frame.
+///
+/// # Safety
+/// `text` is a NUL-terminated string that lives as long as the result is used.
+unsafe fn borrowed<'a>(text: *const c_char) -> Option<&'a str> {
+    // SAFETY: the caller passes a NUL-terminated string that outlives the borrow.
+    unsafe { CStr::from_ptr(text) }.to_str().ok()
+}
 
 extern "C" {
     fn osprey_main() -> i32;
     fn osprey_frame_fixture(name: *const c_char, width: f64, height: f64) -> i64;
 }
+
+/// The linked frame's content hash, from the build script: a rebuilt frame changes it and relinks this binary.
+const FRAME_STAMP: &str = env!("OSPREY_FLUTTER_FRAME_STAMP");
 
 thread_local! {
     /// The frame the running fixture draws into.
@@ -54,29 +74,135 @@ pub extern "C" fn flutter_host_oval(x: f64, y: f64, w: f64, h: f64, argb: i64) -
     })
 }
 
-/// Draws one line of text whose line box has its top left at `x`, `y`.
-///
-/// # Safety
-/// `text` is a NUL-terminated string that lives until this returns.
+/// Draws the shadow of a Material surface at `elevation` under its rounded rectangle.
 #[no_mangle]
-pub unsafe extern "C" fn flutter_host_text(
-    text: *const c_char,
+pub extern "C" fn flutter_host_shadow(
     x: f64,
     y: f64,
+    w: f64,
+    h: f64,
+    radius: f64,
+    elevation: f64,
+    argb: i64,
+) -> i64 {
+    on_frame(|frame| {
+        frame.shadow(Rect::new(x, y, w, h), radius, elevation, colour(argb));
+        true
+    })
+}
+
+/// Draws one line of text, or the icon `glyph` when that is not 0, its baseline starting at `x`, `baseline`.
+///
+/// # Safety
+/// `text` and `family` are NUL-terminated strings that live until this returns.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn flutter_host_text(
+    text: *const c_char,
+    glyph: i64,
+    family: *const c_char,
+    weight: i64,
+    spacing: f64,
+    x: f64,
+    baseline: f64,
     size: f64,
     argb: i64,
 ) -> i64 {
-    // SAFETY: the caller passes a NUL-terminated string that outlives the call.
-    let Ok(text) = unsafe { CStr::from_ptr(text) }.to_str() else {
+    // SAFETY: the caller passes NUL-terminated strings that outlive the call.
+    let (Some(text), Some(family)) = (unsafe { borrowed(text) }, unsafe { borrowed(family) })
+    else {
         return -1;
     };
+    let icon = u32::try_from(glyph)
+        .ok()
+        .filter(|&point| point != 0)
+        .and_then(char::from_u32)
+        .map(String::from);
+    let line = icon.as_deref().unwrap_or(text);
+    // Flutter's paragraph puts half of the letter spacing before each glyph and half after it.
+    let origin = Point::new(x + spacing / 2.0, baseline);
     on_frame(|frame| {
-        let Ok(line) = frame.line_height(REGULAR, size) else {
-            return false;
-        };
         frame
-            .text(text, REGULAR, size, line, Point::new(x, y), colour(argb))
+            .text(
+                line,
+                font_file(family, weight),
+                size,
+                spacing,
+                origin,
+                colour(argb),
+            )
             .is_ok()
+    })
+}
+
+/// A measure of the active frame's text engine, or -1 when no frame is open or the font is missing.
+fn measured(measure: impl FnOnce(&mut Frame) -> Option<f64>) -> f64 {
+    ACTIVE
+        .with_borrow_mut(|active| active.as_mut().and_then(measure))
+        .unwrap_or(-1.0)
+}
+
+/// The advance width of one line of text, each glyph followed by `spacing`.
+///
+/// # Safety
+/// `text` and `family` are NUL-terminated strings that live until this returns.
+#[no_mangle]
+pub unsafe extern "C" fn flutter_host_text_width(
+    text: *const c_char,
+    family: *const c_char,
+    weight: i64,
+    size: f64,
+    spacing: f64,
+) -> f64 {
+    // SAFETY: the caller passes NUL-terminated strings that outlive the call.
+    let (Some(text), Some(family)) = (unsafe { borrowed(text) }, unsafe { borrowed(family) })
+    else {
+        return -1.0;
+    };
+    measured(|frame| {
+        frame
+            .text_width(text, font_file(family, weight), size, spacing)
+            .ok()
+    })
+}
+
+/// The ascent of a family's face at `size`.
+///
+/// # Safety
+/// `family` is a NUL-terminated string that lives until this returns.
+#[no_mangle]
+pub unsafe extern "C" fn flutter_host_ascent(family: *const c_char, weight: i64, size: f64) -> f64 {
+    // SAFETY: the caller passes a NUL-terminated string that outlives the call.
+    let Some(family) = (unsafe { borrowed(family) }) else {
+        return -1.0;
+    };
+    measured(|frame| {
+        frame
+            .vertical_metrics(font_file(family, weight), size)
+            .ok()
+            .map(|(ascent, _)| ascent)
+    })
+}
+
+/// The descent of a family's face at `size`.
+///
+/// # Safety
+/// `family` is a NUL-terminated string that lives until this returns.
+#[no_mangle]
+pub unsafe extern "C" fn flutter_host_descent(
+    family: *const c_char,
+    weight: i64,
+    size: f64,
+) -> f64 {
+    // SAFETY: the caller passes a NUL-terminated string that outlives the call.
+    let Some(family) = (unsafe { borrowed(family) }) else {
+        return -1.0;
+    };
+    measured(|frame| {
+        frame
+            .vertical_metrics(font_file(family, weight), size)
+            .ok()
+            .map(|(_, descent)| descent)
     })
 }
 
@@ -140,7 +266,7 @@ fn main() -> ExitCode {
     };
     match draw(&request) {
         Ok(drawn) => {
-            println!("{}: {drawn} commands", request.out);
+            println!("{}: {drawn} commands (frame {FRAME_STAMP})", request.out);
             ExitCode::SUCCESS
         }
         Err(error) => {

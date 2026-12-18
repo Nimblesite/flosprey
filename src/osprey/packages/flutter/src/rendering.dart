@@ -20,14 +20,27 @@ const String _kindDecoratedBox = 'DecoratedBox';
 /// Canvas draw operations (`dart:ui` `Canvas` primitives).
 sealed class DrawOp {}
 
-/// Filled rectangle draw operation.
+/// Filled rectangle draw operation; its corners are rounded by `radius`.
 class DrawRect extends DrawOp {
   final double x;
   final double y;
   final double width;
   final double height;
   final int color;
-  const DrawRect(this.x, this.y, this.width, this.height, this.color);
+  final double radius;
+  const DrawRect(this.x, this.y, this.width, this.height, this.color, {this.radius = 0.0});
+}
+
+/// The shadow a Material surface at `elevation` casts (`Canvas.drawShadow`), under its rounded rectangle.
+class DrawShadow extends DrawOp {
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final double radius;
+  final double elevation;
+  final int color;
+  const DrawShadow(this.x, this.y, this.width, this.height, this.radius, this.elevation, this.color);
 }
 
 /// Filled circle draw operation.
@@ -39,14 +52,26 @@ class DrawCircle extends DrawOp {
   const DrawCircle(this.cx, this.cy, this.radius, this.color);
 }
 
-/// Text run draw operation.
+/// One line of text whose line box has its top left at `x`, `y`; `run` says how it is set.
 class DrawText extends DrawOp {
   final double x;
   final double y;
-  final String text;
   final double fontSize;
   final int color;
-  const DrawText(this.x, this.y, this.text, this.fontSize, this.color);
+  final TextRun run;
+  const DrawText(this.x, this.y, this.fontSize, this.color, this.run);
+}
+
+/// How a line is set: its `text`, or the icon glyph `codePoint` when that is not 0, in `fontFamily`
+/// at `weight`, with its baseline `baseline` below the top of the line box.
+class TextRun {
+  final String text;
+  final int codePoint;
+  final String fontFamily;
+  final int weight;
+  final double letterSpacing;
+  final double baseline;
+  const TextRun(this.text, this.codePoint, this.fontFamily, this.weight, this.letterSpacing, this.baseline);
 }
 
 /// Laid-out render box node carrying its originating `Widget` (1 node per element).
@@ -59,6 +84,8 @@ class RenderNode {
   final double fontSize;
   final double elevation;
   final double thickness;
+  final double radius;
+  final TextRun? text;
   final bool enabled;
   final bool checked;
   final List<RenderNode> children;
@@ -71,6 +98,8 @@ class RenderNode {
     this.fontSize = 14.0,
     this.elevation = 0.0,
     this.thickness = 0.0,
+    this.radius = 0.0,
+    this.text,
     this.enabled = false,
     this.checked = false,
     this.children = const [],
@@ -89,6 +118,8 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     fontSize: node.fontSize,
     elevation: node.elevation,
     thickness: node.thickness,
+    radius: node.radius,
+    text: node.text,
     enabled: node.enabled,
     checked: node.checked,
     children: node.children,
@@ -103,10 +134,6 @@ RenderNode _emptyNode(BoxConstraints constraints) {
   );
 }
 
-double _estimateTextWidth(String text, double fontSize) {
-  return toFloat(length(text)) * fontSize * 0.6;
-}
-
 RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints constraints) {
   return switch (child) {
     Some(value: final w) => layoutWidget(w, ctx, constraints),
@@ -114,27 +141,58 @@ RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints const
   };
 }
 
-RenderNode _layoutText(Widget w, String data, TextStyle? style, BoxConstraints constraints) {
-  final s = style ?? defaultTextStyle();
-  final width = _estimateTextWidth(data, s.fontSize);
-  final height = s.fontSize * 1.4;
-  return RenderNode(
-    widget: w,
-    kind: 'Text',
-    size: constrainSize(constraints, Size(width: width, height: height)),
-    color: s.color,
-    fontSize: s.fontSize,
+/// `ctx` with `style` as the style of text that names none.
+BuildContext _withTextStyle(BuildContext ctx, TextStyle style) =>
+    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: style, iconColor: ctx.iconColor);
+
+/// `ctx` with `color` as the colour of icons that name none.
+BuildContext _withIconColor(BuildContext ctx, int color) =>
+    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: color);
+
+/// `style` with what it leaves unset taken from the default text style, as Flutter merges an inherited style.
+TextStyle _mergedStyle(TextStyle style, BuildContext ctx) {
+  final inherited = ctx.textStyle ?? defaultTextStyle();
+  return TextStyle(
+    fontSize: style.fontSize,
+    color: style.color,
+    weight: style.weight,
+    fontWeight: style.fontWeight,
+    fontFamily: style.fontFamily ?? inherited.fontFamily,
+    letterSpacing: style.letterSpacing ?? inherited.letterSpacing,
+    height: style.height ?? inherited.height,
+    leadingDistribution: style.leadingDistribution ?? inherited.leadingDistribution,
   );
 }
 
-RenderNode _layoutIcon(Widget w, double? size, int? color, BoxConstraints constraints) {
+RenderNode _layoutText(Widget w, String data, TextStyle? style, BuildContext ctx, BoxConstraints constraints) {
+  final s = switch (style) {
+    Some(value: final own) => _mergedStyle(own, ctx),
+    null => ctx.textStyle ?? defaultTextStyle(),
+  };
+  final family = s.fontFamily ?? 'Roboto';
+  final spacing = s.letterSpacing ?? 0.0;
+  final measure = ctx.measure ?? estimateTextMetrics;
+  final line = layoutTextLine(measure(data, family, s.weight, s.fontSize, spacing), s);
+  return RenderNode(
+    widget: w,
+    kind: 'Text',
+    size: constrainSize(constraints, Size(width: line.width, height: line.height)),
+    color: s.color,
+    fontSize: s.fontSize,
+    text: TextRun(text: data, codePoint: 0, fontFamily: family, weight: s.weight, letterSpacing: spacing, baseline: line.baseline),
+  );
+}
+
+/// An icon is one glyph of the Material Icons font in a square line box, its baseline at the bottom.
+RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildContext ctx, BoxConstraints constraints) {
   final dim = size ?? 24.0;
   return RenderNode(
     widget: w,
     kind: 'Icon',
     size: constrainSize(constraints, Size(width: dim, height: dim)),
-    color: color ?? Colors.black,
+    color: color ?? (ctx.iconColor ?? Colors.black),
     fontSize: dim,
+    text: TextRun(text: '', codePoint: icon.codePoint, fontFamily: 'MaterialIcons', weight: 400, letterSpacing: 0.0, baseline: dim),
   );
 }
 
@@ -273,17 +331,64 @@ double _sumHeight(List<RenderNode> nodes) => foldList(nodes, 0.0, (acc, n) => ac
 double _maxWidth(List<RenderNode> nodes) => foldList(nodes, 0.0, (acc, n) => n.size.width > acc ? n.size.width : acc);
 double _maxHeight(List<RenderNode> nodes) => foldList(nodes, 0.0, (acc, n) => n.size.height > acc ? n.size.height : acc);
 
-RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, bool vertical, BuildContext ctx, BoxConstraints constraints) {
+/// How a flex arranges its children, as Flutter's `Flex` names it.
+class FlexProps {
+  final bool vertical;
+  final MainAxisAlignment mainAxisAlignment;
+  final MainAxisSize mainAxisSize;
+  final CrossAxisAlignment crossAxisAlignment;
+  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment);
+}
+
+/// Children packed at the start of both axes, the flex as small as they are.
+FlexProps _packed(bool vertical) => FlexProps(
+  vertical: vertical,
+  mainAxisAlignment: MainAxisAlignment.start,
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+);
+
+/// Lays a flex out as Flutter's `RenderFlex` does: children at their own size along the main axis,
+/// the flex as long as its constraints allow when `mainAxisSize` is `max`, the room left over shared
+/// by `mainAxisAlignment` and each child placed across by `crossAxisAlignment`.
+RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps flex, BuildContext ctx, BoxConstraints constraints) {
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final laid = _layoutChildrenList(children, ctx, loose, vertical, 0.0, 0, []);
-  final width = vertical ? _maxWidth(laid) : _sumWidth(laid);
-  final height = vertical ? _sumHeight(laid) : _maxHeight(laid);
+  final laid = _layoutChildrenList(children, ctx, loose, flex.vertical, 0.0, 0, []);
+  final used = flex.vertical ? _sumHeight(laid) : _sumWidth(laid);
+  final thick = flex.vertical ? _maxWidth(laid) : _maxHeight(laid);
+  final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
+  final extent = flex.mainAxisSize == MainAxisSize.max ? limit : used;
+  final size = constrainSize(constraints, flex.vertical ? Size(width: thick, height: extent) : Size(width: extent, height: thick));
+  final free = (flex.vertical ? size.height : size.width) - used;
   return RenderNode(
     widget: w,
     kind: kind,
-    size: constrainSize(constraints, Size(width: width, height: height)),
-    children: laid,
+    size: size,
+    children: _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height),
   );
+}
+
+/// Moves laid-out flex children to where the alignments put them: `free` is the room left along the
+/// main axis and `cross` the flex's extent across it.
+List<RenderNode> _alignFlex(List<RenderNode> laid, FlexProps flex, double free, double cross) {
+  final count = listLength(laid);
+  final lead = flex.mainAxisAlignment == MainAxisAlignment.center
+      ? free * 0.5
+      : (flex.mainAxisAlignment == MainAxisAlignment.end ? free : 0.0);
+  final gap = flex.mainAxisAlignment == MainAxisAlignment.spaceBetween && count > 1 ? free / toFloat(satSub(count, 1)) : 0.0;
+  return foldList(laid, <RenderNode>[], (placed, node) {
+    final along = lead + gap * toFloat(listLength(placed));
+    final across = _crossOffset(flex, cross, node);
+    return listAppend(placed, _shiftNode(node, flex.vertical ? Offset(dx: across, dy: along) : Offset(dx: along, dy: across)));
+  });
+}
+
+/// How far across the flex a child starts.
+double _crossOffset(FlexProps flex, double cross, RenderNode node) {
+  final spare = cross - (flex.vertical ? node.size.width : node.size.height);
+  return flex.crossAxisAlignment == CrossAxisAlignment.center
+      ? spare * 0.5
+      : (flex.crossAxisAlignment == CrossAxisAlignment.end ? spare : 0.0);
 }
 
 RenderNode _layoutButton(Widget w, String kind, bool enabled, Widget? child, int bg, BuildContext ctx, BoxConstraints constraints) {
@@ -413,11 +518,11 @@ RenderNode _layoutAxisDivider(
     size: boxSize,
     children: [line],
   );
+  // Only the line paints: the divider's own box is empty space around it.
   return RenderNode(
     widget: w,
     kind: kind,
     size: boxSize,
-    color: lineColor,
     thickness: t,
     children: [container],
   );
@@ -482,6 +587,30 @@ RenderNode _layoutScaffold(
   );
 }
 
+/// The title of an app bar: in `titleLarge`, 16 from the start and centred in the 56 of the toolbar.
+RenderNode _appBarTitle(Widget? title, BuildContext ctx, double width) {
+  final styled = _withTextStyle(ctx, ctx.theme.textTheme.titleLarge);
+  final laid = _layoutOptional(title, styled, BoxConstraints.loose(Size(width: width - 32.0, height: 56.0)));
+  return _shiftNode(laid, Offset(dx: 16.0, dy: (56.0 - laid.size.height) * 0.5));
+}
+
+/// A floating action button: 56 square with corners of 16, in `primaryContainer` at elevation 6,
+/// its child centred and its icons in `onPrimaryContainer`.
+RenderNode _layoutFab(Widget w, bool enabled, Widget? child, BuildContext ctx, BoxConstraints constraints) {
+  final scheme = ctx.theme.colorScheme;
+  final inner = _layoutOptional(child, _withIconColor(ctx, scheme.onPrimaryContainer), BoxConstraints.loose(Size(width: 56.0, height: 56.0)));
+  return RenderNode(
+    widget: w,
+    kind: 'FloatingActionButton',
+    size: constrainSize(constraints, Size(width: 56.0, height: 56.0)),
+    color: scheme.primaryContainer,
+    elevation: 6.0,
+    radius: 16.0,
+    enabled: enabled,
+    children: [_shiftNode(inner, Offset(dx: (56.0 - inner.size.width) * 0.5, dy: (56.0 - inner.size.height) * 0.5))],
+  );
+}
+
 RenderNode _wrapChild(Widget w, String kind, RenderNode child) {
   return RenderNode(widget: w, kind: kind, size: child.size, children: [child]);
 }
@@ -498,15 +627,19 @@ RenderNode _wrapMaterial(Widget w, MaterialProps mp, BuildContext ctx, BoxConstr
   );
 }
 
+/// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
+BuildContext _materialContext(ThemeData theme, BuildContext ctx) =>
+    Element(theme, ctx.viewportSize, measure: ctx.measure, textStyle: theme.textTheme.bodyMedium, iconColor: ctx.iconColor);
+
 /// Lay out any verbatim Flutter `Widget` under `ctx` and `constraints`.
 RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constraints) {
   return switch (widget) {
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
     InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
-    Text(data: final d, style: final s, textDirection: _) => _layoutText(widget, d, s, constraints),
-    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, constraints),
-    Icon(icon: _, size: final sz, color: final c) => _layoutIcon(widget, sz, c, constraints),
+    Text(data: final d, style: final s, textDirection: _) => _layoutText(widget, d, s, ctx, constraints),
+    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, ctx, constraints),
+    Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
     FadeTransition(opacity: _, child: final ch) => _layoutOptional(ch, ctx, constraints),
     Center(child: final ch) => _layoutCenter(widget, 'Center', ch, ctx, constraints),
     Align(alignment: _, child: final ch) => _layoutCenter(widget, 'Align', ch, ctx, constraints),
@@ -522,16 +655,18 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Directionality(textDirection: _, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, ctx, constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
     SingleChildScrollView(child: final ch) => _wrapChild(widget, 'SingleChildScrollView', _layoutOptional(ch, ctx, constraints)),
-    Column(mainAxisAlignment: _, mainAxisSize: _, crossAxisAlignment: _, textDirection: _, spacing: _, children: final cs) => _layoutFlex(widget, 'Column', cs, true, ctx, constraints),
-    Row(mainAxisAlignment: _, mainAxisSize: _, crossAxisAlignment: _, textDirection: _, spacing: _, children: final cs) => _layoutFlex(widget, 'Row', cs, false, ctx, constraints),
-    Flex(direction: final dir, mainAxisAlignment: _, mainAxisSize: _, crossAxisAlignment: _, textDirection: _, clipBehavior: _, spacing: _, children: final cs) =>
-      _layoutFlex(widget, 'Flex', cs, dir == Axis.vertical, ctx, constraints),
+    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: _, children: final cs) =>
+      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca), ctx, constraints),
+    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: _, children: final cs) =>
+      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca), ctx, constraints),
+    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, clipBehavior: _, spacing: _, children: final cs) =>
+      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca), ctx, constraints),
     Flexible(flex: _, fit: _, child: final ch) => _wrapChild(widget, 'Flexible', layoutWidget(ch, ctx, constraints)),
-    Stack(alignment: _, textDirection: _, fit: _, clipBehavior: _, children: final cs) => _layoutFlex(widget, 'Stack', cs, true, ctx, constraints),
+    Stack(alignment: _, textDirection: _, fit: _, clipBehavior: _, children: final cs) => _layoutFlex(widget, 'Stack', cs, _packed(true), ctx, constraints),
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
     ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, null, ch, ctx, constraints),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
-    ListView(children: final cs) => _layoutFlex(widget, 'ListView', cs, true, ctx, constraints),
+    ListView(children: final cs) => _layoutFlex(widget, 'ListView', cs, _packed(true), ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
@@ -552,16 +687,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       enabled: _isPresent(op),
       children: [layoutWidget(ic, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0)))],
     ),
-    FloatingActionButton(onPressed: final op, tooltip: _, child: final ch) => _sizedNode(
-      widget,
-      'FloatingActionButton',
-      56.0,
-      56.0,
-      constraints,
-      color: ctx.theme.colorScheme.primary,
-      enabled: _isPresent(op),
-      children: [_layoutOptional(ch, ctx, BoxConstraints.loose(Size(width: 56.0, height: 56.0)))],
-    ),
+    FloatingActionButton(onPressed: final op, tooltip: _, child: final ch) => _layoutFab(widget, _isPresent(op), ch, ctx, constraints),
     Checkbox(value: final v, onChanged: final oc, activeColor: final ac) => _sizedNode(
       widget,
       'Checkbox',
@@ -639,7 +765,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       180.0,
       constraints,
       color: ctx.theme.colorScheme.surface,
-      children: listAppend(listAppend([_layoutOptional(t, ctx, constraints)], _layoutOptional(c, ctx, constraints)), _layoutFlex(widget, 'Row', acts, false, ctx, constraints)),
+      children: listAppend(listAppend([_layoutOptional(t, ctx, constraints)], _layoutOptional(c, ctx, constraints)), _layoutFlex(widget, 'Row', acts, _packed(false), ctx, constraints)),
     ),
     BottomNavigationBar(items: _, currentIndex: _, onTap: _, type: _) =>
       _sizedNode(widget, 'BottomNavigationBar', constraints.maxWidth, 56.0, constraints, color: ctx.theme.colorScheme.surface),
@@ -663,7 +789,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       size: constrainSize(constraints, Size(width: 96.0, height: 48.0)),
       children: [_layoutOptional(ic, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0)))],
     ),
-    TabBar(tabs: final ts, currentIndex: _, onTap: _, controller: _) => _layoutFlex(widget, 'TabBar', ts, false, ctx, constraints),
+    TabBar(tabs: final ts, currentIndex: _, onTap: _, controller: _) => _layoutFlex(widget, 'TabBar', ts, _packed(false), ctx, constraints),
     AppBar(
       key: _,
       leading: _,
@@ -693,8 +819,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       widget: widget,
       kind: 'AppBar',
       size: constrainSize(constraints, Size(width: constraints.maxWidth, height: 56.0)),
-      color: bg ?? ctx.theme.colorScheme.primary,
-      children: [_shiftNode(_layoutOptional(t, ctx, BoxConstraints.loose(Size(width: constraints.maxWidth - 32.0, height: 56.0))), Offset(dx: 16.0, dy: 16.0))],
+      color: bg ?? (ctx.theme.useMaterial3 ? ctx.theme.colorScheme.surface : ctx.theme.colorScheme.primary),
+      children: [_appBarTitle(t, ctx, constraints.maxWidth)],
     ),
     Scaffold(
       key: _,
@@ -732,11 +858,11 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       },
       null => _emptyNode(constraints),
     },
-    MaterialApp(title: _, theme: final th, home: final h, routerConfig: _) => RenderNode(
+    MaterialApp(title: _, theme: final th, home: final h, routerConfig: _, debugShowCheckedModeBanner: _) => RenderNode(
       widget: widget,
       kind: 'MaterialApp',
       size: Size(width: constraints.maxWidth, height: constraints.maxHeight),
-      children: [_layoutOptional(h, Element(th ?? ctx.theme, ctx.viewportSize), constraints)],
+      children: [_layoutOptional(h, _materialContext(th ?? ctx.theme, ctx), constraints)],
     ),
     _ => switch (unwrapMaterial(widget)) {
       Some(value: final mp) => _wrapMaterial(widget, mp, ctx, constraints),
@@ -783,36 +909,46 @@ List<DrawOp> paintRenderTree(RenderNode root) => _paintNode(root, 0.0, 0.0, []);
 List<DrawOp> _paintNode(RenderNode node, double ox, double oy, List<DrawOp> acc) {
   final x = ox + node.offset.dx;
   final y = oy + node.offset.dy;
-  // A Text node's colour is its glyph colour, never a background.
-  final afterBg = node.color != Colors.transparent && node.kind != 'Text'
-      ? listAppend(acc, DrawRect(x: x, y: y, width: node.size.width, height: node.size.height, color: node.color))
-      : acc;
-  final afterText = switch (node.widget) {
-    Text(data: final d, style: _, textDirection: _) => length(d) > 0
-        ? listAppend(afterBg, DrawText(x: x, y: y, text: d, fontSize: node.fontSize, color: node.color))
-        : afterBg,
-    _ => afterBg,
+  final painted = switch (node.text) {
+    // A node that carries text paints glyphs in its colour, never a box.
+    Some(value: final run) => listAppend(acc, DrawText(x: x, y: y, fontSize: node.fontSize, color: node.color, run: run)),
+    null => _paintBox(node, x, y, acc),
   };
-  return foldList(node.children, afterText, (ops, child) => _paintNode(child, x, y, ops));
+  return foldList(node.children, painted, (ops, child) => _paintNode(child, x, y, ops));
+}
+
+/// The box of a node: nothing when transparent, else its shadow when raised, then its rounded rectangle.
+List<DrawOp> _paintBox(RenderNode node, double x, double y, List<DrawOp> acc) {
+  final width = node.size.width;
+  final height = node.size.height;
+  final lifted = node.elevation > 0.0
+      ? listAppend(acc, DrawShadow(x: x, y: y, width: width, height: height, radius: node.radius, elevation: node.elevation, color: Colors.black))
+      : acc;
+  return node.color == Colors.transparent
+      ? acc
+      : listAppend(lifted, DrawRect(x: x, y: y, width: width, height: height, color: node.color, radius: node.radius));
 }
 
 /// Hand each `DrawOp` to the host canvas's primitive builder in paint order
 /// (the `dart:ui` `Canvas` sink). The last argument is the paint-order depth.
 List<T> mapDrawOps<T>(
   List<DrawOp> ops,
-  T Function(double, double, double, double, int, int) onRect,
+  T Function(double, double, double, double, double, int, int) onRect,
+  T Function(double, double, double, double, double, double, int, int) onShadow,
   T Function(double, double, double, int, int) onCircle,
-  T Function(String, double, double, double, int, int) onText,
+  T Function(TextRun, double, double, double, int, int) onText,
 ) {
   return foldList(ops, <T>[], (shapes, op) {
     final depth = listLength(shapes);
     return listAppend(shapes, switch (op) {
-      DrawRect(x: final x, y: final y, width: final w, height: final h, color: final c) =>
-        onRect(x, y, w, h, c, depth),
+      DrawRect(x: final x, y: final y, width: final w, height: final h, color: final c, radius: final r) =>
+        onRect(x, y, w, h, r, c, depth),
+      DrawShadow(x: final x, y: final y, width: final w, height: final h, radius: final r, elevation: final e, color: final c) =>
+        onShadow(x, y, w, h, r, e, c, depth),
       DrawCircle(cx: final cx, cy: final cy, radius: final r, color: final c) =>
         onCircle(cx, cy, r, c, depth),
-      DrawText(x: final x, y: final y, text: final t, fontSize: final sz, color: final c) =>
-        onText(t, x, y, sz, c, depth),
+      DrawText(x: final x, y: final y, fontSize: final sz, color: final c, run: final run) =>
+        onText(run, x, y, sz, c, depth),
     });
   });
 }

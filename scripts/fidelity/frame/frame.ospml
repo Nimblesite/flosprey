@@ -2,27 +2,40 @@
 // display-list commands it emits reach the host, which draws them with FerroUI's ProGPU renderer.
 namespace frame
 
+import fixture::CounterFixture
 import fixture::DividerFixture
 import flutter::Material
 import flutter::Painting
 import flutter::Rendering
 
 extern flutter_host_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (argb : int) -> int
+extern flutter_host_shadow (x : float) (y : float) (w : float) (h : float) (radius : float) (elevation : float) (argb : int) -> int
 extern flutter_host_oval (x : float) (y : float) (w : float) (h : float) (argb : int) -> int
-extern flutter_host_text (text : string) (x : float) (y : float) (size : float) (argb : int) -> int
+extern flutter_host_text (text : string) (glyph : int) (family : string) (weight : int) (spacing : float) (x : float) (baseline : float) (size : float) (argb : int) -> int
+extern flutter_host_text_width (text : string) (family : string) (weight : int) (size : float) (spacing : float) -> float
+extern flutter_host_ascent (family : string) (weight : int) (size : float) -> float
+extern flutter_host_descent (family : string) (weight : int) (size : float) -> float
 
 // The number of commands the host drew, or -1 when it refused one: the host answers 1 for each it draws.
 drawn results = match foldList (results, 0, \(sum, status) => sum + status) == length results
     true => length results
     false => -1
 
+// The host's text engine, as the port's layout asks for it.
+measure (text, family, weight, size, spacing) = Painting::TextMetrics(
+    width = flutter_host_text_width (text, family, weight, size, spacing),
+    ascent = flutter_host_ascent (family, weight, size),
+    descent = flutter_host_descent (family, weight, size)
+)
+
 paint (widget, w, h) =
-    root = Material::layoutRoot (widget, Painting::Size(width = w, height = h))
+    root = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), measure)
     drawn (Rendering::mapDrawOps (
         Rendering::paintRenderTree root,
-        \(x, y, width, height, color, _) => flutter_host_rect (x, y, width, height, 0.0, color),
+        \(x, y, width, height, radius, color, _) => flutter_host_rect (x, y, width, height, radius, color),
+        \(x, y, width, height, radius, elevation, color, _) => flutter_host_shadow (x, y, width, height, radius, elevation, color),
         \(cx, cy, r, color, _) => flutter_host_oval (cx - r, cy - r, r * 2.0, r * 2.0, color),
-        \(text, x, y, size, color, _) => flutter_host_text (text, x, y, size, color)
+        \(run, x, y, size, color, _) => flutter_host_text (run.text, run.codePoint, run.fontFamily, run.weight, run.letterSpacing, x, y + run.baseline, size, color)
     ))
 
 // One frame at the C boundary: the binding's state is scoped to it, and a fault is a refused frame.
@@ -30,5 +43,6 @@ framed work = try (Material::RootBinding_scope work) ?: -1
 
 // The fixture the host names, or -1 for a name no fixture has.
 fixture (name : string, w, h) = match name
+    "counter" => framed (\() => paint (CounterFixture::buildCounter (), w, h))
     "divider" => framed (\() => paint (DividerFixture::buildDivider (), w, h))
     _ => -1

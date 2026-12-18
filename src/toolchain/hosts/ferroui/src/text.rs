@@ -36,15 +36,16 @@ impl Faces {
     }
 }
 
-/// The glyphs of `text` at `size`, left to right.
+/// The glyphs of `text` at `size`, left to right, each followed by `spacing`.
 pub fn shape(
     shaper: &dyn ITextShaperImpl,
     face: &Rc<GlyphTypeface>,
     text: &str,
     size: f64,
+    spacing: f64,
 ) -> Vec<GlyphInfo> {
     let units: Vec<u16> = text.encode_utf16().collect();
-    let options = TextShaperOptions::with_all(face.clone(), size, 0, None, 0.0, 0.0, None);
+    let options = TextShaperOptions::with_all(face.clone(), size, 0, None, 0.0, spacing, None);
     shaper
         .shape_text(&ReadOnlyMemory::from_vec(units), &options)
         .glyph_infos()

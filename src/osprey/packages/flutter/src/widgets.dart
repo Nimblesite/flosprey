@@ -17,6 +17,8 @@ export 'painting.dart';
 class ColorScheme {
   final int primary;
   final int onPrimary;
+  final int primaryContainer;
+  final int onPrimaryContainer;
   final int surface;
   final int onSurface;
   final int surfaceContainerLow;
@@ -27,8 +29,10 @@ class ColorScheme {
   const ColorScheme({
     this.primary = 0xFF6750A4,
     this.onPrimary = 0xFFFFFFFF,
-    this.surface = 0xFFFFFBFE,
-    this.onSurface = 0xFF1C1B1F,
+    this.primaryContainer = 0xFFEADDFF,
+    this.onPrimaryContainer = 0xFF4F378B,
+    this.surface = 0xFFFEF7FF,
+    this.onSurface = 0xFF1D1B20,
     this.surfaceContainerLow = 0xFFF7F2FA,
     this.surfaceContainerHighest = 0xFFE6E0E9,
     this.shadow = 0xFF000000,
@@ -41,6 +45,8 @@ class ColorScheme {
   factory ColorScheme.dark() => ColorScheme(
     primary: 0xFFD0BCFF,
     onPrimary: 0xFF381E72,
+    primaryContainer: 0xFF4F378B,
+    onPrimaryContainer: 0xFFEADDFF,
     surface: 0xFF141218,
     onSurface: 0xFFE6E0E9,
     surfaceContainerLow: 0xFF1D1B20,
@@ -62,13 +68,13 @@ class TextTheme {
   final TextStyle bodySmall;
   final TextStyle labelLarge;
   const TextTheme({
-    this.headlineMedium = const TextStyle(fontSize: 28.0, color: 0xFF1C1B1F, weight: 400),
-    this.titleLarge = const TextStyle(fontSize: 22.0, color: 0xFF1C1B1F, weight: 400),
-    this.titleMedium = const TextStyle(fontSize: 16.0, color: 0xFF1C1B1F, weight: 500),
-    this.bodyLarge = const TextStyle(fontSize: 16.0, color: 0xFF1C1B1F, weight: 400),
-    this.bodyMedium = const TextStyle(fontSize: 14.0, color: 0xFF1C1B1F, weight: 400),
-    this.bodySmall = const TextStyle(fontSize: 12.0, color: 0xFF1C1B1F, weight: 400),
-    this.labelLarge = const TextStyle(fontSize: 14.0, color: 0xFF1C1B1F, weight: 500),
+    this.headlineMedium = const TextStyle(fontSize: 28.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.29, leadingDistribution: TextLeadingDistribution.even),
+    this.titleLarge = const TextStyle(fontSize: 22.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.27, leadingDistribution: TextLeadingDistribution.even),
+    this.titleMedium = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.15, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyLarge = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.5, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyMedium = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.25, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
+    this.bodySmall = const TextStyle(fontSize: 12.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.4, height: 1.33, leadingDistribution: TextLeadingDistribution.even),
+    this.labelLarge = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.1, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
   });
 }
 
@@ -440,7 +446,13 @@ abstract class BuildContext {
   final Size viewportSize;
   final bool mounted;
   final Widget? widget;
-  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget});
+  /// The host's text engine; without one, text is estimated ([FLUTTER-RENDERER-TEXT]).
+  final TextMeasurer? measure;
+  /// The style of text that names none, as `DefaultTextStyle.of(context)` gives it.
+  final TextStyle? textStyle;
+  /// The colour of icons that name none, as `IconTheme.of(context).color` gives it.
+  final int? iconColor;
+  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor});
   /// Obtains the nearest ancestor inherited widget matching `typeName`.
   Widget? dependOnInheritedWidgetOfExactType(String typeName) {
     final _ = typeName;
@@ -469,7 +481,7 @@ BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 class Element extends BuildContext {
-  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget});
+  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor});
 }
 
 /// Registers a restorable property with `RestorationMixin` (no-op shim).
@@ -1463,7 +1475,8 @@ class MaterialApp extends Widget {
   final ThemeData? theme;
   final Widget? home;
   final Object? routerConfig;
-  const MaterialApp({this.title = '', this.theme, this.home, this.routerConfig});
+  final bool debugShowCheckedModeBanner;
+  const MaterialApp({this.title = '', this.theme, this.home, this.routerConfig, this.debugShowCheckedModeBanner = true});
   /// Creates a `HeroController` configured for Material page transitions.
   static HeroController createMaterialHeroController() => const HeroController();
   /// Creates a `MaterialApp` that uses a `Router` via `routerConfig`.

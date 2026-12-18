@@ -6,10 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 here=$PWD
 out=$here/target/fidelity
-ratio=${FIDELITY_RATIO:-2}
+# The device pixel ratio of flutter_tester's own view: the engine sizes shadows by it whatever a test asks for,
+# so only at this ratio is the reference what a device draws.
+ratio=3
 tolerance=${FIDELITY_TOLERANCE:-2}
 least=${FIDELITY_LEAST:-0.995}
 flutter=${FLUTTER:-flutter}
+target=${OSPREY_TARGET:-$([ "$(uname)" = Darwin ] && echo macos || echo native)}
 mkdir -p "$out"
 
 echo "==> Stock Flutter draws the reference frames"
@@ -23,9 +26,9 @@ cp scripts/fidelity/fixtures/*.dart "$out/reference/lib/"
 
 echo "==> Osprey compiles the same fixtures; FerroUI's ProGPU draws them"
 scripts/ferroui.sh >/dev/null
-"${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build scripts/fidelity/frame --target=macos --memory=arc -o "$out/frame.a"
-OSPREY_FLUTTER_FRAME=$out/frame.a \
-    cargo build --release --bins --manifest-path src/toolchain/hosts/ferroui/Cargo.toml 2> "$out/host-build.log" ||
+"${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build scripts/fidelity/frame --target="$target" --memory=arc -o "$out/frame.a"
+# From the crate's folder: its .cargo/config.toml puts the build in target/ferroui-host.
+(cd src/toolchain/hosts/ferroui && OSPREY_FLUTTER_FRAME=$out/frame.a cargo build --release --bins 2> "$out/host-build.log") ||
     { cat "$out/host-build.log"; exit 1; }
 host=$here/target/ferroui-host/release
 

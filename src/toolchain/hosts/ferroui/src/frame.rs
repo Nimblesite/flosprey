@@ -2,7 +2,7 @@
 
 use crate::text::{shape, width, Faces};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{BoxShadows, Color, GlyphTypeface, IBrush};
+use ferroui_base::media::{BoxShadow, BoxShadows, Color, IBrush};
 use ferroui_base::platform::{
     IDrawingContextImpl, IFontManagerImpl, IPlatformRenderInterface, IRenderTargetBitmapImpl,
     ITextShaperImpl, PixelFormat,
@@ -56,14 +56,51 @@ fn services() -> (
     (render, fonts, shaper)
 }
 
-/// The part of a line box above the baseline.
-fn ascent_share(face: &GlyphTypeface) -> f64 {
-    let metrics = face.metrics();
-    let (ascent, descent) = (
-        f64::from(metrics.ascent.abs()),
-        f64::from(metrics.descent.abs()),
-    );
-    ascent / (ascent + descent)
+/// One of the two shadows Flutter's engine draws under a raised surface, as multiples of its elevation:
+/// how far it falls, how much it grows, the sigma of its Gaussian edge, and its share of the colour's alpha.
+struct Light {
+    fall: f64,
+    spread: f64,
+    sigma: f64,
+    alpha: f64,
+}
+
+/// Skia's ambient shadow (`kAmbientAlpha` 0.039, a ramp half the elevation wide), as the Gaussian that fits it.
+const AMBIENT: Light = Light {
+    fall: 0.0,
+    spread: 0.19,
+    sigma: 0.10,
+    alpha: 0.028,
+};
+/// Skia's spot shadow (`kSpotAlpha` 0.25 under a directional light of radius 800 at height 600: it falls
+/// the elevation and ramps four thirds of it either side of the edge), as the Gaussian that fits it.
+const SPOT: Light = Light {
+    fall: 0.98,
+    spread: -0.18,
+    sigma: 0.645,
+    alpha: 0.246,
+};
+
+/// The box shadow of `light` at `elevation`; `ProGPU` takes a blur radius, whose sigma is `0.288675 * blur + 0.5`.
+fn box_shadow(light: &Light, elevation: f64, color: Color) -> BoxShadow {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let alpha = (f64::from(color.a) * light.alpha).round() as u8;
+    BoxShadow {
+        offset_x: 0.0,
+        offset_y: light.fall * elevation,
+        blur: ((light.sigma * elevation - 0.5) / 0.288_675).max(0.0),
+        spread: light.spread * elevation,
+        color: Color::from_argb(alpha, color.r, color.g, color.b),
+        is_inset: false,
+    }
+}
+
+/// Flutter's shadow for `elevation` (`Canvas.drawShadow`).
+fn material_shadows(elevation: f64, color: Color) -> BoxShadows {
+    BoxShadows::with_rest(
+        box_shadow(&AMBIENT, elevation, color),
+        &[box_shadow(&SPOT, elevation, color)],
+    )
 }
 
 fn device(logical: f64, ratio: f64) -> i32 {
@@ -112,35 +149,50 @@ impl Frame {
             .draw_ellipse(Some(&fill as &dyn IBrush), None, bounds);
     }
 
-    /// The height of one line of the face of `file` at `size` when the style sets no height: ascent plus descent.
+    /// Draws the shadow a Material surface at `elevation` casts under its rounded rectangle, as Flutter's
+    /// `Canvas.drawShadow` does: a soft ambient shadow all round and a spot shadow from a light above.
+    pub fn shadow(&mut self, bounds: Rect, radius: f64, elevation: f64, argb: u32) {
+        let shadows = material_shadows(elevation, Color::from_uint32(argb));
+        let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
+        self.context.draw_rectangle(None, None, rounded, &shadows);
+    }
+
+    /// The ascent and descent of the face of `file` at `size`.
     ///
     /// # Errors
     /// When the font file cannot be read.
-    pub fn line_height(&mut self, file: &str, size: f64) -> Result<f64, FrameError> {
+    pub fn vertical_metrics(&mut self, file: &str, size: f64) -> Result<(f64, f64), FrameError> {
         let face = self
             .faces
             .face(&*self.fonts, file)
             .ok_or_else(|| FrameError::Font(file.to_owned()))?;
         let metrics = face.metrics();
-        Ok(f64::from(metrics.ascent.abs() + metrics.descent.abs())
-            / f64::from(metrics.design_em_height)
-            * size)
+        let scale = size / f64::from(metrics.design_em_height);
+        Ok((
+            f64::from(metrics.ascent.abs()) * scale,
+            f64::from(metrics.descent.abs()) * scale,
+        ))
     }
 
-    /// The advance width of `text` in the face of `file` at `size`.
+    /// The advance width of `text` in the face of `file` at `size`, each glyph followed by `spacing`.
     ///
     /// # Errors
     /// When the font file cannot be read.
-    pub fn text_width(&mut self, text: &str, file: &str, size: f64) -> Result<f64, FrameError> {
+    pub fn text_width(
+        &mut self,
+        text: &str,
+        file: &str,
+        size: f64,
+        spacing: f64,
+    ) -> Result<f64, FrameError> {
         let face = self
             .faces
             .face(&*self.fonts, file)
             .ok_or_else(|| FrameError::Font(file.to_owned()))?;
-        Ok(width(&shape(&*self.shaper, &face, text, size)))
+        Ok(width(&shape(&*self.shaper, &face, text, size, spacing)))
     }
 
-    /// Draws one line of `text` in a line box of `line` height whose top left is `origin`. The baseline sits
-    /// where Flutter puts it: the box's height shared between ascent and descent in the face's own proportion.
+    /// Draws one line of `text` with its baseline starting at `origin`, each glyph followed by `spacing`.
     ///
     /// # Errors
     /// When the font file cannot be read.
@@ -149,7 +201,7 @@ impl Frame {
         text: &str,
         file: &str,
         size: f64,
-        line: f64,
+        spacing: f64,
         origin: Point,
         argb: u32,
     ) -> Result<(), FrameError> {
@@ -157,9 +209,8 @@ impl Frame {
             .faces
             .face(&*self.fonts, file)
             .ok_or_else(|| FrameError::Font(file.to_owned()))?;
-        let glyphs = shape(&*self.shaper, &face, text, size);
-        let baseline = Point::new(origin.x, origin.y + line * ascent_share(&face));
-        let run = self.render.create_glyph_run(&face, size, &glyphs, baseline);
+        let glyphs = shape(&*self.shaper, &face, text, size, spacing);
+        let run = self.render.create_glyph_run(&face, size, &glyphs, origin);
         let ink = brush(argb);
         self.context
             .draw_glyph_run(Some(&ink as &dyn IBrush), &*run);

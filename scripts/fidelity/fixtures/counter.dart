@@ -7,18 +7,14 @@ import 'package:flutter/material.dart';
 /// floating action button, in the default Material 3 theme.
 Widget buildCounter() => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: ThemeData(fontFamily: 'Roboto', colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple)),
   home: Scaffold(
-    appBar: AppBar(backgroundColor: const Color(0xffeaddff), title: const Text('Flutter Demo Home Page')),
+    appBar: AppBar(title: const Text('Flutter Demo Home Page')),
     body: const Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('You have pushed the button this many times:'),
-          Text('0', style: TextStyle(fontSize: 34.0)),
-        ],
+        children: [Text('You have pushed the button this many times:'), Text('0')],
       ),
     ),
-    floatingActionButton: FloatingActionButton(onPressed: () {}, tooltip: 'Increment', child: const Icon(Icons.add)),
+    floatingActionButton: FloatingActionButton(onPressed: () {}, child: const Icon(Icons.add)),
   ),
 );

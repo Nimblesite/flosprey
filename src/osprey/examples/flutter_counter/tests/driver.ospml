@@ -35,9 +35,10 @@ rectProbe (x, y, w, h) = match w == 56.0 && h == 56.0
 
 extract ops = Rendering::mapDrawOps (
     ops,
-    \(x, y, w, h, _, _) => rectProbe (x, y, w, h),
+    \(x, y, w, h, _, _, _) => rectProbe (x, y, w, h),
+    \(x, y, _, _, _, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y),
     \(cx, cy, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = cx, probeY = cy),
-    \(t, x, y, _, _, _) => Probe(probeKind = 1, probeText = t, probeX = x + 2.0, probeY = y + 2.0)
+    \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = run.text, probeX = x + 2.0, probeY = y + 2.0)
 )
 
 countStep (acc, p, label) = match p.probeKind == 1 && p.probeText == label
