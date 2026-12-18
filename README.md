@@ -1,4 +1,10 @@
 <p align="center">
+  <a href="https://www.ospreylang.dev/"><img src="https://github.com/Nimblesite/osprey/raw/main/src/toolchain/website/src/assets/images/logo.png" alt="Osprey logo" height="96"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://flutter.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://docs.flutter.dev/logo_dark.png"><img src="https://docs.flutter.dev/logo.png" alt="Flutter logo" height="96"></picture></a>
+</p>
+
+<p align="center">
   <img src="docs/assets/readme-hero.svg" alt="Osprey Flutter: Flutter's framework in Osprey's Dart flavor, compiled natively and checked by Flutter's own tests" width="100%">
 </p>
 
@@ -54,3 +60,5 @@
 <p>The <a href="https://github.com/Nimblesite/osprey">Osprey repository</a> maintains the Dart parser, lowering and compiler tests.</p>
 
 <p>Our code: MIT, © NIMBLESITE PTY LTD, Australia. Flutter and the vendored packages: their own licences (BSD-3-Clause, Apache-2.0), credited in each package's <code>NOTICE.md</code> and <code>LICENSE</code>.</p>
+
+<p>Flutter and the related logo are trademarks of Google LLC. Osprey Flutter is not endorsed by or affiliated with Google LLC; the logo only names the framework this repository ports.</p>
