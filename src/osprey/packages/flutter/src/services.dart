@@ -4,17 +4,11 @@
 // osprey: namespace=flutter
 // osprey: module=Services
 
+import 'foundation.dart';
 import 'painting.dart';
 
 /// Flutter platform services types, ported from
 /// `packages/flutter/lib/services.dart`.
-
-/// Describes the contrast of a theme or color palette. Names mirror
-/// `dart:ui`'s `Brightness`; no engine source is copied.
-enum Brightness {
-  dark,
-  light,
-}
 
 /// Specifies a preference for the style of the system overlays, ported from
 /// `packages/flutter/lib/src/services/system_chrome.dart`.

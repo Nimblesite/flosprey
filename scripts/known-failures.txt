@@ -9,6 +9,8 @@ check src/osprey/packages/flutter                 # osprey#689, osprey#692, ospr
 check src/osprey/packages/flutter/tests           # osprey#687 [warnings: redundant-annotation]
 check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687 [warnings: undocumented-export, unexampled-export, redundant-annotation]
 check src/osprey/packages/window_size             # osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
+check src/osprey/packages/material_color_utilities # osprey#716, osprey#692, osprey#708 [warnings: undocumented-export, unexampled-export, redundant-annotation]
+check src/osprey/packages/material_color_utilities/tests # osprey#708, osprey#715 [warnings: redundant-annotation]
 check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
 check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export, unused-private]
 check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment

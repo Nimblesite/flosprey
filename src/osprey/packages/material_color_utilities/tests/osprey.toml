@@ -1,0 +1,12 @@
+[project]
+name = "material-color-utilities-tests"
+source_roots = [".", "../src"]
+dart_sources = ["../src/color_space.dart", "../src/hct_space.dart", "../src/dynamic_colors.dart", "main.dart"]
+default_namespace = "material_color_utilities_tests"
+entry = "main.dart"
+
+[modules]
+allow_wildcard_imports = true
+
+[analysis]
+diagnostics = false

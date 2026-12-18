@@ -1,7 +1,7 @@
 [project]
 name = "window_size"
-source_roots = ["src", "../flutter/src"]
-dart_sources = ["../flutter/src/foundation.dart", "../flutter/src/gestures.dart", "../flutter/src/painting.dart", "../flutter/src/widgets.dart", "../flutter/src/rendering.dart", "../flutter/src/material.dart", "src/window_size.dart"]
+source_roots = ["src", "../flutter/src", "../material_color_utilities/src"]
+dart_sources = ["../flutter/src/foundation.dart", "../flutter/src/gestures.dart", "../flutter/src/painting.dart", "../material_color_utilities/src/color_space.dart", "../material_color_utilities/src/hct_space.dart", "../material_color_utilities/src/dynamic_colors.dart", "../flutter/src/widgets.dart", "../flutter/src/rendering.dart", "../flutter/src/material.dart", "src/window_size.dart"]
 default_namespace = "window_size"
 
 [package]

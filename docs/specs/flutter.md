@@ -23,6 +23,14 @@ Flutter frames are drawn by [FerroUI](https://github.com/wieslawsoltes/FerroUI) 
 - **[FLUTTER-RENDERER-FIDELITY]** Each fixture is drawn twice, by stock Flutter at the pinned SDK on macOS and by Osprey through ProGPU, at the same size and fonts and at device pixel ratio 3, the ratio Flutter's test engine sizes shadows by. The frames pass when at least 99.5% of pixels lie within ΔE 2 (CIEDE2000) of the reference and the ink in no glyph's cell sits more than half a logical pixel from the reference's. `make _fidelity` runs every fixture and writes the two frames and their difference image. The reference is Flutter on macOS because stock Flutter rasterizes text per platform (Core Text on Apple systems, FreeType elsewhere) and its own frames differ between them; ProGPU draws the same frame on every platform.
 - **[FLUTTER-RENDERER-EXIT]** The renderer stays only while it looks like Flutter. The counter, divider and Bookstore fixtures pass the gate, so ProGPU stays. If a later fixture misses it and closing the gap means rewriting ProGPU itself, FerroUI's Skia backend is measured on the same gate. If both miss it, FerroUI is dropped and the renderer is chosen again.
 
+## Well-known apps, pixel for pixel — [FLUTTER-APPS]
+
+Apps everyone has seen, compiled by the released Osprey and drawn by ProGPU, gated against stock Flutter running the original source unmodified ([FLUTTER-RENDERER-FIDELITY]).
+
+- **[FLUTTER-APP-HELLO]** `scripts/fidelity/fixtures/hello.dart`: `flutter create --empty`'s app, verbatim.
+- **[FLUTTER-APP-DEMO]** `scripts/fidelity/fixtures/demo.dart`: `flutter create`'s counter app. The reference renders `flutter create`'s own `lib/main.dart`, byte for byte, from `scripts/fidelity/reference/lib/upstream/flutter_create.dart`. The Osprey copy differs in two places, each marked in the file with its issue: `ColorScheme.fromSeed` written out where upstream writes `.fromSeed` ([osprey#709](https://github.com/Nimblesite/osprey/issues/709)), and the state class named `MyHomePageState` instead of `_MyHomePageState` so the host can scope its store ([osprey#701](https://github.com/Nimblesite/osprey/issues/701)).
+- **[FLUTTER-APP-SEED]** `ColorScheme.fromSeed` builds Flutter's default tonal-spot scheme with `@osprey/material-color-utilities` (`src/osprey/packages/material_color_utilities/`), a port of `material_color_utilities` 0.13.0, the version Flutter 3.47.4 pins. For the same seed and brightness every role is the same ARGB integer as upstream's. Its `NOTICE.md` lists what the released compiler needs written differently.
+
 ## Flutter testing library — [FLAVOR-DART-FLUTTER-TEST]
 
 Package `@osprey/flutter-test` (`src/osprey/packages/flutter_test/`) ports Flutter's `flutter_test` widget testing framework to Dart-flavor Osprey, driven directly against `@osprey/flutter`'s `layoutWidget`, `paintRenderTree`, and `hitTestRenderTree`:

@@ -1,7 +1,7 @@
 [project]
 name = "flutter_calculator_tests"
-source_roots = [".", "../../flutter_counter/tests/driver.ospml", "../src/calculator_app.dart", "../../../packages/flutter/src"]
-dart_sources = ["../../../packages/flutter/src/foundation.dart", "../../../packages/flutter/src/gestures.dart", "../../../packages/flutter/src/painting.dart", "../../../packages/flutter/src/widgets.dart", "../../../packages/flutter/src/rendering.dart", "../../../packages/flutter/src/material.dart", "../src/calculator_app.dart"]
+source_roots = [".", "../../flutter_counter/tests/driver.ospml", "../src/calculator_app.dart", "../../../packages/flutter/src", "../../../packages/material_color_utilities/src"]
+dart_sources = ["../../../packages/flutter/src/foundation.dart", "../../../packages/flutter/src/gestures.dart", "../../../packages/flutter/src/painting.dart", "../../../packages/material_color_utilities/src/color_space.dart", "../../../packages/material_color_utilities/src/hct_space.dart", "../../../packages/material_color_utilities/src/dynamic_colors.dart", "../../../packages/flutter/src/widgets.dart", "../../../packages/flutter/src/rendering.dart", "../../../packages/flutter/src/material.dart", "../src/calculator_app.dart"]
 default_namespace = "calc_tests"
 entry = "main.ospml"
 

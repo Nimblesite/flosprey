@@ -4,6 +4,9 @@
 // osprey: namespace=flutter
 // osprey: module=Widgets
 
+import 'package:material_color_utilities/dynamic_colors.dart';
+import 'package:material_color_utilities/hct_space.dart';
+
 import 'foundation.dart';
 import 'painting.dart';
 
@@ -26,6 +29,7 @@ class ColorScheme {
   final int surfaceContainerHighest;
   final int shadow;
   final int outlineVariant;
+  final int inversePrimary;
   final bool isDark;
   const ColorScheme({
     this.primary = 0xFF6750A4,
@@ -39,8 +43,21 @@ class ColorScheme {
     this.surfaceContainerHighest = 0xFFE6E0E9,
     this.shadow = 0xFF000000,
     this.outlineVariant = 0xFFCAC4D0,
+    this.inversePrimary = 0xFFD0BCFF,
     this.isDark = false,
   });
+  /// Generate a [ColorScheme] derived from the given `seedColor`: the tonal-spot
+  /// dynamic scheme of `material_color_utilities`, as Flutter's default
+  /// `DynamicSchemeVariant.tonalSpot` builds it.
+  factory ColorScheme.fromSeed({
+    required int seedColor,
+    Brightness brightness = Brightness.light,
+    double contrastLevel = 0.0,
+  }) => _seededOrBaseline(attempt(() => _colorSchemeOf(SchemeTonalSpot(
+    sourceColorHct: Hct.fromInt(seedColor),
+    isDark: brightness == Brightness.dark,
+    contrastLevel: contrastLevel,
+  ))));
   /// Creates the default Material 3 light color scheme.
   factory ColorScheme.light() => const ColorScheme();
   /// Creates the default Material 3 dark color scheme.
@@ -56,9 +73,35 @@ class ColorScheme {
     surfaceContainerHighest: 0xFF36343B,
     shadow: 0xFF000000,
     outlineVariant: 0xFF49454F,
+    inversePrimary: 0xFF6750A4,
     isDark: true,
   );
 }
+
+/// The seeded scheme; the color math's `%` is checked arithmetic in Osprey
+/// ([FLAVOR-DART-ARITH]) where Dart's never fails, so a fault falls back to the
+/// Material 3 baseline.
+ColorScheme _seededOrBaseline(Result<ColorScheme, ArithFault> seeded) => switch (seeded) {
+  Success(value: final scheme) => scheme,
+  _ => const ColorScheme(),
+};
+
+/// The [ColorScheme] roles of a dynamic `scheme`.
+ColorScheme _colorSchemeOf(scheme) => ColorScheme(
+  primary: MaterialDynamicColors.primary.getArgb(scheme),
+  onPrimary: MaterialDynamicColors.onPrimary.getArgb(scheme),
+  primaryContainer: MaterialDynamicColors.primaryContainer.getArgb(scheme),
+  onPrimaryContainer: MaterialDynamicColors.onPrimaryContainer.getArgb(scheme),
+  surface: MaterialDynamicColors.surface.getArgb(scheme),
+  onSurface: MaterialDynamicColors.onSurface.getArgb(scheme),
+  onSurfaceVariant: MaterialDynamicColors.onSurfaceVariant.getArgb(scheme),
+  surfaceContainerLow: MaterialDynamicColors.surfaceContainerLow.getArgb(scheme),
+  surfaceContainerHighest: MaterialDynamicColors.surfaceContainerHighest.getArgb(scheme),
+  shadow: MaterialDynamicColors.shadow.getArgb(scheme),
+  outlineVariant: MaterialDynamicColors.outlineVariant.getArgb(scheme),
+  inversePrimary: MaterialDynamicColors.inversePrimary.getArgb(scheme),
+  isDark: scheme.isDark,
+);
 
 /// Material typography scale, ported from
 /// `packages/flutter/lib/src/material/text_theme.dart`.

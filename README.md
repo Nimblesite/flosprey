@@ -36,6 +36,7 @@
   <tr><td><a href="src/osprey/packages/flutter">packages/flutter</a></td><td><code>@osprey/flutter</code>: Flutter's framework layers in Dart-flavor Osprey</td></tr>
   <tr><td><a href="src/osprey/packages/flutter_test">packages/flutter_test</a></td><td><code>@osprey/flutter-test</code>: finders, matchers and <code>WidgetTester</code>, plus Flutter's own Material and widget suites</td></tr>
   <tr><td><a href="src/osprey/packages/go_router">go_router</a>, <a href="src/osprey/packages/url_launcher">url_launcher</a>, <a href="src/osprey/packages/window_size">window_size</a></td><td>Ports of <a href="https://github.com/flutter/packages">flutter/packages</a> and <a href="https://github.com/google/flutter-desktop-embedding">flutter-desktop-embedding</a></td></tr>
+  <tr><td><a href="src/osprey/packages/material_color_utilities">material_color_utilities</a></td><td>The HCT colour space and tonal-spot scheme behind <code>ColorScheme.fromSeed</code>, ported from <a href="https://github.com/material-foundation/material-color-utilities">material-color-utilities</a></td></tr>
   <tr><td><code>collection</code>, <code>logging</code>, <code>meta</code>, <code>adaptive_*</code>, the platform interfaces</td><td>Upstream Dart packages, unchanged, each with its licence</td></tr>
   <tr><td><a href="src/osprey/examples">examples</a></td><td>Counter, calculator, stopwatch and to-do apps, and the unchanged <a href="https://github.com/flutter/samples/tree/main/navigation_and_routing">Bookstore</a> sample</td></tr>
 </table>
@@ -69,7 +70,7 @@
 
 <ul>
   <li>Flutter's framework and tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flutter/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flutter/AUTHORS">authors</a>, <a href="src/osprey/packages/flutter/NOTICE.md">notice</a>). Every ported file keeps Flutter's copyright line and states that it was modified.</li>
-  <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
+  <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, <code>material_color_utilities</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
 </ul>
 
 <p>Flutter and the Flutter logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>

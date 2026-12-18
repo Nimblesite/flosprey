@@ -267,3 +267,11 @@ String diagnosticLevelName(DiagnosticLevel level) {
     DiagnosticLevel.off => 'off',
   };
 }
+
+/// Describes the contrast of a theme or color palette. Names mirror
+/// `dart:ui`'s `Brightness`, which `foundation.dart` exports;
+/// no engine source is copied.
+enum Brightness {
+  dark,
+  light,
+}

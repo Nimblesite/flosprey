@@ -25,6 +25,10 @@
       "path": "src/osprey/packages/go_router/src",
       "threshold": 91.8
     },
+    "material_color_utilities": {
+      "path": "src/osprey/packages/material_color_utilities/src",
+      "threshold": 62.0
+    },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",
       "threshold": 100.0

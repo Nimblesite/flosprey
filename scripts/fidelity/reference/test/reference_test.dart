@@ -12,13 +12,15 @@ import '../lib/counter.dart';
 import '../lib/divider.dart';
 import '../lib/ellipsis.dart';
 import '../lib/hello.dart';
+// `flutter create`'s own lib/main.dart, unmodified; demo.dart is its Osprey copy.
+import '../lib/upstream/flutter_create.dart' as flutter_create;
 
 final double ratio = double.parse(Platform.environment['FIDELITY_RATIO']!);
 final String fonts = Platform.environment['FIDELITY_FONTS']!;
 final String frames = Platform.environment['FIDELITY_FRAMES']!;
 
 /// Each fixture of `fixtures.txt` by name.
-final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter, 'booklist': buildBookList, 'ellipsis': buildEllipsis, 'hello': buildHello};
+final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter, 'booklist': buildBookList, 'ellipsis': buildEllipsis, 'hello': buildHello, 'demo': () => const flutter_create.MyApp()};
 
 Future<void> loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);

@@ -4,6 +4,7 @@ namespace frame
 
 import fixture::BookListFixture
 import fixture::CounterFixture
+import fixture::DemoFixture
 import fixture::DividerFixture
 import fixture::EllipsisFixture
 import fixture::HelloFixture
@@ -12,23 +13,13 @@ import flutter::Painting
 import flutter::Rendering
 import flutter_ferroui_sink
 
-extern flutter_host_text_width (text : string) (family : string) (weight : int) (size : float) (spacing : float) -> float
-extern flutter_host_ascent (family : string) (weight : int) (size : float) -> float
-extern flutter_host_descent (family : string) (weight : int) (size : float) -> float
-
-// The host's text engine, as the port's layout asks for it.
-measure (text, family, weight, size, spacing) = Painting::TextMetrics(
-    width = flutter_host_text_width (text, family, weight, size, spacing),
-    ascent = flutter_host_ascent (family, weight, size),
-    descent = flutter_host_descent (family, weight, size)
-)
-
 paint (widget, w, h) =
-    root = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), measure)
+    root = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), flutter_ferroui_sink::measure)
     flutter_ferroui_sink::emit (Rendering::paintRenderTree root)
 
-// One frame at the C boundary: the binding's state is scoped to it, and a fault is a refused frame.
-framed work = try (Material::RootBinding_scope work) ?: -1
+// One frame at the C boundary: the binding's and the stateful fixtures' state is scoped to it, and a
+// fault is a refused frame.
+framed work = try (Material::RootBinding_scope (\() => DemoFixture::MyHomePageState_scope work)) ?: -1
 
 // What `draw` makes of the fixture the host names, or -1 for a name no fixture has.
 shown (name, draw) = match name
@@ -37,6 +28,7 @@ shown (name, draw) = match name
     "ellipsis" => draw (EllipsisFixture::buildEllipsis ())
     "divider" => draw (DividerFixture::buildDivider ())
     "hello" => draw (HelloFixture::buildHello ())
+    "demo" => draw (DemoFixture::buildDemo ())
     _ => -1
 
 // One fixture at the C boundary: the commands drawn, or -1 when the frame is refused.

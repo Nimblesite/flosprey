@@ -1,0 +1,17 @@
+[project]
+name = "material_color_utilities"
+source_roots = ["src"]
+dart_sources = ["src/color_space.dart", "src/hct_space.dart", "src/dynamic_colors.dart"]
+default_namespace = "material_color_utilities"
+
+[package]
+name = "@osprey/material-color-utilities"
+license = "MIT AND Apache-2.0"
+summary = "HCT color space and the tonal-spot dynamic scheme behind ColorScheme.fromSeed, ported from material_color_utilities 0.13.0"
+keywords = ["dart", "flutter", "color", "material"]
+
+[modules]
+allow_wildcard_imports = true
+
+[analysis]
+diagnostics = false
