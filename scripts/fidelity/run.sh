@@ -14,7 +14,13 @@ least=${FIDELITY_LEAST:-0.995}
 # Half a logical pixel, in device pixels: how far a glyph's ink may sit from the reference's.
 slack=1.5
 flutter=${FLUTTER:-flutter}
-target=${OSPREY_TARGET:-$([ "$(uname)" = Darwin ] && echo macos || echo native)}
+case "$(uname -s)-$(uname -m)" in
+    Darwin-*) default_target=macos ;;
+    Linux-aarch64|Linux-arm64) default_target=linux-arm64 ;;
+    Linux-*) default_target=linux-x64 ;;
+    *) default_target=native ;;
+esac
+target=${OSPREY_TARGET:-$default_target}
 mkdir -p "$out"
 
 echo "==> Stock Flutter draws the reference frames"

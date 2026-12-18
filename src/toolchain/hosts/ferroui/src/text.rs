@@ -15,6 +15,7 @@ pub struct Faces {
 }
 
 impl Faces {
+    #[must_use]
     pub fn new(folder: &Path) -> Self {
         Self {
             folder: folder.to_path_buf(),
@@ -37,6 +38,7 @@ impl Faces {
 }
 
 /// The glyphs of `text` at `size`, left to right, each followed by `spacing`.
+#[must_use]
 pub fn shape(
     shaper: &dyn ITextShaperImpl,
     face: &Rc<GlyphTypeface>,
@@ -52,7 +54,19 @@ pub fn shape(
         .to_vec()
 }
 
+/// The font file of a family at a weight, as Flutter's Material fonts name them.
+#[must_use]
+pub fn font_file(family: &str, weight: i64) -> &'static str {
+    match (family, weight) {
+        ("MaterialIcons", _) => "MaterialIcons-Regular.otf",
+        (_, 700..) => "Roboto-Bold.ttf",
+        (_, 500..) => "Roboto-Medium.ttf",
+        _ => "Roboto-Regular.ttf",
+    }
+}
+
 /// The advance width of shaped glyphs.
+#[must_use]
 pub fn width(glyphs: &[GlyphInfo]) -> f64 {
     glyphs.iter().map(|glyph| glyph.glyph_advance).sum()
 }

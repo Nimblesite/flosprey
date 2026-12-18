@@ -1,24 +1,26 @@
-//! Links the Osprey-compiled Flutter frame (`OSPREY_FLUTTER_FRAME`, a static library) into the `frame` binary.
+//! Links Osprey-compiled Flutter static libraries into the `frame` and `desktop` binaries.
 
-/// FNV-1a of the library's bytes: the binary names it, so a rebuilt frame relinks.
+/// FNV-1a of the library's bytes: each binary embeds it so a rebuilt archive forces a relink.
 fn stamp(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
         (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
     })
 }
 
-fn main() {
-    println!("cargo:rerun-if-env-changed=OSPREY_FLUTTER_FRAME");
-    let Ok(library) = std::env::var("OSPREY_FLUTTER_FRAME") else {
-        println!("cargo:rustc-env=OSPREY_FLUTTER_FRAME_STAMP=none");
+fn link_archive(bin: &str, env_var: &str, stamp_var: &str) {
+    println!("cargo:rerun-if-env-changed={env_var}");
+    let Ok(library) = std::env::var(env_var) else {
+        println!("cargo:rustc-env={stamp_var}=none");
         return;
     };
     println!("cargo:rerun-if-changed={library}");
-    println!("cargo:rustc-link-arg-bin=frame={library}");
+    println!("cargo:rustc-link-arg-bin={bin}={library}");
     let bytes = std::fs::read(&library)
-        .unwrap_or_else(|error| panic!("OSPREY_FLUTTER_FRAME {library}: {error}"));
-    println!(
-        "cargo:rustc-env=OSPREY_FLUTTER_FRAME_STAMP={:016x}",
-        stamp(&bytes)
-    );
+        .unwrap_or_else(|error| panic!("{env_var} {library}: {error}"));
+    println!("cargo:rustc-env={stamp_var}={:016x}", stamp(&bytes));
+}
+
+fn main() {
+    link_archive("frame", "OSPREY_FLUTTER_FRAME", "OSPREY_FLUTTER_FRAME_STAMP");
+    link_archive("desktop", "OSPREY_FLUTTER_APP", "OSPREY_FLUTTER_APP_STAMP");
 }

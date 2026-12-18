@@ -3,22 +3,14 @@
 //! `<out.png>.glyphs`.
 
 use ferroui_base::{Point, Rect};
+use osprey_flutter_ferroui::frame::argb_u32 as colour;
 use osprey_flutter_ferroui::glyphs::write_cells;
+use osprey_flutter_ferroui::text::font_file;
 use osprey_flutter_ferroui::{save, Frame};
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr, CString};
 use std::path::Path;
 use std::process::ExitCode;
-
-/// The font file of a family at a weight, as Flutter's Material fonts name them.
-fn font_file(family: &str, weight: i64) -> &'static str {
-    match (family, weight) {
-        ("MaterialIcons", _) => "MaterialIcons-Regular.otf",
-        (_, 700..) => "Roboto-Bold.ttf",
-        (_, 500..) => "Roboto-Medium.ttf",
-        _ => "Roboto-Regular.ttf",
-    }
-}
 
 /// A NUL-terminated string of the Osprey frame.
 ///
@@ -51,11 +43,6 @@ fn on_frame(draw: impl FnOnce(&mut Frame) -> bool) -> i64 {
             -1
         }
     })
-}
-
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn colour(argb: i64) -> u32 {
-    argb as u32
 }
 
 /// Fills a rectangle with rounded corners.

@@ -99,8 +99,42 @@ fn box_shadow(light: &Light, elevation: f64, color: Color) -> BoxShadow {
     }
 }
 
+/// Converts an Osprey `int` ARGB colour to `u32`.
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+pub fn argb_u32(argb: i64) -> u32 {
+    argb as u32
+}
+
+/// Fills a rounded rectangle on any `ProGPU` drawing context.
+pub fn draw_rect(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, radius: f64, argb: u32) {
+    let fill = brush(argb);
+    let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
+    ctx.draw_rectangle(Some(&fill as &dyn IBrush), None, rounded, &BoxShadows::default());
+}
+
+/// Fills an ellipse inscribed in `bounds` on any `ProGPU` drawing context.
+pub fn draw_oval(ctx: &mut dyn IDrawingContextImpl, bounds: Rect, argb: u32) {
+    let fill = brush(argb);
+    ctx.draw_ellipse(Some(&fill as &dyn IBrush), None, bounds);
+}
+
+/// Draws a Material elevation shadow on any `ProGPU` drawing context.
+pub fn draw_shadow(
+    ctx: &mut dyn IDrawingContextImpl,
+    bounds: Rect,
+    radius: f64,
+    elevation: f64,
+    argb: u32,
+) {
+    let shadows = material_shadows(elevation, Color::from_uint32(argb));
+    let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
+    ctx.draw_rectangle(None, None, rounded, &shadows);
+}
+
 /// [FLUTTER-RENDERER-SHADOW] Flutter's shadow for `elevation` (`Canvas.drawShadow`).
-fn material_shadows(elevation: f64, color: Color) -> BoxShadows {
+#[must_use]
+pub fn material_shadows(elevation: f64, color: Color) -> BoxShadows {
     BoxShadows::with_rest(
         box_shadow(&AMBIENT, elevation, color),
         &[box_shadow(&SPOT, elevation, color)],
@@ -153,29 +187,18 @@ impl Frame {
 
     /// Fills a rectangle whose corners are rounded by `radius`.
     pub fn rect(&mut self, bounds: Rect, radius: f64, argb: u32) {
-        let fill = brush(argb);
-        let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
-        self.context.draw_rectangle(
-            Some(&fill as &dyn IBrush),
-            None,
-            rounded,
-            &BoxShadows::default(),
-        );
+        draw_rect(&mut *self.context, bounds, radius, argb);
     }
 
     /// Fills the ellipse inscribed in `bounds`.
     pub fn oval(&mut self, bounds: Rect, argb: u32) {
-        let fill = brush(argb);
-        self.context
-            .draw_ellipse(Some(&fill as &dyn IBrush), None, bounds);
+        draw_oval(&mut *self.context, bounds, argb);
     }
 
     /// Draws the shadow a Material surface at `elevation` casts under its rounded rectangle, as Flutter's
     /// `Canvas.drawShadow` does: a soft ambient shadow all round and a spot shadow from a light above.
     pub fn shadow(&mut self, bounds: Rect, radius: f64, elevation: f64, argb: u32) {
-        let shadows = material_shadows(elevation, Color::from_uint32(argb));
-        let rounded = RoundedRect::from_radius_xy(bounds, radius, radius);
-        self.context.draw_rectangle(None, None, rounded, &shadows);
+        draw_shadow(&mut *self.context, bounds, radius, elevation, argb);
     }
 
     /// The ascent and descent of the face of `file` at `size`.

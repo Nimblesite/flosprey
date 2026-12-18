@@ -303,6 +303,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-microcom"
+version = "0.7.0-preview.1"
+dependencies = [
+ "uuid",
+]
+
+[[package]]
+name = "ferroui-native"
+version = "0.7.0-preview.1"
+dependencies = [
+ "block2",
+ "cc",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-metal",
+ "ferroui-microcom",
+ "ferroui-opengl",
+ "microcom-codegen",
+ "objc2",
+ "objc2-foundation",
+ "url",
+]
+
+[[package]]
+name = "ferroui-opengl"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "libc",
+]
+
+[[package]]
 name = "ferroui-progpu-rust"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -746,6 +780,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "microcom-codegen"
+version = "0.7.0-preview.1"
+
+[[package]]
 name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -945,6 +983,8 @@ name = "osprey-flutter-ferroui"
 version = "0.1.0"
 dependencies = [
  "ferroui-base",
+ "ferroui-controls",
+ "ferroui-native",
  "ferroui-progpu-rust",
  "png 0.17.16",
 ]

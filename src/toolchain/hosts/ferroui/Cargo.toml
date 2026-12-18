@@ -13,10 +13,23 @@ build = "build.rs"
 [lib]
 path = "src/lib.rs"
 
+[[bin]]
+name = "desktop"
+path = "src/bin/desktop.rs"
+required-features = ["macos-window"]
+
+[features]
+default = []
+macos-window = ["dep:ferroui-controls", "dep:ferroui-native"]
+
 [dependencies]
 ferroui-base = { path = "../../../../target/ferroui/src/FerroUI.Base" }
+ferroui-controls = { path = "../../../../target/ferroui/src/FerroUI.Controls", optional = true }
 ferroui-progpu-rust = { path = "../../../../target/ferroui/src/ProGPU/FerroUI.ProGPU.Rust" }
 png = "0.17"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { path = "../../../../target/ferroui/src/FerroUI.Native", optional = true }
 
 [lints.clippy]
 all = "deny"

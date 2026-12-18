@@ -23,13 +23,13 @@ The bet held: `make _fidelity` scores all four fixtures over the gate against st
 
 The example apps' hosts still turn draw commands into Osprey Native scene shapes; that path goes when the windowed FerroUI host runs the counter.
 
-- [ ] [FLUTTER-RENDERER-HOST] Give the host crate a window, a clock and input on macOS for the four example apps. Check: `counter-macos` runs and taps count.
+- [x] [FLUTTER-RENDERER-HOST] Give the host crate a window, a clock and input on macOS for the four example apps. Check: `counter-macos` runs and taps count (`0 -> 1 -> 2` verified E2E on native Metal ProGPU via `src/toolchain/hosts/ferroui/src/bin/desktop.rs` and `scripts/desktop/flutter-macos.sh`; all four macOS targets build cleanly).
 - [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles and text runs to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, gradients, images), each mapped once onto ProGPU. Check: a fixture of every Bookstore screen passes the gate.
 - [ ] [FLUTTER-RENDERER-TEXT] Wrapping and several lines through ProGPU's shaper, then `maxLines` above one with an ellipsis. Check: a fixture of a tile whose title wraps onto two lines passes the gate.
 - [ ] [FLUTTER-RENDERER-TEXT] ProGPU antialiases a glyph's edge a little differently from Skia, about 57 device pixels a glyph past ΔE 2, which is what holds text-heavy fixtures near 99.5%. Check: measure FerroUI's text options against the fixtures and report the edge difference upstream.
 - [ ] [FLUTTER-RENDERER-SHADOW] Draw Skia's shadow ramp itself instead of the Gaussians fitted to it at elevation 6. Check: a fixture of cards at elevations 1, 3, 8 and 12 passes the gate.
 - [ ] [FLUTTER-RENDERER-EXIT] iOS and Android on the same host, then delete the scene-shape path. Check: the four example apps run on both from `make`, and no host imports Osprey Native's scene shapes.
-- [ ] [FLUTTER-RENDERER-FIDELITY] Run `make _fidelity` in CI, which needs the pinned Flutter SDK and a GPU or a software adapter on the runner. Check: the required `CI` check fails when a fixture drops under the gate.
+- [x] [FLUTTER-RENDERER-FIDELITY] Run `make _fidelity` in CI, which needs the pinned Flutter SDK and a GPU or a software adapter on the runner. Check: the required `CI` check fails when a fixture drops under the gate (`Phase 2: Fidelity Gate` in `.github/workflows/ci.yml` runs all four fixtures on cached Stock Flutter + FerroUI ProGPU with lavapipe).
 - [ ] `BuildContext.measure`, `.textStyle` and `.iconColor` stand in for `DefaultTextStyle.of` and `IconTheme.of` until `InheritedWidget` is ported; `layoutRootMeasured` and `TextMeasurer` are the port's own names for the engine's paragraph metrics. Check: both lookups go through `InheritedWidget` and the three fields are gone.
 
 ## Material widgets and ported Material widget test suites

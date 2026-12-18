@@ -3,8 +3,8 @@ name: CI
 # Osprey Flutter builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
 # and the registry packages scripts/packages/osprey.lock pins.
 # Three distinct phases with caching:
-#   Phase 1: build (cache verified compiler + packages per OS) || analyze (lint, vendored upstreams, deslop, static checks)
-#   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore), test-upstream (50 vendored suites), test-reference (cached Flutter SDK)
+#   Phase 1: build (cache verified compiler + packages per OS, FerroUI ProGPU host on Linux) || analyze (lint, vendored upstreams, deslop, static checks)
+#   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore + host unit tests), test-upstream (50 vendored suites), test-reference (cached Flutter SDK), test-fidelity (FerroUI ProGPU vs Stock Flutter)
 #   Phase 3: coverage (merged line coverage ratchet against scripts/coverage-thresholds.json; runs no tests)
 # `CI` is the one required check and depends on every job across all phases.
 on:
@@ -207,6 +207,61 @@ jobs:
           fi
           exit "$result"
 
+  test-fidelity:
+    name: "Phase 2: Fidelity Gate"
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *toolchain-restore
+      - name: Restore cached FerroUI source and ProGPU host build on Linux
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/ferroui
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/ferroui-host
+          key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
+          fail-on-cache-miss: true
+      - name: Cache Stock Flutter SDK and pub cache
+        id: flutter-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/flutter-sdk
+            ~/.pub-cache
+          key: flutter-sdk-3.47.4-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
+          restore-keys: |
+            flutter-sdk-3.47.4-d3dd271d-
+      - name: Clone Stock Flutter SDK on cache miss
+        if: steps.flutter-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: flutter/flutter
+          ref: refs/tags/3.47.4
+          path: target/flutter-sdk
+          filter: blob:none
+          persist-credentials: false
+      - name: Install Vulkan software adapter (lavapipe) for headless ProGPU
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers
+      - name: Set up Flutter SDK path and cached registry packages
+        run: |
+          echo "$GITHUB_WORKSPACE/target/flutter-sdk/bin" >> "$GITHUB_PATH"
+          scripts/osprey-packages.sh
+      - name: Score FerroUI ProGPU frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
+        run: make _fidelity
+      - name: Upload fidelity frames and difference images on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fidelity-frames
+          path: target/fidelity/*.png
+          retention-days: 3
+          if-no-files-found: ignore
+
   # ── Phase 3: Coverage Checks ─────────────────────────────────────────────────
   coverage:
     name: "Phase 3: Coverage Gate"
@@ -233,7 +288,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [build, analyze, test-suites, test-upstream, test-reference, coverage]
+    needs: [build, analyze, test-suites, test-upstream, test-reference, test-fidelity, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
