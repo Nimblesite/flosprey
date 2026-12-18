@@ -1,0 +1,17 @@
+[project]
+name = "window_size"
+source_roots = ["src", "../flutter/src"]
+dart_sources = ["../flutter/src/foundation.dart", "../flutter/src/gestures.dart", "../flutter/src/painting.dart", "../flutter/src/widgets.dart", "../flutter/src/rendering.dart", "../flutter/src/material.dart", "src/window_size.dart"]
+default_namespace = "window_size"
+
+[package]
+name = "@osprey/window-size"
+license = "MIT AND Apache-2.0"
+summary = "Desktop window sizing API ported from flutter-desktop-embedding; operations are no-op stubs today"
+keywords = ["dart", "flutter", "window-size"]
+
+[modules]
+allow_wildcard_imports = true
+
+[analysis]
+diagnostics = false
