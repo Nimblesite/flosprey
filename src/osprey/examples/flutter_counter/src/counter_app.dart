@@ -42,7 +42,7 @@ class CounterAppState extends State<CounterApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     final theme = darkMode ? ThemeData.dark() : ThemeData.light();
     final scheme = theme.colorScheme;
     final titleStyle = TextStyle(fontSize: 24.0, color: scheme.onPrimary, weight: 700);

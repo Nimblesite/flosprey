@@ -19,15 +19,17 @@ runFrame (down, x, y) =
         perform KeepSnap.keepSnap (App::TodoAppState_snapshot ())
         ops)
 
+shipIosTask () = "[ ] Ship iOS app"
+
 main () =
     f0 = flutter_tap_tests::expectText (runFrame, "Flutter Todos (Osprey Dart)", 1, "title")
-    f1 = satAdd (f0, satAdd (flutter_tap_tests::expectText (runFrame, "1 items left (3 shown)", 1, "initial summary"), satAdd (flutter_tap_tests::expectText (runFrame, "[x] Port Dart flavor", 1, "seed 1"), flutter_tap_tests::expectText (runFrame, "[ ] Ship iOS app", 1, "seed 3"))))
+    f1 = satAdd (f0, satAdd (flutter_tap_tests::expectText (runFrame, "1 items left (3 shown)", 1, "initial summary"), satAdd (flutter_tap_tests::expectText (runFrame, "[x] Port Dart flavor", 1, "seed 1"), flutter_tap_tests::expectText (runFrame, shipIosTask (), 1, "seed 3"))))
     // Add Task #4 via FAB -> 2 items left (4 shown).
     f2 = satAdd (f1, satAdd (flutter_tap_tests::tapFab (runFrame, "add task 4"), satAdd (flutter_tap_tests::expectText (runFrame, "2 items left (4 shown)", 1, "after add 4"), flutter_tap_tests::expectText (runFrame, "[ ] Task #4", 1, "task 4 shown"))))
     // Active filter -> 2 items left (2 shown), completed hidden.
-    f3 = satAdd (f2, satAdd (flutter_tap_tests::tapLabel (runFrame, "Active", "filter active"), satAdd (flutter_tap_tests::expectText (runFrame, "2 items left (2 shown)", 1, "active summary"), satAdd (flutter_tap_tests::expectText (runFrame, "[x] Port Dart flavor", 0, "done hidden in active"), flutter_tap_tests::expectText (runFrame, "[ ] Ship iOS app", 1, "open shown in active")))))
+    f3 = satAdd (f2, satAdd (flutter_tap_tests::tapLabel (runFrame, "Active", "filter active"), satAdd (flutter_tap_tests::expectText (runFrame, "2 items left (2 shown)", 1, "active summary"), satAdd (flutter_tap_tests::expectText (runFrame, "[x] Port Dart flavor", 0, "done hidden in active"), flutter_tap_tests::expectText (runFrame, shipIosTask (), 1, "open shown in active")))))
     // Tap "[ ] Ship iOS app" -> completes it and removes from Active view.
-    f4 = satAdd (f3, satAdd (flutter_tap_tests::tapLabel (runFrame, "[ ] Ship iOS app", "complete ship ios"), satAdd (flutter_tap_tests::expectText (runFrame, "1 items left (1 shown)", 1, "after complete"), satAdd (flutter_tap_tests::expectText (runFrame, "[ ] Ship iOS app", 0, "completed removed from active"), flutter_tap_tests::expectText (runFrame, "[ ] Task #4", 1, "task 4 still active")))))
+    f4 = satAdd (f3, satAdd (flutter_tap_tests::tapLabel (runFrame, shipIosTask (), "complete ship ios"), satAdd (flutter_tap_tests::expectText (runFrame, "1 items left (1 shown)", 1, "after complete"), satAdd (flutter_tap_tests::expectText (runFrame, shipIosTask (), 0, "completed removed from active"), flutter_tap_tests::expectText (runFrame, "[ ] Task #4", 1, "task 4 still active")))))
     // Done filter -> 3 completed shown including "[x] Ship iOS app".
     f5 = satAdd (f4, satAdd (flutter_tap_tests::tapLabel (runFrame, "Done", "filter done"), satAdd (flutter_tap_tests::expectText (runFrame, "1 items left (3 shown)", 1, "done summary"), flutter_tap_tests::expectText (runFrame, "[x] Ship iOS app", 1, "ship ios now done"))))
     // Clear Done -> 0 shown in Done; All -> 1 shown (Task #4).

@@ -208,8 +208,8 @@ class MaterialPage<T> extends Page<T> {
     super.restorationId,
   });
   @override
-  Route<T> createRoute(BuildContext context) => MaterialPageRoute<T>(
-    builder: (ctx) => child,
+  Route<T> createRoute(BuildContext _context) => MaterialPageRoute<T>(
+    builder: (_ctx) => child,
     settings: this,
   );
 }
@@ -592,7 +592,7 @@ abstract class InheritedNotifier<T> extends InheritedWidget {
   final T? notifier;
   const InheritedNotifier({super.key, this.notifier, required super.child});
   @override
-  bool updateShouldNotify(InheritedNotifier<T> oldWidget) => false;
+  bool updateShouldNotify(InheritedNotifier<T> _oldWidget) => false;
 }
 
 /// A widget that delegates its build to a callback, ported from
