@@ -24,6 +24,8 @@ LEDGER = ROOT / "scripts/known-failures.txt"
 MEMORIES = ("gc", "arc")
 TIMEOUT = 600
 WARNING = re.compile(r"^\s*(?:\d+:\d+\s+warning:|\d+ warnings? \()", re.MULTILINE)
+WARNING_SUMMARY = re.compile(r"\b\d+ warnings? \(([^)]+)\)")
+LEDGER_WARNINGS = re.compile(r"\[warnings:\s*([^\]]+)\]")
 FLUTTER_TESTS = Path("src/osprey/packages/flutter_test/tests")
 
 
@@ -80,8 +82,22 @@ def ledger() -> dict[str, str]:
     return {name.strip(): why.strip() for name, why in lines}
 
 
+def warnings_allowed(problems: list[str], reason: str) -> bool:
+    if not any(WARNING.search(problem) for problem in problems):
+        return True
+    declared = LEDGER_WARNINGS.search(reason)
+    if not declared:
+        return False
+    allowed = {code.strip() for code in declared.group(1).split(",") if code.strip()}
+    summaries = [match.group(1) for problem in problems for match in WARNING_SUMMARY.finditer(problem)]
+    if not summaries:
+        return False
+    found = {code.strip() for summary in summaries for code in summary.split(",") if code.strip()}
+    return bool(found) and found <= allowed
+
+
 def verdict(name: str, problems: list[str], known: dict[str, str]) -> tuple[bool, str]:
-    if name in known and not any(WARNING.search(problem) for problem in problems):
+    if name in known and warnings_allowed(problems, known[name]):
         return (False, f"KNOWN {name} ({known[name]})") if problems else (True, f"FIXED {name}: it passes now, so delete its line from {LEDGER.name}")
     return (bool(problems), f"{'FAIL' if problems else 'PASS'} {name}" + "".join(f"\n  {problem}" for problem in problems))
 

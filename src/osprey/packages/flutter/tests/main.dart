@@ -61,7 +61,7 @@ class TapCounterState extends State<TapCounter> {
   bool armed = true;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     return MaterialApp(
       title: 'Taps',
       home: Scaffold(
@@ -80,30 +80,30 @@ class TapCounterState extends State<TapCounter> {
   }
 }
 
-int _countNodes(RenderNode node) {
+_countNodes(RenderNode node) {
   return foldList(node.children, 1, (acc, child) => satAdd(acc, _countNodes(child)));
 }
 
 /// The frame `runApp` last painted: its text runs, and where each box sits.
-String _frame() {
+_frame() {
   final shapes = mapDrawOps(
     frameOps(),
-    (x, y, w, h, c, d) => 'box@$x,$y+$w,$h',
-    (cx, cy, r, c, d) => 'disc',
-    (t, x, y, sz, c, d) => t,
+    (x, y, w, h, _c, _d) => 'box@$x,$y+$w,$h',
+    (_cx, _cy, _r, _c, _d) => 'disc',
+    (t, _x, _y, _sz, _c, _d) => t,
   );
   return foldList(shapes, '', (acc, shape) => '$acc[$shape]');
 }
 
 /// One host event: the pointer lifts at `(x, y)` and the app's frame is drawn.
-String _tapAt(Widget app, double x, double y) {
+_tapAt(app, x, y) {
   setPointer(true, x, y);
   runApp(app);
   setPointer(false, 0.0, 0.0);
   return _frame();
 }
 
-void main() {
+main() {
   final app = CounterApp(count: 3);
   runApp(app);
   final mounted = runAppWithSize(app, const Size(800.0, 600.0));

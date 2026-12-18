@@ -15,11 +15,12 @@ export 'widgets.dart' show RenderView;
 /// Every `RenderNode` carries its originating `Widget` (1 node per element),
 /// matching Flutter's `Element.widget` model for `flutter_test` finders.
 
-/// Canvas draw operations (`dart:ui` `Canvas` primitives).
 const String _kindDecoratedBox = 'DecoratedBox';
 
+/// Canvas draw operations (`dart:ui` `Canvas` primitives).
 sealed class DrawOp {}
 
+/// Filled rectangle draw operation.
 class DrawRect extends DrawOp {
   final double x;
   final double y;
@@ -29,6 +30,7 @@ class DrawRect extends DrawOp {
   const DrawRect(this.x, this.y, this.width, this.height, this.color);
 }
 
+/// Filled circle draw operation.
 class DrawCircle extends DrawOp {
   final double cx;
   final double cy;
@@ -37,6 +39,7 @@ class DrawCircle extends DrawOp {
   const DrawCircle(this.cx, this.cy, this.radius, this.color);
 }
 
+/// Text run draw operation.
 class DrawText extends DrawOp {
   final double x;
   final double y;
