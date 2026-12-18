@@ -3,9 +3,10 @@
 
 A check passes when its program exits 0 and prints its golden byte for byte, and under ARC exits with zero live
 objects. A check named in known-failures.txt must still fail: once it passes, CI goes red until its line is deleted,
-so the ledger only shrinks. `--check` runs every project's static check the same way.
+so the ledger only shrinks. Passing `--coverage-dir` records line coverage during the GC pass of every golden suite
+without re-running any suite.
 
-    scripts/test.py --compiler BIN [--only flutter go_router] [--workers 4]
+    scripts/test.py --compiler BIN [--group all|checks|suites|upstream] [--only go_router] [--workers 4] [--coverage-dir target/coverage]
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "scripts/known-failures.txt"
 MEMORIES = ("gc", "arc")
 TIMEOUT = 600
+COVERAGE_SUMMARY_LINES = 2
 WARNING = re.compile(r"^\s*(?:\d+:\d+\s+warning:|\d+ warnings? \()", re.MULTILINE)
 WARNING_SUMMARY = re.compile(r"\b\d+ warnings? \(([^)]+)\)")
 LEDGER_WARNINGS = re.compile(r"\[warnings:\s*([^\]]+)\]")
@@ -37,13 +40,21 @@ def execute(command: list[str], cwd: Path, memory: str = "") -> subprocess.Compl
         return subprocess.CompletedProcess(command, 124, "", f"timed out after {TIMEOUT}s")
 
 
-def suite(compiler: Path, directory: str, memory: str) -> list[str]:
-    result = execute([str(compiler), ".", "--run", "--quiet", f"--memory={memory}"], ROOT / directory)
+def suite(compiler: Path, directory: str, memory: str, report: Path | None = None) -> list[str]:
+    command = [str(compiler), ".", "--run", "--quiet", f"--memory={memory}"]
+    if report is not None:
+        command = [str(compiler), "test", ".", "--quiet", f"--memory={memory}", "--coverage-json", str(report)]
+    result = execute(command, ROOT / directory)
+    stdout = result.stdout
+    if report is not None:
+        stdout = "".join(stdout.splitlines(keepends=True)[:-COVERAGE_SUMMARY_LINES])
     problems = [f"exit {result.returncode}: {result.stderr[-3000:]}"] if result.returncode else []
-    if result.stdout != (ROOT / directory / "expected_output.txt").read_text(encoding="utf-8"):
-        problems.append(f"stdout differs from expected_output.txt:\n{result.stdout[-2000:]}")
+    if stdout != (ROOT / directory / "expected_output.txt").read_text(encoding="utf-8"):
+        problems.append(f"stdout differs from expected_output.txt:\n{stdout[-2000:]}")
     if memory == "arc" and re.findall(r"^\[osp-arc\] exit: (\d+) live objects", result.stderr, re.MULTILINE) != ["0"]:
         problems.append("ARC did not exit with zero live objects exactly once")
+    if report is not None and not report.is_file():
+        problems.append(f"missing coverage report: {report}")
     return problems
 
 
@@ -62,19 +73,45 @@ def tracked(pattern: str) -> list[Path]:
     return [Path(path) for path in listed.splitlines() if not path.startswith("scripts/")]
 
 
-def checks(compiler: Path) -> list[tuple[str, object]]:
-    projects = sorted(str(path.parent) for path in tracked("*osprey.toml"))
+def suite_jobs(compiler: Path, coverage_dir: Path | None = None) -> list[tuple[str, object]]:
     golden_suites = sorted(str(path.parent) for path in tracked("*expected_output.txt"))
-    found = [(f"suite {path} [{memory}]", partial(suite, compiler, path, memory)) for path in golden_suites for memory in MEMORIES]
+    found: list[tuple[str, object]] = []
+    for path in golden_suites:
+        slug = path.replace("/", "_")
+        for memory in MEMORIES:
+            report = coverage_dir / f"{slug}.json" if coverage_dir is not None and memory == "gc" else None
+            found.append((f"suite {path} [{memory}]", partial(suite, compiler, path, memory, report)))
+    for memory in MEMORIES:
+        found.append((f"bookstore [{memory}]", partial(script, ["bash", "scripts/tests/bookstore-tests.sh", str(compiler)], memory)))
+    return found
+
+
+def upstream_jobs(compiler: Path) -> list[tuple[str, object]]:
     upstream = [path.relative_to(FLUTTER_TESTS).as_posix() for path in tracked(str(FLUTTER_TESTS / "*_test.dart"))]
-    scripts = {"bookstore": ["scripts/tests/bookstore-tests.sh"]}
-    scripts.update({f"upstream {entry}": ["scripts/tests/flutter-upstream-suites.sh", "--vendored", entry] for entry in upstream})
-    found += [
-        (f"{name} [{memory}]", partial(script, ["bash", path, str(compiler), *args], memory)) for name, (path, *args) in scripts.items() for memory in MEMORIES
+    return [
+        (
+            f"upstream {entry} [{memory}]",
+            partial(script, ["bash", "scripts/tests/flutter-upstream-suites.sh", str(compiler), "--vendored", entry], memory),
+        )
+        for entry in upstream
+        for memory in MEMORIES
     ]
+
+
+def check_jobs(compiler: Path) -> list[tuple[str, object]]:
+    projects = sorted(str(path.parent) for path in tracked("*osprey.toml"))
     bookstore_ios = ["env", "CHECK_ONLY=1", f"OSPREY_BIN={compiler}", "bash", "scripts/mobile/bookstore-ios.sh"]
-    found.append(("check bookstore-ios", partial(script, bookstore_ios)))
-    return found + [(f"check {path}", partial(check, compiler, path)) for path in projects]
+    return [("check bookstore-ios", partial(script, bookstore_ios))] + [(f"check {path}", partial(check, compiler, path)) for path in projects]
+
+
+def checks(compiler: Path, group: str = "all", coverage_dir: Path | None = None) -> list[tuple[str, object]]:
+    if group == "suites":
+        return suite_jobs(compiler, coverage_dir)
+    if group == "upstream":
+        return upstream_jobs(compiler)
+    if group == "checks":
+        return check_jobs(compiler)
+    return suite_jobs(compiler, coverage_dir) + upstream_jobs(compiler) + check_jobs(compiler)
 
 
 def ledger() -> dict[str, str]:
@@ -105,11 +142,19 @@ def verdict(name: str, problems: list[str], known: dict[str, str]) -> tuple[bool
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--compiler", type=Path, required=True)
+    parser.add_argument("--group", default="all", choices=("all", "checks", "suites", "upstream"))
     parser.add_argument("--only", nargs="*", default=[])
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--coverage-dir", type=Path, default=None)
     args = parser.parse_args()
-    known, jobs = ledger(), checks(args.compiler.resolve())
-    stale = sorted(set(known) - {name for name, _ in jobs})
+    coverage_dir = args.coverage_dir.resolve() if args.coverage_dir is not None else None
+    if coverage_dir is not None:
+        if not args.only:
+            shutil.rmtree(coverage_dir, ignore_errors=True)
+        coverage_dir.mkdir(parents=True, exist_ok=True)
+    compiler = args.compiler.resolve()
+    known, jobs = ledger(), checks(compiler, args.group, coverage_dir)
+    stale = sorted(set(known) - {name for name, _ in checks(compiler, "all")})
     jobs = [(name, job) for name, job in jobs if not args.only or any(word in name for word in args.only)]
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         results = [(name, pool.submit(job)) for name, job in jobs]  # type: ignore[arg-type]
@@ -118,7 +163,7 @@ def main() -> int:
             bad, line = verdict(name, future.result(), known)
             failed += bad
             print(line, flush=True)
-    for name in [] if args.only else stale:
+    for name in [] if (args.only or args.group != "all") else stale:
         failed += 1
         print(f"STALE {name}: {LEDGER.name} names a check that does not exist")
     print(f"{len(jobs)} checks, {failed} failed, {sum(name in known for name, _ in jobs)} known failures")

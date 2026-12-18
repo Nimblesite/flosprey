@@ -8,7 +8,7 @@ _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
 _LAID = src/osprey/packages/native src/osprey/packages/graphics src/osprey/packages/json src/osprey/packages/.lock
 _EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
 
-.PHONY: $(_EXAMPLES) bookstore-ios _help _setup _lint _test _ci _bookstore-osprey-ios _clean \
+.PHONY: $(_EXAMPLES) bookstore-ios _help _setup _lint _test _coverage _ci _bookstore-osprey-ios _clean \
 	_upstream-suites _adaptive-reference _bookstore-reference
 
 ## counter-ios: Run Counter on the iOS Simulator with Osprey.
@@ -40,12 +40,16 @@ _setup:
 _lint: _setup
 	scripts/lint.sh
 
-## _test: Suites under GC and ARC and project checks, against scripts/known-failures.txt. ONLY="go_router" narrows it.
+## _test: Suites under GC (with coverage) and ARC and project checks, against scripts/known-failures.txt. ONLY="go_router" narrows it.
 _test: _setup
-	python3 scripts/test.py --compiler $(_COMPILER) $(if $(ONLY),--only $(ONLY))
+	python3 scripts/test.py --compiler $(_COMPILER) $(if $(ONLY),--only $(ONLY),--coverage-dir target/coverage)
 
-## _ci: Run lint and the Osprey test matrix locally.
-_ci: _lint _test
+## _coverage: Gate merged line coverage recorded by `_test` against scripts/coverage-thresholds.json.
+_coverage:
+	python3 scripts/coverage.py
+
+## _ci: Run lint, the Osprey test matrix with coverage, and the coverage ratchet gate locally.
+_ci: _lint _test _coverage
 
 ## _bookstore-osprey-ios: Build Bookstore with Osprey (blocked by osprey#678). CHECK_ONLY=1 checks without the Swift host.
 _bookstore-osprey-ios: _setup

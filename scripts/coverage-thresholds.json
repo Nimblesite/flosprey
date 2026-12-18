@@ -1,0 +1,43 @@
+{
+  "_doc": "Minimum merged line coverage of each owned package and example's src/, in percent ([COVERAGE-RATCHET]). Floors only go up.",
+  "projects": {
+    "flutter": {
+      "path": "src/osprey/packages/flutter/src",
+      "threshold": 31.7
+    },
+    "flutter_calculator": {
+      "path": "src/osprey/examples/flutter_calculator/src",
+      "threshold": 57.8
+    },
+    "flutter_counter": {
+      "path": "src/osprey/examples/flutter_counter/src",
+      "threshold": 59.0
+    },
+    "flutter_stopwatch": {
+      "path": "src/osprey/examples/flutter_stopwatch/src",
+      "threshold": 64.8
+    },
+    "flutter_todo": {
+      "path": "src/osprey/examples/flutter_todo/src",
+      "threshold": 52.0
+    },
+    "go_router": {
+      "path": "src/osprey/packages/go_router/src",
+      "threshold": 91.8
+    },
+    "window_size": {
+      "path": "src/osprey/packages/window_size/src",
+      "threshold": 100.0
+    }
+  },
+  "exempt": {
+    "flutter_test": {
+      "path": "src/osprey/packages/flutter_test/src",
+      "reason": "FLAVOR-DART-STATIC-TYPES: Option==String and field access on any in finders.dart block compilation"
+    },
+    "url_launcher": {
+      "path": "src/osprey/packages/url_launcher/src",
+      "reason": "FLAVOR-DART-FLUTTER-PORT-MATRIX: Link builder effects and Option callback block compilation"
+    }
+  }
+}
