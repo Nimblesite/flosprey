@@ -1,8 +1,12 @@
 name: CI
 
 # Osprey Flutter builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
-# and the registry packages scripts/packages/osprey.lock pins. Lint, then every check on Linux and macOS against
-# scripts/known-failures.txt [FLUTTER-CHECKS]. `CI` is the one required check.
+# and the registry packages scripts/packages/osprey.lock pins.
+# Three distinct phases with caching:
+#   Phase 1: build (cache verified compiler + packages per OS) || analyze (lint, vendored upstreams, deslop, static checks)
+#   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore), test-upstream (50 vendored suites), test-reference (cached Flutter SDK)
+#   Phase 3: coverage (merged line coverage ratchet against scripts/coverage-thresholds.json; runs no tests)
+# `CI` is the one required check and depends on every job across all phases.
 on:
   pull_request:
   push:
@@ -17,57 +21,132 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - &tools
-        name: Cached compiler and registry packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/osprey-flutter
-            target/packages
-            target/vendored-upstreams
-          key: osprey-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/packages/verify-vendored-upstreams.mjs') }}
-      -
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-      - name: Lint
-        run: make _lint
-
-  test:
-    name: "Tests (${{ matrix.os }})"
-    needs: lint
-    if: ${{ !cancelled() }}
+  # ── Phase 1: Build, Analyze & Cache Build ────────────────────────────────────
+  build:
+    name: "Phase 1: Build & Cache (${{ matrix.os }})"
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - &toolchain-cache
+        name: Cache verified compiler, osprey-pkg and registry packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/osprey-flutter
+            target/packages
+          key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
+      - name: Fetch and verify compiler and registry packages
+        run: make _setup
+      - name: Warm deslop binary cache on Linux
+        if: runner.os == 'Linux'
+        run: scripts/install-deslop.sh target/bin
+
+  analyze:
+    name: "Phase 1: Analyze"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - *checkout
-      - *tools
-      # The upstream-suite and Bookstore scripts bound each run with `timeout`; macOS ships none.
+      - *toolchain-cache
+      - name: Cache vendored upstream Git trees
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/vendored-upstreams
+          key: vendored-upstreams-${{ hashFiles('scripts/packages/verify-vendored-upstreams.mjs') }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Lint, vendored upstreams, package checks and duplication gate
+        run: make _lint
+      - name: Static compiler checks against known-failures ledger
+        run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group checks --workers 4
+
+  # ── Phase 2: Parallel Tests with Coverage (on cached build) ──────────────────
+  test-suites:
+    name: "Phase 2: Suites (${{ matrix.os }})"
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - &toolchain-restore
+        name: Restore cached compiler and registry packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/osprey-flutter
+            target/packages
+          key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
+          fail-on-cache-miss: true
       - name: timeout on macOS
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
-      - name: Every check against the known-failures ledger
-        run: make _test
+      - name: Lay cached registry packages
+        run: scripts/osprey-packages.sh
+      - name: Run golden suites (with coverage on Linux) and Bookstore under GC and ARC
+        run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group suites --workers 4 ${{ runner.os == 'Linux' && '--coverage-dir target/coverage' || '' }}
+      - name: Upload coverage reports
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-suites
+          path: target/coverage/
+          retention-days: 3
+          if-no-files-found: error
 
-  reference:
-    name: Stock Flutter reference suites
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  test-upstream:
+    name: "Phase 2: Upstream Suites (${{ matrix.os }})"
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - *checkout
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *toolchain-restore
+      - name: timeout on macOS
+        if: runner.os == 'macOS'
+        run: command -v gtimeout >/dev/null || brew install coreutils
+      - name: Lay cached registry packages
+        run: scripts/osprey-packages.sh
+      - name: Run vendored upstream Material and Widgets suites under GC and ARC
+        run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group upstream --workers 4
+
+  test-reference:
+    name: "Phase 2: Stock Flutter Reference"
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - name: Cache Stock Flutter SDK and pub cache
+        id: flutter-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/flutter-sdk
+            ~/.pub-cache
+          key: flutter-sdk-3.47.4-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
+          restore-keys: |
+            flutter-sdk-3.47.4-d3dd271d-
+      - name: Clone Stock Flutter SDK on cache miss
+        if: steps.flutter-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: flutter/flutter
           ref: refs/tags/3.47.4
@@ -76,7 +155,9 @@ jobs:
           persist-credentials: false
       - name: Set up the reference SDK and pinned test data
         run: |
-          git -C target/flutter-sdk fetch --depth=1 --filter=blob:none origin d3dd271dd42ddc96885bbb1a085665a12dd3a290
+          if ! git -C target/flutter-sdk cat-file -e "d3dd271dd42ddc96885bbb1a085665a12dd3a290^{commit}" 2>/dev/null; then
+            git -C target/flutter-sdk fetch --depth=1 --filter=blob:none origin d3dd271dd42ddc96885bbb1a085665a12dd3a290
+          fi
           echo "$GITHUB_WORKSPACE/target/flutter-sdk/bin" >> "$GITHUB_PATH"
       - name: Run Stock Flutter suites and fail on warnings
         shell: bash
@@ -89,10 +170,33 @@ jobs:
           fi
           exit "$result"
 
+  # ── Phase 3: Coverage Checks ─────────────────────────────────────────────────
+  coverage:
+    name: "Phase 3: Coverage Gate"
+    needs: [test-suites]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-suites
+          path: target/coverage
+      - name: Enforce per-project coverage floors and ratchet [COVERAGE-RATCHET]
+        run: |
+          git fetch --quiet --depth=1 origin main
+          if git show FETCH_HEAD:scripts/coverage-thresholds.json > target/main-thresholds.json 2>/dev/null; then
+            python3 scripts/coverage.py --baseline target/main-thresholds.json
+          else
+            rm -f target/main-thresholds.json
+            python3 scripts/coverage.py
+          fi
+
+  # ── Required Root Check ──────────────────────────────────────────────────────
   ci:
     name: CI
     if: always()
-    needs: [lint, test, reference]
+    needs: [build, analyze, test-suites, test-upstream, test-reference, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
