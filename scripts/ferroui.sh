@@ -18,7 +18,10 @@ git -C "$dest" -c core.hooksPath=/dev/null submodule update -q --init --depth 1 
 
 # Puts the tree at $1 at its pin plus the patch $2, unless it is there already.
 patched() {
-    if ! cmp -s "$2" <(git -C "$1" diff -- . ':(exclude)third_party'); then
+    # The diff is read whole before anything else runs in the tree: git holds its index lock while it diffs.
+    local current
+    current=$(git -C "$1" diff -- . ':(exclude)third_party')
+    if [ "$current" != "$(cat "$2")" ]; then
         git -C "$1" checkout -q -- .
         git -C "$1" apply "$2"
     fi
