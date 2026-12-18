@@ -2,11 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be found in the LICENSES/ directory.
 // osprey: namespace=fixture
 // osprey: module=DemoFixture
+// [FLUTTER-APP-DEMO] `flutter create`'s lib/main.dart (packages/flutter_tools/templates/app/lib/main.dart.tmpl, Flutter 3.47.4), verbatim but for the two lines marked with their issues.
 
 import 'package:flutter/material.dart';
-
-// [FLUTTER-APP-DEMO] `flutter create`'s counter app, verbatim from
-// packages/flutter_tools/templates/app/lib/main.dart.tmpl (Flutter 3.47.4).
 
 void main() {
   runApp(const MyApp());
@@ -58,8 +56,8 @@ class MyHomePage extends StatefulWidget {
   final String title;
 
   @override
-  // osprey#701: upstream names the state `_MyHomePageState`; a host cannot scope a private
-  // State's store from another library.
+  // osprey#701: upstream names the state `_MyHomePageState`; a host cannot snapshot or restore a
+  // private State's store from another module.
   State<MyHomePage> createState() => MyHomePageState();
 }
 
