@@ -45,14 +45,14 @@ GoRouter _bookstoreRouter() {
   );
 }
 
-String _paramOr(Map<String, String> params, String key) {
+_paramOr(params, key) {
   return switch (mapGet(params, key)) {
     Success(value: final v) => v,
     Error(message: _) => '<missing>',
   };
 }
 
-void main() {
+main() {
   final joined = concatenatePaths(_popularPath, _bookDetailSegment);
   final filled = patternToPath('/books/popular/book/:bookId', {'bookId': '42'});
   final r0 = _bookstoreRouter();

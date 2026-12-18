@@ -1,4 +1,4 @@
-// osprey: namespace=calc
+// osprey: namespace=flutter_app
 // osprey: module=App
 
 import 'package:flutter/material.dart';
@@ -36,62 +36,50 @@ class CalcApp extends StatefulWidget {
   const CalcApp({super.key});
 
   @override
-  State<CalcApp> createState() => CalcAppState();
+  State<CalcApp> createState() => AppState();
 }
 
-class CalcAppState extends State<CalcApp> {
+class AppState extends State<CalcApp> {
   int display = 0;
   int accumulator = 0;
   CalcOp pending = CalcOp.none;
   bool enteringNew = true;
   String errorText = '';
 
+  void _finishOp(int nextDisplay, int nextAcc, String err) {
+    display = nextDisplay;
+    accumulator = nextAcc;
+    pending = CalcOp.none;
+    enteringNew = true;
+    errorText = err;
+  }
+
   void _applyPending() {
     switch (pending) {
       case CalcOp.none:
         return;
       case CalcOp.add:
-        display = satAdd(accumulator, display);
-        accumulator = display;
-        pending = CalcOp.none;
-        enteringNew = true;
-        errorText = '';
+        final next = satAdd(accumulator, display);
+        _finishOp(next, next, '');
       case CalcOp.sub:
-        display = satSub(accumulator, display);
-        accumulator = display;
-        pending = CalcOp.none;
-        enteringNew = true;
-        errorText = '';
+        final next = satSub(accumulator, display);
+        _finishOp(next, next, '');
       case CalcOp.mul:
-        display = satMul(accumulator, display);
-        accumulator = display;
-        pending = CalcOp.none;
-        enteringNew = true;
-        errorText = '';
+        final next = satMul(accumulator, display);
+        _finishOp(next, next, '');
       case CalcOp.div:
         if (display == 0) {
-          display = 0;
-          accumulator = 0;
-          pending = CalcOp.none;
-          enteringNew = true;
-          errorText = 'Div by 0';
+          _finishOp(0, 0, 'Div by 0');
         } else {
-          display = _safeDiv(accumulator, display);
-          accumulator = display;
-          pending = CalcOp.none;
-          enteringNew = true;
-          errorText = '';
+          final next = _safeDiv(accumulator, display);
+          _finishOp(next, next, '');
         }
     }
   }
 
   void pressClear() {
     setState(() {
-      display = 0;
-      accumulator = 0;
-      pending = CalcOp.none;
-      enteringNew = true;
-      errorText = '';
+      _finishOp(0, 0, '');
     });
   }
 
@@ -132,7 +120,7 @@ class CalcAppState extends State<CalcApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     final theme = ThemeData.dark();
     final scheme = theme.colorScheme;
     final titleStyle = TextStyle(fontSize: 22.0, color: scheme.onPrimary, weight: 700);

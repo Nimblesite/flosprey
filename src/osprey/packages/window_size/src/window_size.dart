@@ -17,8 +17,12 @@
 // Modified by NIMBLESITE PTY LTD, Australia (c) 2026: ported from flutter-desktop-embedding plugins/window_size/lib/src/screen.dart and lib/src/window_size_utils.dart to Osprey's Dart flavor; every setter below is a no-op stub. Original code Copyright 2019 Google LLC, Apache-2.0.
 // Osprey port; modifications Copyright (c) 2026 NIMBLESITE PTY LTD, Australia, MIT (see LICENSE).
 
+/// Desktop window sizing and display metrics API ported from
+/// `flutter-desktop-embedding`'s `window_size` plugin.
+
 import 'package:flutter/painting.dart';
 
+/// Display geometry and scale factor for a desktop screen.
 class Screen {
   final Rect frame;
   final Rect visibleFrame;
@@ -27,22 +31,27 @@ class Screen {
   const Screen(this.frame, this.visibleFrame, this.scaleFactor);
 }
 
+/// Sets the desktop window title (currently a no-op stub).
 void setWindowTitle(String title) {
   final _ = title;
 }
 
+/// Sets the minimum allowed desktop window size (currently a no-op stub).
 void setWindowMinSize(Size size) {
   final _ = size;
 }
 
+/// Sets the maximum allowed desktop window size (currently a no-op stub).
 void setWindowMaxSize(Size size) {
   final _ = size;
 }
 
+/// Sets the desktop window outer frame rectangle (currently a no-op stub).
 void setWindowFrame(Rect frame) {
   final _ = frame;
 }
 
+/// Returns the current desktop screen metrics, or `null` when unavailable.
 Screen? getCurrentScreen() => const Screen(
   Rect.fromLTWH(0.0, 0.0, 1280.0, 800.0),
   Rect.fromLTWH(0.0, 0.0, 1280.0, 800.0),

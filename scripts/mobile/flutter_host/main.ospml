@@ -6,9 +6,8 @@
 namespace app
 
 import ui::Views
-import ui::Scenes
-import ui::Runtime
 import ui::Hosting
+import flutter_examples
 import flutter::Painting
 import flutter::Rendering
 import flutter::Material
@@ -23,23 +22,7 @@ type Live =
 effect Keep
     keep : Live => Unit
 
-argbToRgba argb =
-    r = (intDiv argb 65536) % 256
-    g = (intDiv argb 256) % 256
-    b = argb % 256
-    a = (intDiv argb 16777216) % 256
-    Scenes::rgba (r, g, b, a)
-
-toPrimitives ops = Rendering::mapDrawOps (
-    ops,
-    \(x, y, w, h, c, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba c, d),
-    \(cx, cy, r, c, d) => Scenes::disc (cx, cy, r, argbToRgba c, d),
-    \(t, x, y, sz, c, d) => Scenes::lettering (t, x, y, sz, argbToRgba c, 0, 400.0, d)
-)
-
 mut live = Live(width = 393.0, height = 852.0)
-
-canvasLook = ui::Look(ink = 0, fill = 0, points = 0.0, inset = 0.0, gap = 0.0, corner = 0.0, heft = 400)
 
 shown view =
     w = view.width
@@ -50,21 +33,21 @@ shown view =
         sketchHeight = h,
         sketchZoom = 1.0,
         sketchAtlas = [],
-        sketchShapes = toPrimitives (Rendering::paintRenderTree mounted.root),
+        sketchShapes = flutter_examples::toPrimitives (Rendering::paintRenderTree mounted.root),
         sketchAccess = []
     )
-    _ = Views::render (ui::Drawing(drawingLook = canvasLook, drawingSketch = sketch, drawingAction = CanvasEvent))
+    _ = Views::render (ui::Drawing(drawingLook = flutter_examples::canvasLook, drawingSketch = sketch, drawingAction = CanvasEvent))
     perform Keep.keep view
     0
 
-touched (held, kind, x, y) = match kind == Hosting::viewed && x > 0.0 && y > 0.0
+touched (held, kind, x, y) = match flutter_examples::isResize (kind, x, y)
     true => shown (Live(width = x, height = y))
     false => shown held
 
 hosted work =
     handle Keep
         keep next => live := next
-    Runtime::guarded (\() => Views::shared work)
+    flutter_examples::withView work
 
 argument (_ : string) = 0
 

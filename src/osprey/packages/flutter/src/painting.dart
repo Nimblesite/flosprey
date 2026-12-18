@@ -18,20 +18,31 @@ Color colorValue(int argb) => Color(value: argb);
 
 /// Standard Material color palette constants.
 class Colors {
+  /// Fully transparent color (`0x00000000`).
   static const int transparent = 0x00000000;
+  /// Opaque black (`0xFF000000`).
   static const int black = 0xFF000000;
+  /// Opaque white (`0xFFFFFFFF`).
   static const int white = 0xFFFFFFFF;
+  /// Material blue (`0xFF2196F3`).
   static const int blue = 0xFF2196F3;
+  /// Material deep purple (`0xFF673AB7`).
   static const int deepPurple = 0xFF673AB7;
+  /// Material red (`0xFFF44336`).
   static const int red = 0xFFF44336;
+  /// Material green (`0xFF4CAF50`).
   static const int green = 0xFF4CAF50;
+  /// Material grey (`0xFF9E9E9E`).
   static const int grey = 0xFF9E9E9E;
+  /// Default Material 3 light surface color (`0xFFFFFBFE`).
   static const int lightSurface = 0xFFFFFBFE;
+  /// Default Material 3 dark surface color (`0xFF1C1B1F`).
   static const int darkSurface = 0xFF1C1B1F;
 }
 
 /// A 2D floating-point offset `(dx, dy)`.
 class Offset {
+  /// Zero offset `(0.0, 0.0)`.
   static const Offset zero = Offset(0.0, 0.0);
   final double dx;
   final double dy;
@@ -54,10 +65,12 @@ class RangeValues {
 
 /// A 2D floating-point size `(width, height)`.
 class Size {
+  /// Zero size `(0.0, 0.0)`.
   static const Size zero = Size(0.0, 0.0);
   final double width;
   final double height;
   const Size(this.width, this.height);
+  /// Creates a square `Size` with equal width and height `dimension`.
   factory Size.square(double dimension) => Size(width: dimension, height: dimension);
 }
 
@@ -73,18 +86,23 @@ class EdgeInsets {
   final double top;
   final double right;
   final double bottom;
+  /// Zero edge insets on all four sides.
   static const EdgeInsets zero = EdgeInsets(0.0, 0.0, 0.0, 0.0);
   const EdgeInsets(this.left, this.top, this.right, this.bottom);
+  /// Creates insets from explicit left, top, right, and bottom offsets.
   factory EdgeInsets.fromLTRB(double left, double top, double right, double bottom) =>
       EdgeInsets(left: left, top: top, right: right, bottom: bottom);
+  /// Creates uniform insets with `value` on all four sides.
   factory EdgeInsets.all(double value) =>
       EdgeInsets(left: value, top: value, right: value, bottom: value);
+  /// Creates insets with only the given non-zero sides.
   factory EdgeInsets.only({
     double left = 0.0,
     double top = 0.0,
     double right = 0.0,
     double bottom = 0.0,
   }) => EdgeInsets(left: left, top: top, right: right, bottom: bottom);
+  /// Creates insets with symmetrical vertical and horizontal offsets.
   factory EdgeInsets.symmetric({double vertical = 0.0, double horizontal = 0.0}) =>
       EdgeInsets(left: horizontal, top: vertical, right: horizontal, bottom: vertical);
 
@@ -131,18 +149,94 @@ enum FontWeight {
   bold,
 }
 
+/// How text that overflows its box is shown, matching Flutter's `TextOverflow`.
+enum TextOverflow {
+  clip,
+  fade,
+  ellipsis,
+  visible,
+}
+
+/// How the extra height of a line is shared above and below its text, matching `dart:ui`'s
+/// `TextLeadingDistribution`.
+enum TextLeadingDistribution {
+  proportional,
+  even,
+}
+
 /// Text styling attributes.
 class TextStyle {
   final double fontSize;
   final int color;
   final int weight;
   final FontWeight? fontWeight;
+  final String? fontFamily;
+  final double? letterSpacing;
+  final double? height;
+  final TextLeadingDistribution? leadingDistribution;
   const TextStyle({
     this.fontSize = 14.0,
     this.color = 0xFF000000,
     this.weight = 400,
     this.fontWeight,
+    this.fontFamily,
+    this.letterSpacing,
+    this.height,
+    this.leadingDistribution,
   });
+
+  /// This style in another `color`.
+  TextStyle copyWith({required int color}) => TextStyle(
+    fontSize: fontSize,
+    color: color,
+    weight: weight,
+    fontWeight: fontWeight,
+    fontFamily: fontFamily,
+    letterSpacing: letterSpacing,
+    height: height,
+    leadingDistribution: leadingDistribution,
+  );
+}
+
+/// One line of text as a text engine shapes it: its advance `width` with letter spacing, and the
+/// face's `ascent` and `descent` at the font size. Flutter reads these from `dart:ui`'s `Paragraph`.
+class TextMetrics {
+  final double width;
+  final double ascent;
+  final double descent;
+  const TextMetrics(this.width, this.ascent, this.descent);
+}
+
+/// The host's text engine: the metrics of `text` in `fontFamily` at `weight`, `fontSize` and
+/// `letterSpacing` ([FLUTTER-RENDERER-TEXT]).
+typedef TextMeasurer = TextMetrics Function(String text, String fontFamily, int weight, double fontSize, double letterSpacing);
+
+/// The metrics where no text engine is attached: 0.6 em a character, in a line 1.4 em high.
+TextMetrics estimateTextMetrics(String text, String _, int _, double fontSize, double _) =>
+    TextMetrics(width: toFloat(length(text)) * fontSize * 0.6, ascent: fontSize * 1.12, descent: fontSize * 0.28);
+
+/// A laid-out line of text: its box, and how far its baseline sits below the box's top.
+class TextLine {
+  final double width;
+  final double height;
+  final double baseline;
+  const TextLine(this.width, this.height, this.baseline);
+}
+
+/// Lays one line out as Flutter's paragraph does. A style with no `height` takes the face's own ascent
+/// and descent; with one, the line is `fontSize * height` and the difference is shared by
+/// `leadingDistribution`. Flutter's paragraph then rounds the line's height and its baseline to whole
+/// logical pixels.
+TextLine layoutTextLine(TextMetrics metrics, TextStyle style) {
+  final natural = metrics.ascent + metrics.descent;
+  final height = switch (style.height) {
+    Some(value: final multiple) => style.fontSize * multiple,
+    null => natural,
+  };
+  final ascent = style.leadingDistribution == TextLeadingDistribution.even
+      ? metrics.ascent + (height - natural) * 0.5
+      : height * metrics.ascent / natural;
+  return TextLine(width: metrics.width, height: round(height), baseline: floor(ascent + 0.5));
 }
 
 /// Default body text style (14.0, black, w400).
@@ -199,7 +293,9 @@ class Radius {
   final double x;
   final double y;
   const Radius(this.x, this.y);
+  /// Creates a circular radius with equal horizontal and vertical `radius`.
   factory Radius.circular(double radius) => Radius(x: radius, y: radius);
+  /// Creates an elliptical radius with separate `x` and `y` axes.
   factory Radius.elliptical(double x, double y) => Radius(x: x, y: y);
 }
 
@@ -210,12 +306,14 @@ class BorderRadius {
   final Radius bottomLeft;
   final Radius bottomRight;
   const BorderRadius(this.topLeft, this.topRight, this.bottomLeft, this.bottomRight);
+  /// Creates a border radius where all corners share `radius`.
   factory BorderRadius.all(Radius radius) => BorderRadius(
     topLeft: radius,
     topRight: radius,
     bottomLeft: radius,
     bottomRight: radius,
   );
+  /// Creates a border radius where all corners are circular with `radius`.
   factory BorderRadius.circular(double radius) => BorderRadius.all(Radius.circular(radius));
 }
 
@@ -223,6 +321,7 @@ class BorderRadius {
 class BorderSide {
   final int color;
   final double width;
+  /// A hairline zero-width border side that is not rendered.
   static const BorderSide none = BorderSide(color: 0xFF000000, width: 0.0);
   const BorderSide({this.color = 0xFF000000, this.width = 1.0});
 }
@@ -239,6 +338,7 @@ class Border {
     this.bottom = const BorderSide(width: 0.0),
     this.left = const BorderSide(width: 0.0),
   });
+  /// Creates a uniform border with `color` and `width` on all four sides.
   factory Border.all({int color = 0xFF000000, double width = 1.0}) => Border(
     top: BorderSide(color: color, width: width),
     right: BorderSide(color: color, width: width),
@@ -283,14 +383,23 @@ class BoxDecoration {
 class Alignment {
   final double x;
   final double y;
+  /// The top-left corner `(-1.0, -1.0)`.
   static const Alignment topLeft = Alignment(-1.0, -1.0);
+  /// The center point along the top edge `(0.0, -1.0)`.
   static const Alignment topCenter = Alignment(0.0, -1.0);
+  /// The top-right corner `(1.0, -1.0)`.
   static const Alignment topRight = Alignment(1.0, -1.0);
+  /// The center point along the left edge `(-1.0, 0.0)`.
   static const Alignment centerLeft = Alignment(-1.0, 0.0);
+  /// The center point horizontally and vertically `(0.0, 0.0)`.
   static const Alignment center = Alignment(0.0, 0.0);
+  /// The center point along the right edge `(1.0, 0.0)`.
   static const Alignment centerRight = Alignment(1.0, 0.0);
+  /// The bottom-left corner `(-1.0, 1.0)`.
   static const Alignment bottomLeft = Alignment(-1.0, 1.0);
+  /// The center point along the bottom edge `(0.0, 1.0)`.
   static const Alignment bottomCenter = Alignment(0.0, 1.0);
+  /// The bottom-right corner `(1.0, 1.0)`.
   static const Alignment bottomRight = Alignment(1.0, 1.0);
   const Alignment(this.x, this.y);
 }
@@ -302,14 +411,21 @@ class Rect {
   final double right;
   final double bottom;
   const Rect(this.left, this.top, this.right, this.bottom);
+  /// Whether all coordinates of this rectangle are finite.
   bool get isFinite => true;
+  /// Whether this rectangle encloses a non-positive area.
   bool get isEmpty => width <= 0.0 || height <= 0.0;
+  /// The distance between the left and right edges of this rectangle.
   double get width => right - left;
+  /// The distance between the top and bottom edges of this rectangle.
   double get height => bottom - top;
+  /// Constructs a rectangle from its left and top edges, `width`, and `height`.
   factory Rect.fromLTWH(double left, double top, double width, double height) =>
       Rect(left: left, top: top, right: left + width, bottom: top + height);
+  /// Constructs a rectangle from its left, top, right, and bottom edges.
   factory Rect.fromLTRB(double left, double top, double right, double bottom) =>
       Rect(left: left, top: top, right: right, bottom: bottom);
+  /// Constructs a rectangle centered at `center` with `width` and `height`.
   factory Rect.fromCenter({
     required Offset center,
     required double width,
@@ -320,6 +436,7 @@ class Rect {
     right: center.dx + width / 2.0,
     bottom: center.dy + height / 2.0,
   );
+  /// The offset halfway between the edges of this rectangle.
   Offset get center => Offset(dx: (left + right) / 2.0, dy: (top + bottom) / 2.0);
 }
 
@@ -329,16 +446,22 @@ class FlutterView {
   const FlutterView({this.viewId = 0});
 }
 
-/// MainAxisAlignment constructors for cross-module Dart callers.
+/// Returns `MainAxisAlignment.start` for cross-module Dart callers.
 MainAxisAlignment mainAxisStart() => MainAxisAlignment.start;
+/// Returns `MainAxisAlignment.center` for cross-module Dart callers.
 MainAxisAlignment mainAxisCenter() => MainAxisAlignment.center;
+/// Returns `MainAxisAlignment.end` for cross-module Dart callers.
 MainAxisAlignment mainAxisEnd() => MainAxisAlignment.end;
+/// Returns `MainAxisAlignment.spaceBetween` for cross-module Dart callers.
 MainAxisAlignment mainAxisSpaceBetween() => MainAxisAlignment.spaceBetween;
 
-/// CrossAxisAlignment constructors for cross-module Dart callers.
+/// Returns `CrossAxisAlignment.start` for cross-module Dart callers.
 CrossAxisAlignment crossAxisStart() => CrossAxisAlignment.start;
+/// Returns `CrossAxisAlignment.center` for cross-module Dart callers.
 CrossAxisAlignment crossAxisCenter() => CrossAxisAlignment.center;
+/// Returns `CrossAxisAlignment.end` for cross-module Dart callers.
 CrossAxisAlignment crossAxisEnd() => CrossAxisAlignment.end;
+/// Returns `CrossAxisAlignment.stretch` for cross-module Dart callers.
 CrossAxisAlignment crossAxisStretch() => CrossAxisAlignment.stretch;
 
 /// Label for `MainAxisAlignment`.
@@ -363,31 +486,34 @@ class BoxConstraints {
     this.minHeight = 0.0,
     this.maxHeight = 1000000.0,
   });
+  /// Creates box constraints that require the exact given `size`.
   factory BoxConstraints.tight(Size size) => BoxConstraints(
     minWidth: size.width,
     maxWidth: size.width,
     minHeight: size.height,
     maxHeight: size.height,
   );
+  /// Creates box constraints that forbid sizes larger than `size`.
   factory BoxConstraints.loose(Size size) => BoxConstraints(
     minWidth: 0.0,
     maxWidth: size.width,
     minHeight: 0.0,
     maxHeight: size.height,
   );
-  factory BoxConstraints.tightFor({double? width, double? height}) => BoxConstraints(
-    minWidth: width ?? 0.0,
-    maxWidth: width ?? 1000000.0,
-    minHeight: height ?? 0.0,
-    maxHeight: height ?? 1000000.0,
-  );
-  factory BoxConstraints.expand({double? width, double? height}) => BoxConstraints(
-    minWidth: width ?? 1000000.0,
-    maxWidth: width ?? 1000000.0,
-    minHeight: height ?? 1000000.0,
-    maxHeight: height ?? 1000000.0,
-  );
+  /// Creates box constraints tight for any non-null `width` or `height`.
+  factory BoxConstraints.tightFor({double? width, double? height}) =>
+      _boxConstraintsFor(width, height, 0.0);
+  /// Creates box constraints that expand to fill another box constraints.
+  factory BoxConstraints.expand({double? width, double? height}) =>
+      _boxConstraintsFor(width, height, 1000000.0);
 }
+
+BoxConstraints _boxConstraintsFor(double? width, double? height, double minFallback) => BoxConstraints(
+  minWidth: width ?? minFallback,
+  maxWidth: width ?? 1000000.0,
+  minHeight: height ?? minFallback,
+  maxHeight: height ?? 1000000.0,
+);
 
 /// Tight constraints forcing exact `(width, height)`.
 BoxConstraints boxConstraintsTight(double width, double height) =>
@@ -452,6 +578,7 @@ BoxConstraints deflateConstraints(BoxConstraints constraints, EdgeInsets insets)
 /// Platform channel buffer queue stub, ported from `dart:ui`.
 class ChannelBuffers {
   const ChannelBuffers();
+  /// Pushes a platform channel message onto the named channel buffer (no-op stub).
   void push(String name, Object? data, void Function(Object?)? callback) {
     final _ = name;
     final _ = data != null;

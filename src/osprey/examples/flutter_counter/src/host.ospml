@@ -29,14 +29,20 @@ argbToRgba argb =
 
 toPrimitives ops = Rendering::mapDrawOps (
     ops,
-    \(x, y, w, h, c, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba c, d),
+    \(x, y, w, h, _, c, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba c, d),
+    \(x, y, w, h, _, _, _, d) => Scenes::rect (x + w / 2.0, y + h / 2.0, w, h, 0.0, argbToRgba 0, d),
     \(cx, cy, r, c, d) => Scenes::disc (cx, cy, r, argbToRgba c, d),
-    \(t, x, y, sz, c, d) => Scenes::lettering (t, x, y, sz, argbToRgba c, 0, 400.0, d)
+    \(run, x, y, sz, c, d) => Scenes::lettering (run.text, x, y, sz, argbToRgba c, 0, 400.0, d)
 )
 
 canvasLook = ui::Look(ink = 0, fill = 0, points = 0.0, inset = 0.0, gap = 0.0, corner = 0.0, heft = 400)
 
 empty () = Live(width = 393.0, height = 852.0)
+
+isResize (kind, x, y) = kind == Hosting::viewed && x > 0.0 && y > 0.0
+
+// The C host expects a status code. Return a failure if a frame raises an effect.
+withView work = try (Views::shared work) ?: 1
 
 // One frame: the surface and the event's pointer go in, the app's `main` runs
 // (`runApp` lays out, delivers the tap and paints), and the frame comes out.
@@ -61,6 +67,19 @@ runAttached (entry, w, h) = frame (entry, w, h, false, 0.0, 0.0)
 
 // A tap lands when the pointer lifts, as Flutter's `onTap` does: the host
 // reports `down` again on every move of a held pointer.
-touchAttached (entry, held, kind, x, y, down) = match kind == Hosting::viewed && x > 0.0 && y > 0.0
+touchAttached (entry, held, kind, x, y, down) = match isResize (kind, x, y)
     true => frame (entry, x, y, false, 0.0, 0.0)
     false => frame (entry, held.width, held.height, kind == Hosting::pointer && down == false, x, y)
+
+runStateful (scope, restore, snapshot, current, save, work) =
+    withView (\() =>
+        scope (\() =>
+            _ = restore current
+            out = work ()
+            _ = save (snapshot ())
+            out))
+
+openStateful (hosted, entry) = hosted (\() => runAttached (entry, 393.0, 852.0))
+
+eventStateful (hosted, entry, held, kind, x, y, down) =
+    hosted (\() => touchAttached (entry, held, kind, x, y, down))

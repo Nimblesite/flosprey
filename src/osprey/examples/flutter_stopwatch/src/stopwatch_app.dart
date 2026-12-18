@@ -1,4 +1,4 @@
-// osprey: namespace=stopwatch
+// osprey: namespace=flutter_app
 // osprey: module=App
 
 import 'package:flutter/material.dart';
@@ -17,10 +17,10 @@ class StopwatchApp extends StatefulWidget {
   const StopwatchApp({super.key});
 
   @override
-  State<StopwatchApp> createState() => StopwatchAppState();
+  State<StopwatchApp> createState() => AppState();
 }
 
-class StopwatchAppState extends State<StopwatchApp> {
+class AppState extends State<StopwatchApp> {
   int elapsedSeconds = 0;
   bool running = false;
   List<int> laps = const <int>[];
@@ -54,7 +54,7 @@ class StopwatchAppState extends State<StopwatchApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     final theme = ThemeData.light();
     final scheme = theme.colorScheme;
     final titleStyle = TextStyle(fontSize: 22.0, color: scheme.onPrimary, weight: 700);

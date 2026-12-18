@@ -1,0 +1,24 @@
+// [FLUTTER-RENDERER-DISPLAY-LIST] Shared display-list sink emitting `@osprey/flutter` `DrawOp`
+// commands to FerroUI's ProGPU host (`src/toolchain/hosts/ferroui`).
+namespace flutter_ferroui_sink
+
+import flutter::Rendering
+
+extern flutter_host_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (argb : int) -> int
+extern flutter_host_shadow (x : float) (y : float) (w : float) (h : float) (radius : float) (elevation : float) (argb : int) -> int
+extern flutter_host_oval (x : float) (y : float) (w : float) (h : float) (argb : int) -> int
+extern flutter_host_text (text : string) (glyph : int) (family : string) (weight : int) (spacing : float) (x : float) (baseline : float) (size : float) (argb : int) -> int
+
+// The number of commands the host drew, or -1 when it refused one: the host answers 1 for each it draws.
+drawn results = match foldList (results, 0, \(sum, status) => satAdd (sum, status)) == length results
+    true => length results
+    false => -1
+
+// Sends every command of `ops` to the linked FerroUI host, returning the count drawn or -1 on refusal.
+emit ops = drawn (Rendering::mapDrawOps (
+    ops,
+    \(x, y, width, height, radius, color, _) => flutter_host_rect (x, y, width, height, radius, color),
+    \(x, y, width, height, radius, elevation, color, _) => flutter_host_shadow (x, y, width, height, radius, elevation, color),
+    \(cx, cy, r, color, _) => flutter_host_oval (cx - r, cy - r, r * 2.0, r * 2.0, color),
+    \(run, x, y, size, color, _) => flutter_host_text (run.text, run.codePoint, run.fontFamily, run.weight, run.letterSpacing, x, y + run.baseline, size, color)
+))

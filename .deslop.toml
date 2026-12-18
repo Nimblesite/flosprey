@@ -1,7 +1,9 @@
-# Deslop duplication gate (https://deslop.live/docs/for-ai/): `make lint` fails above this ceiling, which only goes down.
+# Deslop duplication gate (https://deslop.live/docs/for-ai/): `make _lint` fails above this ceiling, which only goes down.
 # 2026-12-18: deslop 0.41.0 measured 14.4% (964 of 6,710 lines), mostly the four app hosts and their drivers.
+# 2026-12-18: deslop 0.53.2 measured 6.3% (466 of 7,447 lines) after sharing one host, one pure journey driver,
+#   _layoutAxisDivider, _sizedNode, _finishOp, _cardVariant, and _checkEq/_checkPair.
 [threshold]
-max_duplication_percent = 14.5
+max_duplication_percent = 6.5
 
 # Upstream code is kept byte-identical and never deduplicated; registry copies are not ours.
 [defaults]

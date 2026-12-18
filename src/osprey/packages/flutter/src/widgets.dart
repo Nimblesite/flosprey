@@ -17,8 +17,11 @@ export 'painting.dart';
 class ColorScheme {
   final int primary;
   final int onPrimary;
+  final int primaryContainer;
+  final int onPrimaryContainer;
   final int surface;
   final int onSurface;
+  final int onSurfaceVariant;
   final int surfaceContainerLow;
   final int surfaceContainerHighest;
   final int shadow;
@@ -27,30 +30,28 @@ class ColorScheme {
   const ColorScheme({
     this.primary = 0xFF6750A4,
     this.onPrimary = 0xFFFFFFFF,
-    this.surface = 0xFFFFFBFE,
-    this.onSurface = 0xFF1C1B1F,
+    this.primaryContainer = 0xFFEADDFF,
+    this.onPrimaryContainer = 0xFF4F378B,
+    this.surface = 0xFFFEF7FF,
+    this.onSurface = 0xFF1D1B20,
+    this.onSurfaceVariant = 0xFF49454F,
     this.surfaceContainerLow = 0xFFF7F2FA,
     this.surfaceContainerHighest = 0xFFE6E0E9,
     this.shadow = 0xFF000000,
     this.outlineVariant = 0xFFCAC4D0,
     this.isDark = false,
   });
-  factory ColorScheme.light() => ColorScheme(
-    primary: 0xFF6750A4,
-    onPrimary: 0xFFFFFFFF,
-    surface: 0xFFFFFBFE,
-    onSurface: 0xFF1C1B1F,
-    surfaceContainerLow: 0xFFF7F2FA,
-    surfaceContainerHighest: 0xFFE6E0E9,
-    shadow: 0xFF000000,
-    outlineVariant: 0xFFCAC4D0,
-    isDark: false,
-  );
+  /// Creates the default Material 3 light color scheme.
+  factory ColorScheme.light() => const ColorScheme();
+  /// Creates the default Material 3 dark color scheme.
   factory ColorScheme.dark() => ColorScheme(
     primary: 0xFFD0BCFF,
     onPrimary: 0xFF381E72,
+    primaryContainer: 0xFF4F378B,
+    onPrimaryContainer: 0xFFEADDFF,
     surface: 0xFF141218,
     onSurface: 0xFFE6E0E9,
+    onSurfaceVariant: 0xFFCAC4D0,
     surfaceContainerLow: 0xFF1D1B20,
     surfaceContainerHighest: 0xFF36343B,
     shadow: 0xFF000000,
@@ -70,13 +71,13 @@ class TextTheme {
   final TextStyle bodySmall;
   final TextStyle labelLarge;
   const TextTheme({
-    this.headlineMedium = const TextStyle(fontSize: 28.0, color: 0xFF1C1B1F, weight: 400),
-    this.titleLarge = const TextStyle(fontSize: 22.0, color: 0xFF1C1B1F, weight: 400),
-    this.titleMedium = const TextStyle(fontSize: 16.0, color: 0xFF1C1B1F, weight: 500),
-    this.bodyLarge = const TextStyle(fontSize: 16.0, color: 0xFF1C1B1F, weight: 400),
-    this.bodyMedium = const TextStyle(fontSize: 14.0, color: 0xFF1C1B1F, weight: 400),
-    this.bodySmall = const TextStyle(fontSize: 12.0, color: 0xFF1C1B1F, weight: 400),
-    this.labelLarge = const TextStyle(fontSize: 14.0, color: 0xFF1C1B1F, weight: 500),
+    this.headlineMedium = const TextStyle(fontSize: 28.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.29, leadingDistribution: TextLeadingDistribution.even),
+    this.titleLarge = const TextStyle(fontSize: 22.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.27, leadingDistribution: TextLeadingDistribution.even),
+    this.titleMedium = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.15, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyLarge = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.5, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyMedium = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.25, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
+    this.bodySmall = const TextStyle(fontSize: 12.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.4, height: 1.33, leadingDistribution: TextLeadingDistribution.even),
+    this.labelLarge = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.1, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
   });
 }
 
@@ -92,18 +93,21 @@ class ThemeData {
     this.useMaterial3 = true,
     this.defaultFontSize = 14.0,
   });
+  /// Creates the default light Material 3 `ThemeData`.
   factory ThemeData.light() => ThemeData(
     colorScheme: ColorScheme.light(),
     textTheme: const TextTheme(),
     useMaterial3: true,
     defaultFontSize: 14.0,
   );
+  /// Creates the default dark Material 3 `ThemeData`.
   factory ThemeData.dark() => ThemeData(
     colorScheme: ColorScheme.dark(),
     textTheme: const TextTheme(),
     useMaterial3: true,
     defaultFontSize: 14.0,
   );
+  /// Creates a `ThemeData` configured with `colorScheme`.
   factory ThemeData.from({required ColorScheme colorScheme}) => ThemeData(
     colorScheme: colorScheme,
     textTheme: const TextTheme(),
@@ -126,10 +130,13 @@ class Navigator extends Widget {
   final List<Object> observers;
   final bool Function(Route<Object?>, Object?)? onPopPage;
 
+  /// Returns the nearest enclosing `NavigatorState` for `context`.
   static NavigatorState of(BuildContext context) => NavigatorState(context);
 
+  /// Returns the nearest enclosing `NavigatorState`, or `null` if absent.
   static NavigatorState? maybeOf(BuildContext context) => NavigatorState(context);
 
+  /// Pops the top-most route off the navigator enclosing `context`.
   static void pop(BuildContext context) {
     final _ = context;
   }
@@ -157,9 +164,13 @@ class RouteSettings {
 abstract class Route<T> {
   final RouteSettings settings;
   const Route({this.settings = const RouteSettings()});
+  /// Whether this route handles pop requests internally.
   bool get willHandlePopInternally => false;
+  /// Whether this route is the top-most route on the navigator.
   bool get isCurrent => true;
+  /// Result value when the route completes, if any.
   T? get completed => null;
+  /// Called when the route has been popped from the navigator.
   bool didPop(Object? result) {
     final _ = result != null;
     return true;
@@ -177,13 +188,17 @@ class HeroController {
 class NavigatorState {
   final BuildContext context;
   const NavigatorState(this.context);
+  /// Pushes `route` onto the navigator stack.
   void push<T>(Route<T> route) {
     final _ = route;
   }
+  /// Whether the navigator can pop the current route.
   bool canPop() => false;
+  /// Pops the top-most route off the navigator.
   void pop([Object? result]) {
     final _ = result != null;
   }
+  /// Pops the top-most route if it agrees to be popped.
   bool maybePop([Object? result]) {
     final _ = result != null;
     return false;
@@ -207,9 +222,10 @@ class MaterialPage<T> extends Page<T> {
     super.arguments,
     super.restorationId,
   });
+  /// Creates the `MaterialPageRoute` represented by this page.
   @override
-  Route<T> createRoute(BuildContext context) => MaterialPageRoute<T>(
-    builder: (ctx) => child,
+  Route<T> createRoute(BuildContext _context) => MaterialPageRoute<T>(
+    builder: (_ctx) => child,
     settings: this,
   );
 }
@@ -224,6 +240,7 @@ abstract class PageRoute<T> extends Route<T> {
 /// `packages/flutter/lib/src/widgets/routes.dart`.
 abstract class ModalRoute<T> extends PageRoute<T> {
   const ModalRoute({super.settings});
+  /// Returns the modal route most tightly enclosing `context`, if any.
   static ModalRoute<T>? of<T>(BuildContext context) {
     final _ = context;
     return null;
@@ -249,6 +266,7 @@ abstract class Page<T> extends RouteSettings {
 /// Ambient media query data lookup, ported from
 /// `packages/flutter/lib/src/widgets/media_query.dart`.
 class MediaQuery {
+  /// Returns the viewport `Size` of the enclosing media query.
   static Size sizeOf(BuildContext context) => context.viewportSize;
 }
 
@@ -262,9 +280,13 @@ class Curve {
 /// Common Material easing curves, ported from
 /// `packages/flutter/lib/src/animation/curves.dart`.
 class Curves {
+  /// A cubic animation curve that starts slowly and ends quickly.
   static const Curve easeIn = Curve('easeIn');
+  /// A cubic animation curve that starts quickly and ends slowly.
   static const Curve easeOut = Curve('easeOut');
+  /// A cubic animation curve that starts and ends slowly.
   static const Curve easeInOut = Curve('easeInOut');
+  /// A linear animation curve.
   static const Curve linear = Curve('linear');
 }
 
@@ -280,6 +302,7 @@ class CurveTween {
 class Animation<T> {
   final T value;
   const Animation(this.value);
+  /// Chains a `CurveTween` onto this animation.
   Animation<double> drive(CurveTween tween) {
     final _ = tween;
     return const Animation<double>(1.0);
@@ -315,6 +338,7 @@ abstract class RouteInformationParser<T> {
 abstract class RouteInformationProvider extends ChangeNotifier {
   final RouteInformation value;
   RouteInformationProvider({required this.value});
+  /// Reports updated route information from the router back to the platform.
   void routerReportsNewRouteInformation(RouteInformation routeInformation) {
     final _ = routeInformation;
   }
@@ -324,6 +348,7 @@ abstract class RouteInformationProvider extends ChangeNotifier {
 /// `packages/flutter/lib/src/widgets/router.dart`.
 abstract class BackButtonDispatcher {
   const BackButtonDispatcher();
+  /// Invokes the active back-button handler, returning whether it was handled.
   bool invokeCallback() => false;
 }
 
@@ -334,6 +359,7 @@ abstract class RouterDelegate<T> extends Listenable {
   Widget build(BuildContext context);
   bool popRoute();
   void setNewRoutePath(T configuration);
+  /// Returns the current router configuration, if available.
   T? get currentConfiguration => null;
 }
 
@@ -355,11 +381,13 @@ class RenderView {
 class PlatformDispatcher {
   final FlutterView? implicitView;
   const PlatformDispatcher({this.implicitView});
+  /// Initial route name reported by the host platform.
   String get defaultRouteName => '/';
 }
 
 /// Framework binding initializer stub.
 class WidgetsFlutterBinding {
+  /// Ensures the singleton `WidgetsBinding` instance is initialized.
   static WidgetsBinding ensureInitialized() => WidgetsBinding.instance;
 }
 
@@ -367,16 +395,23 @@ class WidgetsFlutterBinding {
 /// `packages/flutter/lib/src/widgets/binding.dart`.
 class WidgetsBinding {
   const WidgetsBinding();
+  /// The global `WidgetsBinding` singleton instance.
   static final WidgetsBinding instance = WidgetsBinding();
+  /// The platform dispatcher associated with this binding.
   PlatformDispatcher get platformDispatcher => const PlatformDispatcher();
+  /// The active render views attached to this binding.
   List<RenderView> get renderViews => const <RenderView>[];
+  /// Schedules `callback` to run after the current frame.
   void addPostFrameCallback(void Function(Duration) callback) {
     final _ = callback;
   }
+  /// Requests a new frame from the engine.
   void scheduleFrame() {}
+  /// Registers a lifecycle `observer` with the binding.
   void addObserver(Object observer) {
     final _ = observer;
   }
+  /// Unregisters a lifecycle `observer` from the binding.
   void removeObserver(Object observer) {
     final _ = observer;
   }
@@ -414,19 +449,29 @@ abstract class BuildContext {
   final Size viewportSize;
   final bool mounted;
   final Widget? widget;
-  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget});
+  /// The host's text engine; without one, text is estimated ([FLUTTER-RENDERER-TEXT]).
+  final TextMeasurer? measure;
+  /// The style of text that names none, as `DefaultTextStyle.of(context)` gives it.
+  final TextStyle? textStyle;
+  /// The colour of icons that name none, as `IconTheme.of(context).color` gives it.
+  final int? iconColor;
+  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor});
+  /// Obtains the nearest ancestor inherited widget matching `typeName`.
   Widget? dependOnInheritedWidgetOfExactType(String typeName) {
     final _ = typeName;
     return null;
   }
+  /// Obtains the element of the nearest inherited widget matching `typeName`.
   Element? getElementForInheritedWidgetOfExactType(String typeName) {
     final _ = typeName;
     return null;
   }
+  /// Finds the nearest ancestor widget matching `typeName`.
   Widget? findAncestorWidgetOfExactType(String typeName) {
     final _ = typeName;
     return null;
   }
+  /// Finds the nearest ancestor state matching `typeName`.
   Object? findAncestorStateOfType(String typeName) {
     final _ = typeName;
     return null;
@@ -439,7 +484,7 @@ BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 class Element extends BuildContext {
-  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget});
+  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor});
 }
 
 /// Registers a restorable property with `RestorationMixin` (no-op shim).
@@ -472,6 +517,7 @@ abstract class RestorableProperty<T> {
 
 /// Theme lookup matching Flutter's `Theme.of(context)`.
 class Theme {
+  /// Returns the `ThemeData` from the closest enclosing `Theme` context.
   static ThemeData of(BuildContext context) => context.theme;
 }
 
@@ -484,25 +530,45 @@ class IconData {
 
 /// Built-in Material icon constants matching Flutter's `Icons`.
 class Icons {
+  /// Material `add` icon.
   static const IconData add = IconData('add', 0xe047);
+  /// Material `remove` icon.
   static const IconData remove = IconData('remove', 0xe516);
+  /// Material `refresh` icon.
   static const IconData refresh = IconData('refresh', 0xe514);
+  /// Material `home` icon.
   static const IconData home = IconData('home', 0xe318);
+  /// Material `settings` icon.
   static const IconData settings = IconData('settings', 0xe57f);
+  /// Material `check` icon.
   static const IconData check = IconData('check', 0xe156);
+  /// Material `close` icon.
   static const IconData close = IconData('close', 0xe16a);
+  /// Material `book` icon.
   static const IconData book = IconData('book', 0xe0ef);
+  /// Material `person` icon.
   static const IconData person = IconData('person', 0xe491);
+  /// Material `arrow_back` icon.
   static const IconData arrow_back = IconData('arrow_back', 0xe092);
+  /// Material `menu` icon.
   static const IconData menu = IconData('menu', 0xe3dc);
+  /// Material `search` icon.
   static const IconData search = IconData('search', 0xe567);
+  /// Material `delete` icon.
   static const IconData delete = IconData('delete', 0xe1b9);
+  /// Material `edit` icon.
   static const IconData edit = IconData('edit', 0xe21a);
+  /// Material `favorite` icon.
   static const IconData favorite = IconData('favorite', 0xe25b);
+  /// Material `info` icon.
   static const IconData info = IconData('info', 0xe33c);
+  /// Material `warning` icon.
   static const IconData warning = IconData('warning', 0xe6cb);
+  /// Material `people` icon.
   static const IconData people = IconData('people', 0xe486);
+  /// Material `new_releases` icon.
   static const IconData new_releases = IconData('new_releases', 0xe41d);
+  /// Material `list` icon.
   static const IconData list = IconData('list', 0xe384);
 }
 
@@ -513,6 +579,7 @@ typedef WidgetBuilder = Widget Function(BuildContext context);
 /// Input field value matching `packages/flutter/lib/src/services/text_input.dart`.
 class TextEditingValue {
   final String text;
+  /// Empty text editing value.
   static const TextEditingValue empty = TextEditingValue();
   const TextEditingValue({this.text = ''});
 }
@@ -591,8 +658,9 @@ abstract class InheritedWidget extends Widget {
 abstract class InheritedNotifier<T> extends InheritedWidget {
   final T? notifier;
   const InheritedNotifier({super.key, this.notifier, required super.child});
+  /// Whether dependents should be notified when `oldWidget` is replaced.
   @override
-  bool updateShouldNotify(InheritedNotifier<T> oldWidget) => false;
+  bool updateShouldNotify(InheritedNotifier<T> _oldWidget) => false;
 }
 
 /// A widget that delegates its build to a callback, ported from
@@ -607,7 +675,8 @@ class Text extends Widget {
   final String data;
   final TextStyle? style;
   final TextDirection? textDirection;
-  const Text(this.data, {this.style, this.textDirection});
+  final TextOverflow? overflow;
+  const Text(this.data, {this.style, this.textDirection, this.overflow});
 }
 
 /// A run of selectable text, ported from `packages/flutter/lib/src/material/selectable_text.dart`.
@@ -652,12 +721,16 @@ class SizedBox extends Widget {
   final double? height;
   final Widget? child;
   const SizedBox({this.key, this.width, this.height, this.child});
+  /// Creates a box that becomes as large as its parent allows.
   factory SizedBox.expand({Key? key, Widget? child}) =>
       SizedBox(key: key, width: 1000000.0, height: 1000000.0, child: child);
+  /// Creates a box that becomes as small as its parent allows.
   factory SizedBox.shrink({Key? key, Widget? child}) =>
       SizedBox(key: key, width: 0.0, height: 0.0, child: child);
+  /// Creates a box with the specified `size`.
   factory SizedBox.fromSize({Key? key, Size? size, Widget? child}) =>
       SizedBox(key: key, width: size?.width, height: size?.height, child: child);
+  /// Creates a box whose width and height are both equal to `dimension`.
   factory SizedBox.square({Key? key, double? dimension, Widget? child}) =>
       SizedBox(key: key, width: dimension, height: dimension, child: child);
 }
@@ -868,13 +941,14 @@ class GestureDetector extends Widget {
 class ListView extends Widget {
   final List<Widget> children;
   const ListView({this.children = const []});
+  /// Creates a scrollable linear array of `itemCount` widgets built on demand.
   factory ListView.builder({
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
   }) {
     final ctx = Element(ThemeData.light(), Size(width: 800.0, height: 600.0));
     return ListView(
-      children: [for (int i = 0; i < itemCount; i++) itemBuilder(ctx, i)],
+      children: [for (var i = 0; i < itemCount; i++) itemBuilder(ctx, i)],
     );
   }
 }
@@ -994,6 +1068,7 @@ class Card extends Widget {
     this.variant = 'elevated',
     this.child,
   });
+  /// Creates a filled Material 3 `Card`.
   static Widget filled({
     int? color,
     int? shadowColor,
@@ -1003,17 +1078,8 @@ class Card extends Widget {
     EdgeInsets? margin,
     Clip? clipBehavior,
     Widget? child,
-  }) => Card(
-    color: color,
-    shadowColor: shadowColor,
-    surfaceTintColor: surfaceTintColor,
-    elevation: elevation ?? 0.0,
-    shape: shape,
-    margin: margin,
-    clipBehavior: clipBehavior,
-    variant: 'filled',
-    child: child,
-  );
+  }) => _cardVariant('filled', color, shadowColor, surfaceTintColor, elevation, shape, margin, clipBehavior, child);
+  /// Creates an outlined Material 3 `Card`.
   static Widget outlined({
     int? color,
     int? shadowColor,
@@ -1023,18 +1089,30 @@ class Card extends Widget {
     EdgeInsets? margin,
     Clip? clipBehavior,
     Widget? child,
-  }) => Card(
-    color: color,
-    shadowColor: shadowColor,
-    surfaceTintColor: surfaceTintColor,
-    elevation: elevation ?? 0.0,
-    shape: shape,
-    margin: margin,
-    clipBehavior: clipBehavior,
-    variant: 'outlined',
-    child: child,
-  );
+  }) => _cardVariant('outlined', color, shadowColor, surfaceTintColor, elevation, shape, margin, clipBehavior, child);
 }
+
+Widget _cardVariant(
+  String variant,
+  int? color,
+  int? shadowColor,
+  int? surfaceTintColor,
+  double? elevation,
+  ShapeBorder? shape,
+  EdgeInsets? margin,
+  Clip? clipBehavior,
+  Widget? child,
+) => Card(
+  color: color,
+  shadowColor: shadowColor,
+  surfaceTintColor: surfaceTintColor,
+  elevation: elevation ?? 0.0,
+  shape: shape,
+  margin: margin,
+  clipBehavior: clipBehavior,
+  variant: variant,
+  child: child,
+);
 
 /// A thin horizontal line with padding, matching Flutter's `Divider`.
 class Divider extends Widget {
@@ -1401,8 +1479,11 @@ class MaterialApp extends Widget {
   final ThemeData? theme;
   final Widget? home;
   final Object? routerConfig;
-  const MaterialApp({this.title = '', this.theme, this.home, this.routerConfig});
+  final bool debugShowCheckedModeBanner;
+  const MaterialApp({this.title = '', this.theme, this.home, this.routerConfig, this.debugShowCheckedModeBanner = true});
+  /// Creates a `HeroController` configured for Material page transitions.
   static HeroController createMaterialHeroController() => const HeroController();
+  /// Creates a `MaterialApp` that uses a `Router` via `routerConfig`.
   factory MaterialApp.router({
     String title = '',
     ThemeData? theme,
@@ -1419,6 +1500,7 @@ class HeroControllerScope extends Widget {
   final HeroController? controller;
   final Widget child;
   const HeroControllerScope({this.controller, required this.child});
+  /// Creates a scope that disables hero animations for its subtree.
   factory HeroControllerScope.none({required Widget child}) =>
       HeroControllerScope(controller: null, child: child);
 }

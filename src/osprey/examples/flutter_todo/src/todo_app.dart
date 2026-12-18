@@ -1,4 +1,4 @@
-// osprey: namespace=todo
+// osprey: namespace=flutter_app
 // osprey: module=App
 
 import 'package:flutter/material.dart';
@@ -30,10 +30,10 @@ class TodoApp extends StatefulWidget {
   const TodoApp({super.key});
 
   @override
-  State<TodoApp> createState() => TodoAppState();
+  State<TodoApp> createState() => AppState();
 }
 
-class TodoAppState extends State<TodoApp> {
+class AppState extends State<TodoApp> {
   List<TodoItem> items = _initialTodos();
   int nextId = 4;
   TodoFilter filter = TodoFilter.all;
@@ -87,7 +87,7 @@ class TodoAppState extends State<TodoApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     final theme = darkMode ? ThemeData.dark() : ThemeData.light();
     final scheme = theme.colorScheme;
     final titleStyle = TextStyle(fontSize: 22.0, color: scheme.onPrimary, weight: 700);

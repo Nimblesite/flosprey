@@ -10,7 +10,7 @@
 
 ## 🏗️ Workspace
 - 📍 Released Osprey only: the compiler at `scripts/osprey-version`, `@osprey/native`, `graphics` and `json` from the registry (`scripts/packages/osprey.lock`), laid into gitignored folders. ❌ read or copy an osprey or osprey-native checkout; the iOS host is the one exception, through `OSPREY_NATIVE_SWIFT_HOST`
-- 🎯 `make help` first: `make setup`, `make lint`, `make test` (`ONLY="go_router"`), `make ci`
+- 🎯 `make _help` first: `make _setup`, `make _lint`, `make _test` (`ONLY="go_router"`), `make _coverage`, `make _ci`
 - 🐛 A compiler or Dart-frontend bug → an issue on [osprey](https://github.com/Nimblesite/osprey/issues) with a repro, plus a ledger line. ❌ work around it silently
 - 🧾 Specs and plans: `docs/`. The Dart flavor's spec stays in osprey (spec 0057)
 - 🚫📦 No build output in git. Media in Git LFS, without hooks: after `git push`, run `git lfs push origin <branch>`
@@ -21,7 +21,8 @@
 
 ## 🧪 Tests
 - ✅ Many inputs, many assertions, end to end. Test before fix. ❌ weaken, skip or delete a test; ❌ add a line to the ledger to make CI green: a new failure is fixed or gets its issue first
-- 🚦 CI = lint → tests → one required `CI` check
+- ⬆️ `scripts/coverage-thresholds.json` only goes up ([COVERAGE-RATCHET])
+- 🚦 CI = Phase 1 Build & Cache + Analyze → Phase 2 Parallel Tests with coverage → Phase 3 Coverage Gate → one required `CI` check
 
 ## ✍️ Code
 - 🐛 Duplication and dead code are bugs ([deslop](https://deslop.live/docs/for-ai/)). Vendored upstream code is excluded and never edited
@@ -29,5 +30,7 @@
 
 ## 🤝 Workflow
 - 🏷️ TMC names = repo + harness + number (`OspreyFlutterClaude1`)
-- 🚢 Only the holder of the TMC lock `branch:<name>` pushes. ❌ subagents, linked worktrees, git hooks
+- 🚢 **One pusher:** only the holder of the TMC lock `captain:osprey-flutter` pushes (`/submit-pr`); everyone else commits locally and sends it the SHA. ❌ subagents, linked worktrees, git hooks
+- 🔄 **[TMC-SYNC]:** read TMC every turn and at least every 5 minutes (a loop, also while waiting on CI). Your `plan` says `<skill> <step>: <what> @ <SHA>`; on finishing a step send the captain `STEP <skill>/<step> <name> PASS|FAIL|DONE @ <SHA>`. The captain's plan is the process state (`current_task` = `<step> | open: <jobs> | next: <step>`); joining mid-way → claim an `open:` job and start. Only the captain moves the group on with `GO <skill>/<step> @ <SHA>`
+- 🤖 Legwork → pi: ALWAYS `zai/glm-5.4`. You launched it, you own its output: fix whatever it breaks
 - 🙅 Never commit as co-author

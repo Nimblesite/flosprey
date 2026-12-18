@@ -6,10 +6,60 @@ upstream widgets/center_test.dart [gc]            # FLAVOR-DART-FLUTTER-TEST-WID
 upstream widgets/center_test.dart [arc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS
 upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: `this is Animation<double>`
 upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE
-check src/osprey/packages/flutter                 # osprey#664: the compiler's dart:core shim fails the package lints; own exports lack docs
-check src/osprey/packages/go_router               # osprey#664
-check src/osprey/packages/window_size             # osprey#664
-check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX: Link's builder effects and Option callback
-check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES: Option compared with string, field access on any
+check src/osprey/packages/flutter                 # osprey#689, osprey#692, osprey#687 [warnings: undocumented-export, unexampled-export, redundant-annotation]
+check src/osprey/packages/flutter/tests           # osprey#687 [warnings: redundant-annotation]
+check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687 [warnings: undocumented-export, unexampled-export, redundant-annotation]
+check src/osprey/packages/window_size             # osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
+check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
+check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export, unused-private]
 check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
-check src/toolchain/targets/tests/impeller        # FLAVOR-DART-FLUTTER-IMPELLER: frame.ospml calls the old layoutWidget
+
+# Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
+upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/app_bar_test.dart [gc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/app_test.dart [arc]              # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/app_test.dart [gc]               # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/bottom_navigation_bar_test.dart [arc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/bottom_navigation_bar_test.dart [gc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/card_test.dart [arc]             # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/card_test.dart [gc]              # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/checkbox_test.dart [arc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/checkbox_test.dart [gc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/chip_test.dart [arc]             # FLAVOR-DART-RUNTIME-TYPE: `runtimeType` of a value whose class may be generic
+upstream material/chip_test.dart [gc]              # FLAVOR-DART-RUNTIME-TYPE: `runtimeType` of a value whose class may be generic
+upstream material/dialog_test.dart [arc]           # FLAVOR-DART-RUNTIME-TYPE: `is FlutterError`
+upstream material/dialog_test.dart [gc]            # FLAVOR-DART-RUNTIME-TYPE: `is FlutterError`
+upstream material/drawer_test.dart [arc]           # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/drawer_test.dart [gc]            # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/elevated_button_test.dart [arc]  # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/elevated_button_test.dart [gc]   # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/floating_action_button_test.dart [arc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/floating_action_button_test.dart [gc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/icon_button_test.dart [arc]      # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/icon_button_test.dart [gc]       # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/list_tile_test.dart [arc]        # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/list_tile_test.dart [gc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/navigation_rail_test.dart [arc]  # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/navigation_rail_test.dart [gc]   # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/outlined_button_test.dart [arc]  # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/outlined_button_test.dart [gc]   # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/progress_indicator_test.dart [arc] # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
+upstream material/progress_indicator_test.dart [gc] # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
+upstream material/scaffold_test.dart [arc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: pattern variable declarations
+upstream material/scaffold_test.dart [gc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: pattern variable declarations
+upstream material/switch_test.dart [arc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/switch_test.dart [gc]            # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
+upstream material/text_button_test.dart [arc]      # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/text_button_test.dart [gc]       # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream material/text_field_test.dart [arc]       # FLAVOR-DART-RUNTIME-TYPE: `is RenderEditable`
+upstream material/text_field_test.dart [gc]        # FLAVOR-DART-RUNTIME-TYPE: `is RenderEditable`
+upstream widgets/container_test.dart [arc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: assignment expressions
+upstream widgets/container_test.dart [gc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: assignment expressions
+upstream widgets/flex_test.dart [arc]              # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
+upstream widgets/flex_test.dart [gc]               # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
+upstream widgets/icon_test.dart [arc]              # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream widgets/icon_test.dart [gc]               # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream widgets/sized_box_test.dart [arc]         # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
+upstream widgets/sized_box_test.dart [gc]          # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
+upstream widgets/text_test.dart [arc]              # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+upstream widgets/text_test.dart [gc]               # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`

@@ -17,8 +17,8 @@ Modeled on Flutter's layered architecture and `@osprey/native`'s host-independen
 
 ## Running on iOS Simulator (GUI & Headless)
 
-- **GUI (opens Xcode 27 `DeviceHub.app` / `Simulator.app`):** `make ios`
-- **Headless (no GUI window, suitable for automated E2E & screenshot goldens):** `OSPREY_IOS_HEADLESS=1 make ios`, then capture frames with `xcrun simctl io <udid> screenshot <out.png>`.
+- **GUI (opens Xcode 27 `DeviceHub.app` / `Simulator.app`):** `make counter-ios`
+- **Headless (no GUI window, suitable for automated E2E & screenshot goldens):** `OSPREY_IOS_HEADLESS=1 make counter-ios`, then capture frames with `xcrun simctl io <udid> screenshot <out.png>`.
 
 ## License
 

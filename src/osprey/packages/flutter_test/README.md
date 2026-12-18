@@ -16,6 +16,6 @@ pipeline rather than maintaining a parallel widget implementation.
 
 ## Run the upstream tests
 
-Run `make lint` to verify the vendored files against the pinned Flutter revision. Run `make test ONLY=upstream` to build and execute the tests with Osprey. Each original test keeps its own setup, widget tree, actions, and assertions.
+Run `make _lint` to verify the vendored files against the pinned Flutter revision. Run `make _test ONLY=upstream` to build and execute the tests with Osprey. Each original test keeps its own setup, widget tree, actions, and assertions.
 
 The import currently contains 17 Material suites and six widget suites. Stock Flutter passes all 14 divider cases, all 138 dialog cases, and the focused TextField editing-completion case. Osprey still stops at the first `as BoxDecoration` cast before executing those assertions. [Porting plan](../../../../docs/plans/flutter.md) · [Source and license](NOTICE.md)

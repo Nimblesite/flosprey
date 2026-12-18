@@ -61,7 +61,7 @@ class TapCounterState extends State<TapCounter> {
   bool armed = true;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     return MaterialApp(
       title: 'Taps',
       home: Scaffold(
@@ -80,30 +80,31 @@ class TapCounterState extends State<TapCounter> {
   }
 }
 
-int _countNodes(RenderNode node) {
+_countNodes(RenderNode node) {
   return foldList(node.children, 1, (acc, child) => satAdd(acc, _countNodes(child)));
 }
 
 /// The frame `runApp` last painted: its text runs, and where each box sits.
-String _frame() {
+_frame() {
   final shapes = mapDrawOps(
     frameOps(),
-    (x, y, w, h, c, d) => 'box@$x,$y+$w,$h',
-    (cx, cy, r, c, d) => 'disc',
-    (t, x, y, sz, c, d) => t,
+    (x, y, w, h, _r, _c, _d) => 'box@$x,$y+$w,$h',
+    (_x, _y, _w, _h, _r, _e, _c, _d) => 'shadow',
+    (_cx, _cy, _r, _c, _d) => 'disc',
+    (run, _x, _y, _sz, _c, _d) => run.text,
   );
   return foldList(shapes, '', (acc, shape) => '$acc[$shape]');
 }
 
 /// One host event: the pointer lifts at `(x, y)` and the app's frame is drawn.
-String _tapAt(Widget app, double x, double y) {
+_tapAt(app, x, y) {
   setPointer(true, x, y);
   runApp(app);
   setPointer(false, 0.0, 0.0);
   return _frame();
 }
 
-void main() {
+main() {
   final app = CounterApp(count: 3);
   runApp(app);
   final mounted = runAppWithSize(app, const Size(800.0, 600.0));
@@ -116,13 +117,31 @@ void main() {
   print(_frame());
   // Tap twice, disarm, tap the disabled button, re-arm, tap, then miss everything.
   final journey = [
-    _tapAt(tapApp, 30.0, 40.0),
-    _tapAt(tapApp, 30.0, 40.0),
-    _tapAt(tapApp, 20.0, 75.0),
-    _tapAt(tapApp, 30.0, 40.0),
-    _tapAt(tapApp, 20.0, 75.0),
-    _tapAt(tapApp, 30.0, 40.0),
+    _tapAt(tapApp, 70.0, 40.0),
+    _tapAt(tapApp, 70.0, 40.0),
+    _tapAt(tapApp, 70.0, 75.0),
+    _tapAt(tapApp, 70.0, 40.0),
+    _tapAt(tapApp, 70.0, 75.0),
+    _tapAt(tapApp, 70.0, 40.0),
     _tapAt(tapApp, 300.0, 700.0),
   ];
   print(foldList(journey, '', (acc, shown) => '$acc$shown\n'));
+  // Text too long for its tile ends in an ellipsis where the rest fits; text that fits is left whole.
+  for (final width in [393.0, 240.0, 120.0, 60.0]) {
+    setSurface(Size(width, 200.0));
+    runApp(const MaterialApp(
+      home: Scaffold(
+        body: ListView(
+          children: [
+            ListTile(
+              title: Text('A title that is far too long for one line of a tile', overflow: TextOverflow.ellipsis),
+              subtitle: Text('Its subtitle is also too long to be shown whole', overflow: TextOverflow.ellipsis),
+            ),
+            ListTile(title: Text('Short', overflow: TextOverflow.ellipsis), subtitle: Text('Not cut: no overflow is asked for')),
+          ],
+        ),
+      ),
+    ));
+    print('$width: ${_frame()}');
+  }
 }

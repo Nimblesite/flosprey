@@ -1,4 +1,10 @@
 <p align="center">
+  <a href="https://www.ospreylang.dev/"><img src="https://github.com/Nimblesite/osprey/raw/main/src/toolchain/website/src/assets/images/logo.png" alt="Osprey logo" height="96"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://flutter.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://docs.flutter.dev/logo_dark.png"><img src="https://docs.flutter.dev/logo.png" alt="Flutter logo" height="96"></picture></a>
+</p>
+
+<p align="center">
   <img src="docs/assets/readme-hero.svg" alt="Osprey Flutter: Flutter's framework in Osprey's Dart flavor, compiled natively and checked by Flutter's own tests" width="100%">
 </p>
 
@@ -12,7 +18,7 @@
 
 <h2>What this is</h2>
 
-<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://ospreynative.dev/">Osprey Native</a>. This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
+<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a>'s ProGPU renderer and scored against stock Flutter's: <code>make _fidelity</code> passes a fixture when at least 99.5% of its pixels are within ΔE 2 and the ink of every glyph is within half a logical pixel (<a href="docs/specs/flutter.md">[FLUTTER-RENDERER]</a>); today's examples still draw through <a href="https://ospreynative.dev/">Osprey Native</a>. This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
 
 <table>
   <tr>
@@ -35,21 +41,27 @@
 
 <h2>Build and test</h2>
 
-<p>Everything builds from this checkout with released Osprey only: the compiler at <code>scripts/osprey-version</code>, checked against its SHA-256, and <code>@osprey/native</code>, <code>graphics</code> and <code>json</code> from the registry. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
+<p>Osprey builds use the released compiler at <code>scripts/osprey-version</code>, checked against its SHA-256, and <code>@osprey/native</code>, <code>graphics</code> and <code>json</code> from the registry. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
 
 <table>
   <tr><th>Command</th><th>What it does</th></tr>
-  <tr><td><code>make setup</code></td><td>Fetches the compiler and the registry packages</td></tr>
-  <tr><td><code>make test</code></td><td>Every suite under GC and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
-  <tr><td><code>make lint</code></td><td>Vendored files against upstream, links, Python, shell, workflows and duplication</td></tr>
-  <tr><td><code>make ios APP=counter</code></td><td>Builds an example app and launches it on the iOS Simulator (needs Osprey Native's Swift host)</td></tr>
-  <tr><td><code>make help</code></td><td>Every target</td></tr>
+  <tr><td><code>make _setup</code></td><td>Fetches the compiler and the registry packages</td></tr>
+  <tr><td><code>make _test</code></td><td>Every suite under GC (with coverage) and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
+  <tr><td><code>make _coverage</code></td><td>Gate merged line coverage against <code>scripts/coverage-thresholds.json</code></td></tr>
+  <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows and duplication</td></tr>
+  <tr><td><code>make _fidelity</code></td><td>Draw the four fixtures with stock Flutter and Osprey on FerroUI's ProGPU and gate pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
+  <tr><td><code>make counter-macos</code>, <code>make calculator-macos</code>, <code>make stopwatch-macos</code>, <code>make todo-macos</code></td><td>Launch the Osprey examples natively on macOS using FerroUI's ProGPU Metal host</td></tr>
+  <tr><td><code>make counter-ios</code>, <code>make calculator-ios</code>, <code>make stopwatch-ios</code>, <code>make todo-ios</code></td><td>Launch the Osprey examples on the iOS Simulator using Osprey Native's Swift host</td></tr>
+  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/678">osprey#678</a> blocks the Osprey build</td></tr>
+  <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>
 
-<p>GitHub CI lints, then runs every check on Linux and macOS. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
+<p>GitHub CI runs in three cached phases: Phase 1 builds/caches the verified toolchain and FerroUI ProGPU host and runs static analysis and lints; Phase 2 runs golden suites with coverage, upstream suites, Stock Flutter reference suites and the FerroUI ProGPU fidelity gate in parallel; Phase 3 gates merged line coverage against <code>scripts/coverage-thresholds.json</code>. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
 
 <h2>Where this came from</h2>
 
 <p>The <a href="https://github.com/Nimblesite/osprey">Osprey repository</a> maintains the Dart parser, lowering and compiler tests.</p>
 
 <p>Our code: MIT, © NIMBLESITE PTY LTD, Australia. Flutter and the vendored packages: their own licences (BSD-3-Clause, Apache-2.0), credited in each package's <code>NOTICE.md</code> and <code>LICENSE</code>.</p>
+
+<p>Flutter and the related logo are trademarks of Google LLC. Osprey Flutter is not endorsed by or affiliated with Google LLC; the logo only names the framework this repository ports.</p>

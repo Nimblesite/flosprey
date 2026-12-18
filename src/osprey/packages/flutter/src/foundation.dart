@@ -15,6 +15,7 @@ typedef ValueChanged<T> = void Function(T value);
 
 /// A span of time, matching `dart:core`'s `Duration`.
 class Duration {
+  /// A zero-length duration.
   static const Duration zero = Duration();
   final int days;
   final int hours;
@@ -157,14 +158,19 @@ class ValueNotifier<T> extends ChangeNotifier {
 /// API, ported from `packages/flutter/lib/src/foundation/change_notifier.dart`.
 class ChangeNotifier {
   const ChangeNotifier();
+  /// Whether any listeners are currently registered.
   bool get hasListeners => false;
+  /// Registers a closure to be called when the object notifies its listeners.
   void addListener(void Function() listener) {
     final _ = listener;
   }
+  /// Removes a previously registered closure from the listener list.
   void removeListener(void Function() listener) {
     final _ = listener;
   }
+  /// Calls all registered listeners.
   void notifyListeners() {}
+  /// Discards any resources used by the notifier.
   void dispose() {}
 }
 
@@ -186,6 +192,7 @@ class FlutterErrorDetails {
 /// Synchronous `Future.delayed` shim for Dart-flavor Osprey where `async`/`await`
 /// lowers synchronously ([FLAVOR-DART-ASYNC]).
 class Future {
+  /// Runs `computation` synchronously after ignoring `duration`.
   static void delayed(Duration duration, [void Function()? computation]) {
     final _ = duration;
     switch (computation) {
@@ -232,6 +239,7 @@ class ErrorDescription extends DiagnosticsNode {
 /// Collector for `Diagnosticable.debugFillProperties`.
 class DiagnosticPropertiesBuilder {
   const DiagnosticPropertiesBuilder();
+  /// Appends a diagnostic `property` node to the builder.
   void add(DiagnosticsNode property) {
     final _ = property;
   }

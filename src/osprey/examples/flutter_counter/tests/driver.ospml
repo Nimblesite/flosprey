@@ -9,8 +9,11 @@ namespace flutter_tap_tests
 import flutter::Painting
 import flutter::Material
 import flutter::Rendering
+import flutter_app::App
 
 type Hit = NoHit | At float float
+
+type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string
 
 type Probe =
     probeKind : int
@@ -18,15 +21,24 @@ type Probe =
     probeX : float
     probeY : float
 
+type Frame =
+    ops : List<Rendering::DrawOp>
+    snap : App::AppState_Snapshot
+
+type RunState =
+    snap : App::AppState_Snapshot
+    fails : int
+
 rectProbe (x, y, w, h) = match w == 56.0 && h == 56.0
     true => Probe(probeKind = 2, probeText = "", probeX = x + w / 2.0, probeY = y + h / 2.0)
     false => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y)
 
 extract ops = Rendering::mapDrawOps (
     ops,
-    \(x, y, w, h, _, _) => rectProbe (x, y, w, h),
+    \(x, y, w, h, _, _, _) => rectProbe (x, y, w, h),
+    \(x, y, _, _, _, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y),
     \(cx, cy, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = cx, probeY = cy),
-    \(t, x, y, _, _, _) => Probe(probeKind = 1, probeText = t, probeX = x + 2.0, probeY = y + 2.0)
+    \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = run.text, probeX = x + 2.0, probeY = y + 2.0)
 )
 
 countStep (acc, p, label) = match p.probeKind == 1 && p.probeText == label
@@ -59,26 +71,52 @@ miss step =
     _ = print "FAIL [${step}]: target not found in painted frameOps"
     1
 
-captureFrame (entry, down, x, y) = try (Material::RootBinding_scope (\() =>
+captureFrame (down, x, y) = try (Material::RootBinding_scope (\() =>
     _ = Material::setSurface (Painting::Size(width = 393.0, height = 852.0))
     _ = Material::setPointer (down, x, y)
-    _ = entry ()
+    _ = App::main ()
     Material::frameOps ())) ?: []
 
-tapHit (runFrame, hit, step) = match hit
-    NoHit => miss step
+runFrame (snap, down, x, y) =
+    App::AppState_scope (\() =>
+        _ = App::AppState_restore snap
+        ops = captureFrame (down, x, y)
+        Frame(ops = ops, snap = App::AppState_snapshot ()))
+
+tapHit (st, hit, step) = match hit
+    NoHit => RunState(snap = st.snap, fails = satAdd (st.fails, miss step))
     At x y =>
-        _ = runFrame (true, x, y)
-        0
+        next = runFrame (st.snap, true, x, y)
+        RunState(snap = next.snap, fails = st.fails)
 
-tapLabel (runFrame, label, step) = tapHit (runFrame, findText (runFrame (false, 0.0, 0.0), label), step)
+tapLabel (st, label, step) =
+    shown = runFrame (st.snap, false, 0.0, 0.0)
+    tapHit (RunState(snap = shown.snap, fails = st.fails), findText (shown.ops, label), step)
 
-tapFab (runFrame, step) = tapHit (runFrame, findFab (runFrame (false, 0.0, 0.0)), step)
+tapFab (st, step) =
+    shown = runFrame (st.snap, false, 0.0, 0.0)
+    tapHit (RunState(snap = shown.snap, fails = st.fails), findFab shown.ops, step)
 
-expectText (runFrame, label, expected, step) = check (runFrame (false, 0.0, 0.0), label, expected, step)
+expectText (st, label, expected, step) =
+    shown = runFrame (st.snap, false, 0.0, 0.0)
+    RunState(snap = shown.snap, fails = satAdd (st.fails, check (shown.ops, label, expected, step)))
 
-report (appName, fails) =
-    _ = match fails == 0
+expectMany (st, present, absent, step) =
+    shown = runFrame (st.snap, false, 0.0, 0.0)
+    f1 = foldList (present, st.fails, \(acc, label) => satAdd (acc, check (shown.ops, label, 1, step)))
+    f2 = foldList (absent, f1, \(acc, label) => satAdd (acc, check (shown.ops, label, 0, step)))
+    RunState(snap = shown.snap, fails = f2)
+
+runStep (st, step) = match step
+    Check label expected name => expectText (st, label, expected, name)
+    Expect present absent name => expectMany (st, present, absent, name)
+    Tap label name => tapLabel (st, label, name)
+    Taps labels name => foldList (labels, st, \(acc, label) => tapLabel (acc, label, name))
+    Fab name => tapFab (st, name)
+
+runJourney (appName, steps) =
+    done = foldList (steps, RunState(snap = App::AppState_empty (), fails = 0), \(acc, step) => runStep (acc, step))
+    _ = match done.fails == 0
         true => print "PASS: ${appName} E2E tap+snapshot journey"
-        false => print "FAIL: ${appName} E2E had ${fails} failures"
-    fails
+        false => print "FAIL: ${appName} E2E had ${done.fails} failures"
+    done.fails

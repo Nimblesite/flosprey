@@ -6,7 +6,7 @@ selection=$(xcrun simctl list devices available --json | python3 -c '
 import json, os, sys
 devices = [d for runtime, ds in json.load(sys.stdin)["devices"].items()
            if ".iOS-" in runtime for d in ds]
-requested = os.environ.get("OSPREY_SIMULATOR_UDID")
+requested = os.environ.get("OSPREY_IOS_SIMULATOR") or os.environ.get("OSPREY_SIMULATOR_UDID")
 if requested:
     devices = [d for d in devices if d["udid"] == requested]
 else:
@@ -19,7 +19,7 @@ print(devices[0]["udid"], devices[0]["state"])
 read -r device state <<< "$selection"
 if [[ "$state" != Booted ]]; then xcrun simctl boot "$device" >&2; fi
 xcrun simctl bootstatus "$device" -b >&2
-if [[ "${OSPREY_SIMULATOR_VISIBLE:-0}" == 1 ]]; then
+if [[ "${OSPREY_SIMULATOR_VISIBLE:-0}" == 1 || ( "${1:-}" == --app && "${OSPREY_IOS_HEADLESS:-0}" != 1 ) ]]; then
     developer=$(xcode-select -p)
     if [[ -d "$developer/Applications/Simulator.app" ]]; then
         open -a "$developer/Applications/Simulator.app" --args -CurrentDeviceUDID "$device" >&2

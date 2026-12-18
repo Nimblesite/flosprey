@@ -43,15 +43,18 @@ class RootBinding extends ChangeNotifier {
   Offset pointer = const Offset(0.0, 0.0);
   List<DrawOp> frame = [];
 
+  /// Sets the host viewport surface `size` used by subsequent `drawFrame` calls.
   void setSurface(Size size) {
     surface = size;
   }
 
+  /// Sets the pointer state (`down`, `x`, `y`) delivered on the next frame.
   void setPointer(bool down, double x, double y) {
     pointerDown = down;
     pointer = Offset(x, y);
   }
 
+  /// Returns the painted `DrawOp` list from the last `drawFrame` call.
   List<DrawOp> frameOps() => frame;
 
   /// Lay `app` out on the surface, deliver the pointer, and paint the frame
@@ -75,9 +78,15 @@ MountedApp runAppWithSize(Widget app, Size viewportSize) {
   return MountedApp(app: app, viewportSize: viewportSize, root: layoutRoot(app, viewportSize), frameCount: 1);
 }
 
-/// The render tree of `app` filling a viewport of `viewportSize`.
+/// The render tree of `app` filling a viewport of `viewportSize`, its text estimated.
 RenderNode layoutRoot(Widget app, Size viewportSize) {
   return layoutWidget(app, Element(ThemeData.light(), viewportSize), BoxConstraints.tight(viewportSize));
+}
+
+/// The render tree of `app` filling a viewport of `viewportSize`, its text measured by the host's
+/// text engine `measure` ([FLUTTER-RENDERER-TEXT]).
+RenderNode layoutRootMeasured(Widget app, Size viewportSize, TextMeasurer measure) {
+  return layoutWidget(app, Element(ThemeData.light(), viewportSize, measure: measure), BoxConstraints.tight(viewportSize));
 }
 
 /// Rebuild a mounted `MountedApp` frame.
