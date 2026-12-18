@@ -5,6 +5,7 @@ namespace frame
 import fixture::BookListFixture
 import fixture::CounterFixture
 import fixture::DividerFixture
+import fixture::EllipsisFixture
 import flutter::Material
 import flutter::Painting
 import flutter::Rendering
@@ -42,9 +43,13 @@ paint (widget, w, h) =
 // One frame at the C boundary: the binding's state is scoped to it, and a fault is a refused frame.
 framed work = try (Material::RootBinding_scope work) ?: -1
 
-// The fixture the host names, or -1 for a name no fixture has.
-fixture (name : string, w, h) = match name
-    "booklist" => framed (\() => paint (BookListFixture::buildBookList (), w, h))
-    "counter" => framed (\() => paint (CounterFixture::buildCounter (), w, h))
-    "divider" => framed (\() => paint (DividerFixture::buildDivider (), w, h))
+// What `draw` makes of the fixture the host names, or -1 for a name no fixture has.
+shown (name, draw) = match name
+    "booklist" => draw (BookListFixture::buildBookList ())
+    "counter" => draw (CounterFixture::buildCounter ())
+    "ellipsis" => draw (EllipsisFixture::buildEllipsis ())
+    "divider" => draw (DividerFixture::buildDivider ())
     _ => -1
+
+// One fixture at the C boundary: the commands drawn, or -1 when the frame is refused.
+fixture (name : string, w, h) = framed (\() => shown (name, \(built) => paint (built, w, h)))

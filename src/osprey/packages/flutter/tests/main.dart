@@ -126,4 +126,22 @@ main() {
     _tapAt(tapApp, 300.0, 700.0),
   ];
   print(foldList(journey, '', (acc, shown) => '$acc$shown\n'));
+  // Text too long for its tile ends in an ellipsis where the rest fits; text that fits is left whole.
+  for (final width in [393.0, 240.0, 120.0, 60.0]) {
+    setSurface(Size(width, 200.0));
+    runApp(const MaterialApp(
+      home: Scaffold(
+        body: ListView(
+          children: [
+            ListTile(
+              title: Text('A title that is far too long for one line of a tile', overflow: TextOverflow.ellipsis),
+              subtitle: Text('Its subtitle is also too long to be shown whole', overflow: TextOverflow.ellipsis),
+            ),
+            ListTile(title: Text('Short', overflow: TextOverflow.ellipsis), subtitle: Text('Not cut: no overflow is asked for')),
+          ],
+        ),
+      ),
+    ));
+    print('$width: ${_frame()}');
+  }
 }

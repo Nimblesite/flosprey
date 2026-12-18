@@ -675,7 +675,8 @@ class Text extends Widget {
   final String data;
   final TextStyle? style;
   final TextDirection? textDirection;
-  const Text(this.data, {this.style, this.textDirection});
+  final TextOverflow? overflow;
+  const Text(this.data, {this.style, this.textDirection, this.overflow});
 }
 
 /// A run of selectable text, ported from `packages/flutter/lib/src/material/selectable_text.dart`.

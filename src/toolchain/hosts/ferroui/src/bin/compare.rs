@@ -34,7 +34,7 @@ fn compare(args: &[String]) -> Result<bool, String> {
     )
     .map_err(|error| format!("{error:?}"))?;
     println!(
-        "{frame}: {:.3}% of pixels within dE {tolerance}, worst dE {:.2}; {} glyphs, ink at most {offset} px off",
+        "{frame}: {:.3}% of pixels within dE {tolerance}, worst dE {:.2}; {} glyphs, ink at most {offset:.2} px off",
         result.within * 100.0,
         result.worst,
         cells.len()

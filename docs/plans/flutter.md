@@ -12,19 +12,21 @@ Contracts: [spec 0057](https://github.com/Nimblesite/osprey/blob/main/docs/specs
 
 ## FerroUI + ProGPU renderer [FLUTTER-RENDERER]
 
-The bet held: `make _fidelity` scores all three fixtures over the gate against stock Flutter (99.5% of pixels within ΔE 2, glyph ink within half a logical pixel), so ProGPU stays ([FLUTTER-RENDERER-EXIT]: go).
+The bet held: `make _fidelity` scores all four fixtures over the gate against stock Flutter (99.5% of pixels within ΔE 2, the ink of every glyph within half a logical pixel, which is 1.5 device pixels), so ProGPU stays ([FLUTTER-RENDERER-EXIT]: go).
 
 | Fixture | Pixels within ΔE 2 | Glyph ink off by at most |
 | --- | --- | --- |
 | Material divider | 100.00% | no text |
-| Counter page | 99.76% | 1 of 3 device pixels |
-| Bookstore's book list | 99.62% | 1 of 3 device pixels |
+| Counter page | 99.76% | 0.18 device pixels |
+| Bookstore's book list | 99.62% | 0.20 device pixels |
+| Tiles ending in an ellipsis | 99.55% | 0.20 device pixels |
 
 The example apps' hosts still turn draw commands into Osprey Native scene shapes; that path goes when the windowed FerroUI host runs the counter.
 
 - [ ] [FLUTTER-RENDERER-HOST] Give the host crate a window, a clock and input on macOS for the four example apps. Check: `counter-macos` runs and taps count.
 - [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles and text runs to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, gradients, images), each mapped once onto ProGPU. Check: a fixture of every Bookstore screen passes the gate.
-- [ ] [FLUTTER-RENDERER-TEXT] Wrapping, several lines and ellipsis through ProGPU's shaper. Check: a fixture of a tile whose title wraps and one whose title ends in an ellipsis passes the gate.
+- [ ] [FLUTTER-RENDERER-TEXT] Wrapping and several lines through ProGPU's shaper, then `maxLines` above one with an ellipsis. Check: a fixture of a tile whose title wraps onto two lines passes the gate.
+- [ ] [FLUTTER-RENDERER-TEXT] ProGPU antialiases a glyph's edge a little differently from Skia, about 57 device pixels a glyph past ΔE 2, which is what holds text-heavy fixtures near 99.5%. Check: measure FerroUI's text options against the fixtures and report the edge difference upstream.
 - [ ] [FLUTTER-RENDERER-SHADOW] Draw Skia's shadow ramp itself instead of the Gaussians fitted to it at elevation 6. Check: a fixture of cards at elevations 1, 3, 8 and 12 passes the gate.
 - [ ] [FLUTTER-RENDERER-EXIT] iOS and Android on the same host, then delete the scene-shape path. Check: the four example apps run on both from `make`, and no host imports Osprey Native's scene shapes.
 - [ ] [FLUTTER-RENDERER-FIDELITY] Run `make _fidelity` in CI, which needs the pinned Flutter SDK and a GPU or a software adapter on the runner. Check: the required `CI` check fails when a fixture drops under the gate.

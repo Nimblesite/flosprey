@@ -18,36 +18,34 @@ fn distance(image: &Image, x: u32, y: u32, ground: [u8; 3]) -> u8 {
     far(0).max(far(1)).max(far(2))
 }
 
-/// The box of the ink in `cell`: the pixels at least half as far from the colour of the cell's corner as
-/// the farthest one. `None` for a cell with nothing drawn in it.
-fn ink(image: &Image, [left, top, right, bottom]: Cell) -> Option<Cell> {
+/// The centre of the ink in `cell`: the mean place of its pixels, each weighed by how far its colour is from
+/// that of the cell's corner, so a neighbour's edge that strays into the cell barely moves it. `None` for a
+/// cell with nothing drawn in it.
+fn ink(image: &Image, [left, top, right, bottom]: Cell) -> Option<(f64, f64)> {
     let (right, bottom) = (right.min(image.width), bottom.min(image.height));
     let corner = (top as usize * image.width as usize + left as usize) * 4;
     let ground: [u8; 3] = image.rgba.get(corner..corner + 3)?.try_into().ok()?;
-    let points = || (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y)));
-    let farthest = points()
-        .map(|(x, y)| distance(image, x, y, ground))
-        .max()
-        .filter(|&far| far >= 32)?;
-    points()
-        .filter(|&(x, y)| distance(image, x, y, ground) >= farthest / 2)
-        .fold(None, |found, (x, y)| {
-            let [l, t, r, b] = found.unwrap_or([x, y, x, y]);
-            Some([l.min(x), t.min(y), r.max(x), b.max(y)])
-        })
+    let points = (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y)));
+    let (mut weight, mut across, mut down, mut farthest) = (0.0, 0.0, 0.0, 0);
+    for (x, y) in points {
+        let far = distance(image, x, y, ground);
+        farthest = farthest.max(far);
+        weight += f64::from(far);
+        across += f64::from(far) * f64::from(x);
+        down += f64::from(far) * f64::from(y);
+    }
+    (farthest >= 32).then(|| (across / weight, down / weight))
 }
 
-/// The farthest an edge of any glyph's ink is from the reference's, in device pixels: infinite when a
-/// glyph is drawn in one frame and missing from the other.
+/// The farthest the ink of any glyph is from the reference's, across or down, in device pixels: infinite
+/// when a glyph is drawn in one frame and missing from the other.
 #[must_use]
 pub fn worst_offset(reference: &Image, frame: &Image, cells: &[Cell]) -> f64 {
     let apart = |cell: Cell| match (ink(reference, cell), ink(frame, cell)) {
         (None, None) => 0.0,
-        (Some(expected), Some(actual)) => expected
-            .iter()
-            .zip(actual)
-            .map(|(&edge, other)| f64::from(edge.abs_diff(other)))
-            .fold(0.0, f64::max),
+        (Some(expected), Some(actual)) => (expected.0 - actual.0)
+            .abs()
+            .max((expected.1 - actual.1).abs()),
         _ => f64::INFINITY,
     };
     cells.iter().map(|&cell| apart(cell)).fold(0.0, f64::max)
@@ -110,10 +108,7 @@ mod tests {
         let cells = [[0, 0, 12, 8], [0, 0, 1, 1]];
         for (shift, expected) in [(0, 0.0), (1, 1.0), (2, 2.0), (5, 5.0)] {
             let offset = worst_offset(&block(2), &block(2 + shift), &cells);
-            assert!(
-                (offset - expected).abs() < f64::EPSILON,
-                "moved {shift}: {offset}"
-            );
+            assert!((offset - expected).abs() < 1e-9, "moved {shift}: {offset}");
             assert!(
                 (worst_offset(&block(2 + shift), &block(2), &cells) - expected).abs()
                     < f64::EPSILON

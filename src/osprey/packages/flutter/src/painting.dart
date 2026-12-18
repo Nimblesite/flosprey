@@ -149,6 +149,14 @@ enum FontWeight {
   bold,
 }
 
+/// How text that overflows its box is shown, matching Flutter's `TextOverflow`.
+enum TextOverflow {
+  clip,
+  fade,
+  ellipsis,
+  visible,
+}
+
 /// How the extra height of a line is shared above and below its text, matching `dart:ui`'s
 /// `TextLeadingDistribution`.
 enum TextLeadingDistribution {

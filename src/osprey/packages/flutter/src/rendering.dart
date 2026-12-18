@@ -165,23 +165,55 @@ TextStyle _mergedStyle(TextStyle style, BuildContext ctx) {
   );
 }
 
-RenderNode _layoutText(Widget w, String data, TextStyle? style, BuildContext ctx, BoxConstraints constraints) {
+/// The metrics of `text` set in `s` with `spacing` after each glyph, from the host's text engine.
+TextMetrics _textMetrics(String text, TextStyle s, double spacing, BuildContext ctx) =>
+    (ctx.measure ?? estimateTextMetrics)(text, s.fontFamily ?? 'Roboto', s.weight, s.fontSize, spacing);
+
+/// One line of `text` set in `s` as the node of `w`, `kind`, in a box at most as large as `constraints` allow.
+RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spacing, BuildContext ctx, BoxConstraints constraints) {
+  final line = layoutTextLine(_textMetrics(text, s, spacing, ctx), s);
+  return RenderNode(
+    widget: w,
+    kind: kind,
+    size: constrainSize(constraints, Size(width: line.width, height: line.height)),
+    color: s.color,
+    fontSize: s.fontSize,
+    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight, letterSpacing: spacing, baseline: line.baseline),
+  );
+}
+
+/// The longest start of `text`, of at most `count` characters, no wider than `room`: Flutter's paragraph
+/// takes characters off the end of an overflowing line until the rest and the ellipsis fit.
+String _fitted(String text, int count, double Function(String) width, double room) =>
+    count <= 0 || width(text.substring(0, count)) <= room ? text.substring(0, count) : _fitted(text, satSub(count, 1), width, room);
+
+/// A line too long for `constraints`, cut for `TextOverflow.ellipsis`: what fits, then `…` in the same
+/// style, in a box as wide as the constraints allow.
+RenderNode _ellipsized(Widget w, String data, TextStyle s, BuildContext ctx, BoxConstraints constraints) {
+  final spacing = s.letterSpacing ?? 0.0;
+  final width = (String text) => _textMetrics(text, s, spacing, ctx).width;
+  final kept = _fitted(data, length(data), width, constraints.maxWidth - width('…'));
+  final line = _textRun(w, 'Text', kept, s, spacing, ctx, constraints);
+  final dots = _textRun(SizedBox(), 'Ellipsis', '…', s, spacing, ctx, constraints);
+  return RenderNode(
+    widget: w,
+    kind: 'Text',
+    size: Size(width: constraints.maxWidth, height: line.size.height),
+    color: line.color,
+    fontSize: line.fontSize,
+    text: line.text,
+    children: [_shiftNode(dots, Offset(dx: width(kept), dy: 0.0))],
+  );
+}
+
+RenderNode _layoutText(Widget w, String data, TextStyle? style, TextOverflow? overflow, BuildContext ctx, BoxConstraints constraints) {
   final s = switch (style) {
     Some(value: final own) => _mergedStyle(own, ctx),
     null => ctx.textStyle ?? defaultTextStyle(),
   };
-  final family = s.fontFamily ?? 'Roboto';
   final spacing = s.letterSpacing ?? 0.0;
-  final measure = ctx.measure ?? estimateTextMetrics;
-  final line = layoutTextLine(measure(data, family, s.weight, s.fontSize, spacing), s);
-  return RenderNode(
-    widget: w,
-    kind: 'Text',
-    size: constrainSize(constraints, Size(width: line.width, height: line.height)),
-    color: s.color,
-    fontSize: s.fontSize,
-    text: TextRun(text: data, codePoint: 0, fontFamily: family, weight: s.weight, letterSpacing: spacing, baseline: line.baseline),
-  );
+  final cut = overflow == TextOverflow.ellipsis && _textMetrics(data, s, spacing, ctx).width > constraints.maxWidth;
+  return cut ? _ellipsized(w, data, s, ctx, constraints) : _textRun(w, 'Text', data, s, spacing, ctx, constraints);
 }
 
 /// An icon is one glyph of the Material Icons font in a square line box, its baseline at the bottom.
@@ -683,8 +715,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
     InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
-    Text(data: final d, style: final s, textDirection: _) => _layoutText(widget, d, s, ctx, constraints),
-    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, ctx, constraints),
+    Text(data: final d, style: final s, textDirection: _, overflow: final of) => _layoutText(widget, d, s, of, ctx, constraints),
+    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
     FadeTransition(opacity: _, child: final ch) => _layoutOptional(ch, ctx, constraints),
     Center(child: final ch) => _layoutCenter(widget, 'Center', ch, ctx, constraints),
