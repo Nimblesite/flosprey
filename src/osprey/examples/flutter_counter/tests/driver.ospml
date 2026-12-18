@@ -6,10 +6,10 @@
 // loop as the iOS host.
 namespace flutter_tap_tests
 
-import flutter::Painting
-import flutter::Material
+import flutter_display_list
 import flutter::Rendering
 import flutter::TextEngine
+import dart_core::Errors
 import flutter_app::App
 
 type Hit = NoHit | At float float
@@ -30,16 +30,18 @@ type RunState =
     snap : App::AppState_Snapshot
     fails : int
 
+plainProbe (x, y) = Probe(probeKind = 0, probeText = "", probeX = x, probeY = y)
+
 rectProbe (x, y, w, h) = match w == 56.0 && h == 56.0
     true => Probe(probeKind = 2, probeText = "", probeX = x + w / 2.0, probeY = y + h / 2.0)
-    false => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y)
+    false => plainProbe (x, y)
 
 extract ops = Rendering::mapDrawOps (
     ops,
     \(x, y, w, h, _, _, _) => rectProbe (x, y, w, h),
-    \(x, y, _, _, _, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y),
-    \(x, y, _, _, _, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = x, probeY = y),
-    \(cx, cy, _, _, _) => Probe(probeKind = 0, probeText = "", probeX = cx, probeY = cy),
+    \(x, y, _, _, _, _, _, _) => plainProbe (x, y),
+    \(x, y, _, _, _, _, _, _) => plainProbe (x, y),
+    \(cx, cy, _, _, _) => plainProbe (cx, cy),
     \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = run.text, probeX = x + 2.0, probeY = y + 2.0)
 )
 
@@ -73,11 +75,11 @@ miss step =
     _ = print "FAIL [${step}]: target not found in painted frameOps"
     1
 
-captureFrame (down, x, y) = try (TextEngine::withEstimatedText (\() => Material::RootBinding_scope (\() =>
-    _ = Material::setSurface (Painting::Size(width = 393.0, height = 852.0))
-    _ = Material::setPointer (down, x, y)
-    _ = App::main ()
-    Material::frameOps ()))) ?: []
+captureFrame (down, x, y) =
+    // A Dart `throw` (osprey#747) or an `ArithFault` paints nothing, which every later step reports.
+    handle Errors::DartThrow
+        raise _ => []
+    try (TextEngine::withEstimatedText (\() => flutter_display_list::ofFrame (393.0, 852.0, down, x, y, App::main))) ?: []
 
 runFrame (snap, down, x, y) =
     App::AppState_scope (\() =>
@@ -103,11 +105,13 @@ expectText (st, label, expected, step) =
     shown = runFrame (st.snap, false, 0.0, 0.0)
     RunState(snap = shown.snap, fails = satAdd (st.fails, check (shown.ops, label, expected, step)))
 
+// `fails` plus one for each of `labels` not painted exactly `expected` times.
+tally (ops, labels, expected, fails, step) = foldList (labels, fails, \(acc, label) => satAdd (acc, check (ops, label, expected, step)))
+
 expectMany (st, present, absent, step) =
     shown = runFrame (st.snap, false, 0.0, 0.0)
-    f1 = foldList (present, st.fails, \(acc, label) => satAdd (acc, check (shown.ops, label, 1, step)))
-    f2 = foldList (absent, f1, \(acc, label) => satAdd (acc, check (shown.ops, label, 0, step)))
-    RunState(snap = shown.snap, fails = f2)
+    shownOnce = tally (shown.ops, present, 1, st.fails, step)
+    RunState(snap = shown.snap, fails = tally (shown.ops, absent, 0, shownOnce, step))
 
 runStep (st, step) = match step
     Check label expected name => expectText (st, label, expected, name)

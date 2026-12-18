@@ -4,8 +4,11 @@
 // osprey: namespace=flutter
 // osprey: module=Widgets
 
-import 'package:material_color_utilities/dynamic_colors.dart';
-import 'package:material_color_utilities/hct_space.dart';
+import 'package:material_color_utilities/dynamic_color_lib.dart'; // osprey#734: `getArgb` needs its class's library
+import 'package:material_color_utilities/dynamic_scheme_lib.dart';
+import 'package:material_color_utilities/hct_lib.dart';
+import 'package:material_color_utilities/material_dynamic_colors_lib.dart';
+import 'package:material_color_utilities/scheme_tonal_spot_lib.dart';
 
 import 'foundation.dart';
 import 'painting.dart';
@@ -54,12 +57,13 @@ class ColorScheme {
   });
   /// Generate a [ColorScheme] derived from the given `seedColor`: the tonal-spot
   /// dynamic scheme of `material_color_utilities`, as Flutter's default
-  /// `DynamicSchemeVariant.tonalSpot` builds it.
+  /// `DynamicSchemeVariant.tonalSpot` builds it. `schemeTonalSpot` is upstream's
+  /// `SchemeTonalSpot` subclass as a function (osprey#706, osprey#736).
   factory ColorScheme.fromSeed({
     required int seedColor,
     Brightness brightness = Brightness.light,
     double contrastLevel = 0.0,
-  }) => _seededOrBaseline(attempt(() => _colorSchemeOf(SchemeTonalSpot(
+  }) => _seededOrBaseline(attempt(() => _colorSchemeOf(schemeTonalSpot(
     sourceColorHct: Hct.fromInt(seedColor),
     isDark: brightness == Brightness.dark,
     contrastLevel: contrastLevel,
@@ -87,16 +91,17 @@ class ColorScheme {
   );
 }
 
-/// The seeded scheme; the color math's `%` is checked arithmetic in Osprey
+/// The seeded scheme; the color math's arithmetic is checked in Osprey
 /// ([FLAVOR-DART-ARITH]) where Dart's never fails, so a fault falls back to the
-/// Material 3 baseline.
+/// Material 3 baseline. Its list indexing performs `DartThrow`, which each host
+/// handles (osprey#747: a Dart `catch` does not discharge it).
 ColorScheme _seededOrBaseline(Result<ColorScheme, ArithFault> seeded) => switch (seeded) {
   Success(value: final scheme) => scheme,
   _ => const ColorScheme(),
 };
 
 /// The [ColorScheme] roles of a dynamic `scheme`.
-ColorScheme _colorSchemeOf(scheme) => ColorScheme(
+ColorScheme _colorSchemeOf(DynamicScheme scheme) => ColorScheme(
   primary: MaterialDynamicColors.primary.getArgb(scheme),
   onPrimary: MaterialDynamicColors.onPrimary.getArgb(scheme),
   primaryContainer: MaterialDynamicColors.primaryContainer.getArgb(scheme),

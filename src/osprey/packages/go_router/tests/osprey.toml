@@ -1,7 +1,7 @@
 [project]
 name = "go-router-tests"
 source_roots = [".", "../src", "../../flutter/src", "../../material_color_utilities/src"]
-dart_sources = ["../../flutter/src/foundation.dart", "../../flutter/src/painting.dart", "../../material_color_utilities/src/color_space.dart", "../../material_color_utilities/src/hct_space.dart", "../../material_color_utilities/src/dynamic_colors.dart", "../../flutter/src/widgets.dart", "../src/path_utils.dart", "../src/go_router.dart", "main.dart"]
+dart_sources = ["../../flutter/src/foundation.dart", "../../flutter/src/painting.dart", "../../material_color_utilities/src/math_utils_lib.dart", "../../material_color_utilities/src/color_utils_lib.dart", "../../material_color_utilities/src/viewing_conditions_lib.dart", "../../material_color_utilities/src/cam16_lib.dart", "../../material_color_utilities/src/hct_solver_lib.dart", "../../material_color_utilities/src/hct_lib.dart", "../../material_color_utilities/src/contrast_lib.dart", "../../material_color_utilities/src/tonal_palette_lib.dart", "../../material_color_utilities/src/dislike_analyzer_lib.dart", "../../material_color_utilities/src/variant_lib.dart", "../../material_color_utilities/src/contrast_curve_lib.dart", "../../material_color_utilities/src/dynamic_scheme_lib.dart", "../../material_color_utilities/src/dynamic_color_lib.dart", "../../material_color_utilities/src/tone_delta_pair_lib.dart", "../../material_color_utilities/src/material_dynamic_colors_lib.dart", "../../material_color_utilities/src/scheme_tonal_spot_lib.dart", "../../flutter/src/widgets.dart", "../src/path_utils.dart", "../src/go_router.dart", "main.dart"]
 default_namespace = "go_router_tests"
 entry = "main.dart"
 

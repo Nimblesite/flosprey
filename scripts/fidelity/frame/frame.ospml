@@ -30,7 +30,7 @@ tapped (widget, w, h, taps) = match taps > 0
 
 // One frame at the C boundary: the binding's and the stateful fixtures' state is scoped to it, and a
 // fault is a refused frame.
-framed work = try (Material::RootBinding_scope (\() => DemoFixture::MyHomePageState_scope work)) ?: -1
+framed work = flutter_ferroui_sink::boundary (\() => Material::RootBinding_scope (\() => DemoFixture::MyHomePageState_scope work))
 
 // What `draw` makes of the fixture the host names, or `tap` with its FAB taps, or -1 for a name no fixture has.
 shown (name, draw, tap) = match name

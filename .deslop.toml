@@ -5,11 +5,13 @@
 [threshold]
 max_duplication_percent = 6.5
 
-# Upstream code is kept byte-identical and never deduplicated; registry copies are not ours.
+# Upstream code is kept byte-identical (or, in material_color_utilities/src, upstream's files with each
+# change marked by its osprey issue) and never deduplicated; registry copies are not ours.
 [defaults]
 exclude = [
   "target/**",
   "src/osprey/packages/*/lib/**",
+  "src/osprey/packages/material_color_utilities/src/**",
   "src/osprey/packages/collection/**",
   "src/osprey/packages/logging/**",
   "src/osprey/packages/meta/**",

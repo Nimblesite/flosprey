@@ -1,11 +1,12 @@
 # @osprey/material-color-utilities
 
-Osprey port of part of [material_color_utilities](https://pub.dev/packages/material_color_utilities) 0.13.0: the HCT color space and the tonal-spot dynamic scheme that Flutter's `ColorScheme.fromSeed` builds. `@osprey/flutter` uses it for `ColorScheme.fromSeed`. This is not the official package and is not endorsed by its authors; see [NOTICE.md](NOTICE.md) for what was ported and how it differs.
+Osprey port of [material_color_utilities](https://pub.dev/packages/material_color_utilities) 0.13.0's HCT color space and dynamic color: upstream's own files for everything Flutter's `ColorScheme.fromSeed` builds, each change marked with its osprey issue. `@osprey/flutter` uses it for `ColorScheme.fromSeed`. This is not the official package and is not endorsed by its authors; see [NOTICE.md](NOTICE.md) for what was ported and how it differs.
 
 ```dart
-import 'package:material_color_utilities/dynamic_colors.dart';
-import 'package:material_color_utilities/hct_space.dart';
+import 'package:material_color_utilities/hct_lib.dart';
+import 'package:material_color_utilities/material_dynamic_colors_lib.dart';
+import 'package:material_color_utilities/scheme_tonal_spot_lib.dart';
 
-final scheme = SchemeTonalSpot(sourceColorHct: Hct.fromInt(0xFF673AB7), isDark: false, contrastLevel: 0.0);
+final scheme = schemeTonalSpot(sourceColorHct: Hct.fromInt(0xFF673AB7), isDark: false, contrastLevel: 0.0);
 final inversePrimary = MaterialDynamicColors.inversePrimary.getArgb(scheme); // 0xFFD3BCFD
 ```

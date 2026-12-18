@@ -5,4 +5,4 @@ import fixture::CardsFixture
 import flutter_ferroui_sink
 
 frame (w, h, tapped, x, y) =
-    try (flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, CardsFixture::buildCards ())) ?: -1
+    flutter_ferroui_sink::boundary (\() => flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, CardsFixture::buildCards ()))

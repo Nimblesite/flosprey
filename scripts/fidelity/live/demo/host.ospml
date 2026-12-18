@@ -19,4 +19,4 @@ _render (w, h, tapped, x, y) =
         drawn)
 
 frame (w, h, tapped, x, y) =
-    try (_render (w, h, tapped, x, y)) ?: -1
+    flutter_ferroui_sink::boundary (\() => _render (w, h, tapped, x, y))

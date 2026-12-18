@@ -2,10 +2,12 @@
 // commands to FerroUI's ProGPU host (`src/toolchain/hosts/ferroui`).
 namespace flutter_ferroui_sink
 
+import flutter_display_list
 import flutter::Material
 import flutter::Painting
 import flutter::Rendering
 import flutter::TextEngine
+import dart_core::Errors
 
 extern flutter_host_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (argb : int) -> int
 extern flutter_host_stroke_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (width : float) (argb : int) -> int
@@ -38,13 +40,18 @@ emit ops = drawn (Rendering::mapDrawOps (
     \(run, x, y, size, color, _) => flutter_host_text (run.text, run.codePoint, run.fontFamily, run.weight, run.letterSpacing, x, y + run.baseline, size, color)
 ))
 
-// Measures, lays out, dispatches one pointer event, and emits one frame for `app`.
-renderWidget (w, h, tapped, x, y, app) =
+// Measures, lays out, dispatches one pointer event, and emits the frame `start` runs the app for.
+renderWith (w, h, tapped, x, y, start) =
     handle TextEngine::TextMeasure
         measure q => measure (q.text, q.family, q.weight, q.size, q.spacing)
-    ops = Material::RootBinding_scope (\() =>
-        _ = Material::setSurface (Painting::Size(width = w, height = h))
-        _ = Material::setPointer (tapped, x, y)
-        _ = Material::runApp app
-        Material::frameOps ())
-    emit ops
+    emit (flutter_display_list::ofFrame (w, h, tapped, x, y, start))
+
+// One frame for `app`, as `runApp` shows it.
+renderWidget (w, h, tapped, x, y, app) = renderWith (w, h, tapped, x, y, \() => Material::runApp app)
+
+// One frame at the C boundary: the commands `render` drew, or -1 when it faulted. Both an `ArithFault`
+// and a Dart `throw` (list indexing in material_color_utilities; osprey#747) refuse the frame.
+boundary render =
+    handle Errors::DartThrow
+        raise _ => -1
+    try (render ()) ?: -1

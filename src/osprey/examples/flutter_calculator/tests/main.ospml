@@ -39,5 +39,14 @@ main () = flutter_tap_tests::runJourney ("flutter_calculator", [
     flutter_tap_tests::Taps ["9", "+", "8", "*"] "chain 9+8*",
     flutter_tap_tests::Check "17" 1 "intermediate 17",
     flutter_tap_tests::Taps ["3", eq] "chain *3=",
-    flutter_tap_tests::Check "51" 1 "final 51"
+    flutter_tap_tests::Check "51" 1 "final 51",
+    // Equals with nothing pending keeps the display.
+    flutter_tap_tests::Tap eq "equals, nothing pending",
+    flutter_tap_tests::Check "51" 1 "still 51",
+    // 0 - 9 = -9, then -9 / 2 = -4 (truncating toward zero, as Dart's ~/ does).
+    flutter_tap_tests::Taps ["C", "-", "9", eq] "sub 9 from 0",
+    flutter_tap_tests::Check "-9" 1 "display -9",
+    flutter_tap_tests::Taps ["/", "2"] "negative div 2",
+    flutter_tap_tests::Fab "FAB equals -4",
+    flutter_tap_tests::Expect ["-4"] ["-9"] "display -4"
 ])

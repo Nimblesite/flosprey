@@ -5,4 +5,4 @@ import fixture::ButtonsFixture
 import flutter_ferroui_sink
 
 frame (w, h, tapped, x, y) =
-    try (flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, ButtonsFixture::buildButtons ())) ?: -1
+    flutter_ferroui_sink::boundary (\() => flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, ButtonsFixture::buildButtons ()))
