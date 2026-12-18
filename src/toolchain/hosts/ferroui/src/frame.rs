@@ -95,7 +95,7 @@ fn box_shadow(light: &Light, elevation: f64, color: Color) -> BoxShadow {
     }
 }
 
-/// Flutter's shadow for `elevation` (`Canvas.drawShadow`).
+/// [FLUTTER-RENDERER-SHADOW] Flutter's shadow for `elevation` (`Canvas.drawShadow`).
 fn material_shadows(elevation: f64, color: Color) -> BoxShadows {
     BoxShadows::with_rest(
         box_shadow(&AMBIENT, elevation, color),

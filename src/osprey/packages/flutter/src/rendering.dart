@@ -31,7 +31,8 @@ class DrawRect extends DrawOp {
   const DrawRect(this.x, this.y, this.width, this.height, this.color, {this.radius = 0.0});
 }
 
-/// The shadow a Material surface at `elevation` casts (`Canvas.drawShadow`), under its rounded rectangle.
+/// [FLUTTER-RENDERER-SHADOW] The shadow a Material surface at `elevation` casts (`Canvas.drawShadow`), under its
+/// rounded rectangle.
 class DrawShadow extends DrawOp {
   final double x;
   final double y;
