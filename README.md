@@ -14,6 +14,7 @@
   <a href="docs/plans/flutter.md">Plan</a> ·
   <a href="scripts/known-failures.txt">Known failures</a> ·
   <a href="https://github.com/Nimblesite/osprey">Osprey language</a>
+  <br><sub><i>An independent project by Nimblesite, not affiliated with or endorsed by Google or the Flutter project.</i></sub>
 </p>
 
 <h2>What this is</h2>
@@ -41,17 +42,17 @@
 
 <h2>Build and test</h2>
 
-<p>Osprey builds use the released compiler at <code>scripts/osprey-version</code>, checked against its SHA-256, and <code>@osprey/json</code> from the registry. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
+<p>Osprey builds use the released compiler at <code>scripts/osprey-version</code>, checked against its SHA-256. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
 
 <table>
   <tr><th>Command</th><th>What it does</th></tr>
-  <tr><td><code>make _setup</code></td><td>Fetches the compiler and the registry packages</td></tr>
+  <tr><td><code>make _setup</code></td><td>Fetches the compiler</td></tr>
   <tr><td><code>make _test</code></td><td>Every suite under GC (with coverage) and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
   <tr><td><code>make _coverage</code></td><td>Gate merged line coverage against <code>scripts/coverage-thresholds.json</code></td></tr>
   <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows and duplication</td></tr>
   <tr><td><code>make _fidelity</code></td><td>Draw the four fixtures with stock Flutter and Osprey on FerroUI's ProGPU and gate pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
   <tr><td><code>make counter-macos</code>, <code>make calculator-macos</code>, <code>make stopwatch-macos</code>, <code>make todo-macos</code></td><td>Launch the Osprey examples natively on macOS using FerroUI's ProGPU Metal host</td></tr>
-  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/678">osprey#678</a> blocks the Osprey build</td></tr>
+  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/701">osprey#701</a> blocks the Osprey build</td></tr>
   <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>
 
@@ -61,6 +62,13 @@
 
 <p>The <a href="https://github.com/Nimblesite/osprey">Osprey repository</a> maintains the Dart parser, lowering and compiler tests.</p>
 
-<p>Our code: MIT, © NIMBLESITE PTY LTD, Australia. Flutter and the vendored packages: their own licences (BSD-3-Clause, Apache-2.0), credited in each package's <code>NOTICE.md</code> and <code>LICENSE</code>.</p>
+<h2>Licences</h2>
 
-<p>Flutter and the related logo are trademarks of Google LLC. Osprey Flutter is not endorsed by or affiliated with Google LLC; the logo only names the framework this repository ports.</p>
+<p>Code we wrote is MIT, © NIMBLESITE PTY LTD, Australia (<a href="LICENSE">LICENSE</a>). Ported and vendored code stays under its own licence, which governs it and is not replaced by ours:</p>
+
+<ul>
+  <li>Flutter's framework and tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flutter/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flutter/AUTHORS">authors</a>, <a href="src/osprey/packages/flutter/NOTICE.md">notice</a>). Every ported file keeps Flutter's copyright line and states that it was modified.</li>
+  <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
+</ul>
+
+<p>Flutter and the Flutter logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>

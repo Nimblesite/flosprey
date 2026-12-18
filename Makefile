@@ -1,11 +1,10 @@
-# Osprey Flutter builds from this checkout alone, with released tools only: the compiler at scripts/osprey-version and
-# the registry packages scripts/packages/osprey.lock pins. App launchers are public; tooling targets start with `_`.
+# Osprey Flutter builds from this checkout alone, with released tools only: the compiler at scripts/osprey-version.
+# App launchers are public; tooling targets start with `_`.
 SHELL = bash
 .DEFAULT_GOAL = _help
 _COMPILER = $(shell scripts/osprey-compiler.sh)
 FLUTTER_UPSTREAM ?= ../flutter-upstream
 _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
-_LAID = src/osprey/packages/json src/osprey/packages/.lock
 _MACOS_EXAMPLES = counter-macos calculator-macos stopwatch-macos todo-macos
 
 .PHONY: $(_MACOS_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
@@ -30,10 +29,9 @@ bookstore-ios:
 _help:
 	@grep -hE '^## ' Makefile | sed 's/^## //'
 
-## _setup: Fetch the released compiler and the registry packages (native, graphics, json). Needs git-lfs, python3, node and uv.
+## _setup: Fetch the released compiler. Needs git-lfs, python3, node and uv.
 _setup:
 	git -c core.hooksPath=/dev/null lfs pull
-	scripts/osprey-packages.sh
 	$(_COMPILER) --version
 
 ## _lint: Vendored upstream files, links, shell, Python, workflows and duplication.
@@ -62,7 +60,7 @@ _fidelity: _setup
 
 ## _clean: Delete everything the build writes.
 _clean:
-	rm -rf target $(_LAID)
+	rm -rf target
 
 ## _upstream-suites: Compile an unmodified Flutter suite with its relative helpers against the pinned Flutter (SUITE=material/divider_test.dart).
 _upstream-suites: _setup

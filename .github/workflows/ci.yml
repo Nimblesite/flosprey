@@ -1,7 +1,7 @@
 name: CI
 
 # Osprey Flutter builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
-# and the registry packages scripts/packages/osprey.lock pins.
+
 # Three distinct phases with caching:
 #   Phase 1: build (cache verified compiler + packages per OS, FerroUI ProGPU host on Linux) || analyze (lint, vendored upstreams, deslop, static checks)
 #   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore + host unit tests), test-upstream (50 vendored suites), test-reference (cached Flutter SDK), test-fidelity (FerroUI ProGPU vs Stock Flutter)
@@ -36,13 +36,12 @@ jobs:
         with:
           lfs: true
       - &toolchain-cache
-        name: Cache verified compiler, osprey-pkg and registry packages
+        name: Cache verified compiler and deslop
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/osprey-flutter
-            target/packages
-          key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
+          key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
       - name: Cache pinned FerroUI source and ProGPU host build on Linux
         if: runner.os == 'Linux'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -110,8 +109,7 @@ jobs:
         with:
           path: |
             ~/.cache/osprey-flutter
-            target/packages
-          key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
+          key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
           fail-on-cache-miss: true
       - name: Restore cached FerroUI source and ProGPU host build on Linux
         if: runner.os == 'Linux'
@@ -128,8 +126,6 @@ jobs:
       - name: timeout on macOS
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
-      - name: Lay cached registry packages
-        run: scripts/osprey-packages.sh
       - name: Run FerroUI ProGPU host unit tests on cached Linux build
         if: runner.os == 'Linux'
         run: (cd src/toolchain/hosts/ferroui && cargo test --release --lib)
@@ -159,8 +155,6 @@ jobs:
       - name: timeout on macOS
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
-      - name: Lay cached registry packages
-        run: scripts/osprey-packages.sh
       - name: Run vendored upstream Material and Widgets suites under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group upstream --workers 4
 
@@ -274,8 +268,6 @@ jobs:
           path: target/fidelity
       - name: Install Vulkan software adapter (lavapipe) and llvm-ar for headless ProGPU
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers llvm
-      - name: Lay cached registry packages
-        run: scripts/osprey-packages.sh
       - name: Score FerroUI ProGPU frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
         run: FIDELITY_FONTS="$PWD/target/fidelity/fonts" scripts/fidelity/run.sh --osprey-only
       - name: Upload fidelity frames and difference images on failure
