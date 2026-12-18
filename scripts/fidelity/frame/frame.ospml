@@ -6,6 +6,7 @@ import fixture::BookListFixture
 import fixture::CounterFixture
 import fixture::DividerFixture
 import fixture::EllipsisFixture
+import fixture::HelloFixture
 import flutter::Material
 import flutter::Painting
 import flutter::Rendering
@@ -35,6 +36,7 @@ shown (name, draw) = match name
     "counter" => draw (CounterFixture::buildCounter ())
     "ellipsis" => draw (EllipsisFixture::buildEllipsis ())
     "divider" => draw (DividerFixture::buildDivider ())
+    "hello" => draw (HelloFixture::buildHello ())
     _ => -1
 
 // One fixture at the C boundary: the commands drawn, or -1 when the frame is refused.

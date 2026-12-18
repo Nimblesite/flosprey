@@ -11,13 +11,14 @@ import '../lib/booklist.dart';
 import '../lib/counter.dart';
 import '../lib/divider.dart';
 import '../lib/ellipsis.dart';
+import '../lib/hello.dart';
 
 final double ratio = double.parse(Platform.environment['FIDELITY_RATIO']!);
 final String fonts = Platform.environment['FIDELITY_FONTS']!;
 final String frames = Platform.environment['FIDELITY_FRAMES']!;
 
 /// Each fixture of `fixtures.txt` by name.
-final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter, 'booklist': buildBookList, 'ellipsis': buildEllipsis};
+final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter, 'booklist': buildBookList, 'ellipsis': buildEllipsis, 'hello': buildHello};
 
 Future<void> loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -35,6 +36,8 @@ void frame(String name, Size size, Widget Function() build) {
     });
     // The test binding draws shadows as black outlines unless told otherwise.
     debugDisableShadows = false;
+    // A release build draws no DEBUG banner; the apps' own code stays verbatim.
+    WidgetsApp.debugAllowBannerOverride = false;
     tester.view.physicalSize = size * ratio;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
