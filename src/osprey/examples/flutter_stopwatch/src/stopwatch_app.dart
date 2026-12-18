@@ -54,7 +54,7 @@ class StopwatchAppState extends State<StopwatchApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     final theme = ThemeData.light();
     final scheme = theme.colorScheme;
     final titleStyle = TextStyle(fontSize: 22.0, color: scheme.onPrimary, weight: 700);

@@ -9,6 +9,8 @@ suite_timeout=${BOOKSTORE_TEST_TIMEOUT:-90}
 bookstore=src/osprey/examples/bookstore
 test_pkg=src/osprey/packages/test
 
+# Bookstore is byte-identical to upstream, so Osprey style warnings in it cannot be acted on: only its errors and
+# test results gate. Code this repository owns is checked with --warnings-as-errors.
 mkdir -p target
 project=$(mktemp -d "$PWD/target/bookstore-tests.XXXXXXXX")
 trap 'rm -rf "$project"' EXIT
@@ -41,7 +43,7 @@ EOF
 status=0
 for memory in ${MEMORIES:-gc arc}; do
   code=0
-  "$timeout_command" -k 5 "$suite_timeout" "$compiler" "$project" --memory="$memory" --run --warnings-as-errors > "$project/suite.log" 2>&1 || code=$?
+  "$timeout_command" -k 5 "$suite_timeout" "$compiler" "$project" --memory="$memory" --run > "$project/suite.log" 2>&1 || code=$?
   if [[ "$code" -eq 0 ]] && grep -q '^PASS: addBook$' "$project/suite.log" && ! grep -q '^Unhandled exception:' "$project/suite.log"; then
     printf 'PASS %s bookstore/test/library_test.dart (%s cases)\n' "$memory" "$(grep -c '^PASS: ' "$project/suite.log")"
   else

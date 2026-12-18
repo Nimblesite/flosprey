@@ -87,7 +87,7 @@ class TodoAppState extends State<TodoApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext _context) {
     final theme = darkMode ? ThemeData.dark() : ThemeData.light();
     final scheme = theme.colorScheme;
     final titleStyle = TextStyle(fontSize: 22.0, color: scheme.onPrimary, weight: 700);
