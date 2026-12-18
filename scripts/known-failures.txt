@@ -12,6 +12,7 @@ check src/osprey/packages/window_size             # osprey#689, osprey#692 [warn
 check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
 check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export, unused-private]
 check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
+check src/osprey/examples/flutter_todo           # osprey#708 [warnings: redundant-annotation]
 
 # Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
 upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
