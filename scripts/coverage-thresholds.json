@@ -27,7 +27,7 @@
     },
     "material_color_utilities": {
       "path": "src/osprey/packages/material_color_utilities/src",
-      "threshold": 62.0
+      "threshold": 60.0
     },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",

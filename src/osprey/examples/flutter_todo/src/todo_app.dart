@@ -60,31 +60,32 @@ class AppState extends State<TodoApp> {
     });
   }
 
-  void setFilter(TodoFilter next) {
-    setState(() {
-      filter = next;
-    });
-  }
+  void setFilter(TodoFilter next) => setState(() { filter = next; });
+  void clearCompleted() => setState(() { items = filterList(items, (item) => !item.completed); });
+  void toggleTheme() => setState(() { darkMode = !darkMode; });
 
-  void clearCompleted() {
-    setState(() {
-      items = filterList(items, (item) => !item.completed);
-    });
-  }
+  List<TodoItem> _visibleTodos() => switch (filter) {
+    TodoFilter.all => items,
+    TodoFilter.active => filterList(items, (item) => !item.completed),
+    TodoFilter.done => filterList(items, (item) => item.completed),
+  };
 
-  void toggleTheme() {
-    setState(() {
-      darkMode = !darkMode;
-    });
-  }
+  Widget buildFilterRow() => Row(
+    mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      ElevatedButton(onPressed: () => setFilter(TodoFilter.all), child: const Text('All')),
+      ElevatedButton(onPressed: () => setFilter(TodoFilter.active), child: const Text('Active')),
+      ElevatedButton(onPressed: () => setFilter(TodoFilter.done), child: const Text('Done')),
+    ],
+  );
 
-  List<TodoItem> _visibleTodos() {
-    return switch (filter) {
-      TodoFilter.all => items,
-      TodoFilter.active => filterList(items, (item) => !item.completed),
-      TodoFilter.done => filterList(items, (item) => item.completed),
-    };
-  }
+  Widget buildFooterRow() => Row(
+    mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      ElevatedButton(onPressed: () => clearCompleted(), child: const Text('Clear Done')),
+      ElevatedButton(onPressed: () => toggleTheme(), child: const Text('Theme')),
+    ],
+  );
 
   @override
   Widget build(BuildContext _context) {
@@ -97,60 +98,19 @@ class AppState extends State<TodoApp> {
     final rows = mapList(visible, (item) {
       final mark = item.completed ? '[x] ' : '[ ] ';
       final itemId = item.id;
-      return ElevatedButton(
-        onPressed: () { toggleTodo(itemId); },
-        child: Text('$mark${item.title}'),
-      );
+      return ElevatedButton(onPressed: () => toggleTodo(itemId), child: Text('$mark${item.title}'));
     });
-
+    final list = Column(mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: rows);
+    final body = Column(
+      mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.center,
+      children: [Text('$remaining items left (${listLength(visible)} shown)', style: summaryStyle), buildFilterRow(), list, buildFooterRow()],
+    );
     return MaterialApp(
-      title: 'Flutter Todos',
-      theme: theme,
+      title: 'Flutter Todos', theme: theme,
       home: Scaffold(
-        appBar: AppBar(
-          title: Text('Flutter Todos (Osprey Dart)', style: titleStyle),
-          backgroundColor: scheme.primary,
-        ),
-        body: Center(
-          child: Padding(
-            padding: EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text('$remaining items left (${listLength(visible)} shown)', style: summaryStyle),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    ElevatedButton(onPressed: () { setFilter(TodoFilter.all); }, child: Text('All')),
-                    ElevatedButton(onPressed: () { setFilter(TodoFilter.active); }, child: Text('Active')),
-                    ElevatedButton(onPressed: () { setFilter(TodoFilter.done); }, child: Text('Done')),
-                  ],
-                ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: rows,
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    ElevatedButton(onPressed: () { clearCompleted(); }, child: Text('Clear Done')),
-                    ElevatedButton(onPressed: () { toggleTheme(); }, child: Text('Theme')),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        floatingActionButton: FloatingActionButton(
-          tooltip: 'Add Todo',
-          child: Icon(Icons.add, size: 24.0),
-          onPressed: () { addPresetTodo(); },
-        ),
+        appBar: AppBar(title: Text('Flutter Todos (Osprey Dart)', style: titleStyle), backgroundColor: scheme.primary),
+        body: Center(child: Padding(padding: EdgeInsets.all(20.0), child: body)),
+        floatingActionButton: FloatingActionButton(tooltip: 'Add Todo', child: const Icon(Icons.add, size: 24.0), onPressed: () => addPresetTodo()),
       ),
     );
   }

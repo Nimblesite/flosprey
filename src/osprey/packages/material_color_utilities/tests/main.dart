@@ -62,6 +62,9 @@ List<String> report() => [
       '${MathUtils.roundToInt(Contrast.lighter(tone: 40.0, ratio: 4.5) * 1000.0)} '
       '${MathUtils.roundToInt(Contrast.darker(tone: 60.0, ratio: 4.5) * 1000.0)} '
       '${MathUtils.roundToInt(Contrast.lighter(tone: 90.0, ratio: 21.0) * 1000.0)}',
+  'palette ${TonalPalette.of(270.0, 36.0).get(40.0)} ${TonalPalette.of(270.0, 36.0).get(80.0)} ${TonalPalette.of(270.0, 36.0).get(95.0)}',
+  'lstar ${MathUtils.roundToInt(ColorUtils.lstarFromArgb(0xFF6750A4))} ${ColorUtils.argbFromLstar(50.0)} ${ColorUtils.argbFromLinrgb(const Vector3(20.0, 40.0, 60.0))}',
+  'extra ${MathUtils.roundToInt(Contrast.darker(tone: 10.0, ratio: 21.0) * 1000.0)} ${MathUtils.roundToInt(MathUtils.lerp(10.0, 20.0, 0.25) * 1000.0)} ${MathUtils.roundToInt(MathUtils.sanitizeDegreesDouble(-30.0) * 1000.0)}',
 ];
 
 main() {

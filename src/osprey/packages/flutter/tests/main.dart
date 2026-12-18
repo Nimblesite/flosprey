@@ -146,5 +146,28 @@ main() {
       ));
       print('$width: ${_frame()}');
     }
+    // Material 3 seeded theme, tonal/disabled FilledButton, OutlinedButton, and Card variants.
+    final lightSeed = ColorScheme.fromSeed(seedColor: const Color(0xff6750a4));
+    final darkSeed = ColorScheme.fromSeed(seedColor: const Color(0xff6750a4), brightness: Brightness.dark);
+    print('seed light=${lightSeed.primary},${lightSeed.secondaryContainer},${lightSeed.outline} dark=${darkSeed.primary},${darkSeed.secondaryContainer},${darkSeed.outline}');
+    setSurface(const Size(360.0, 640.0));
+    runApp(MaterialApp(
+      theme: ThemeData(colorSchemeSeed: const Color(0xff6750a4)),
+      home: Scaffold(
+        appBar: AppBar(title: const Text('M3')),
+        body: Column(
+          spacing: 8.0,
+          children: [
+            Card.filled(child: const Text('Filled')),
+            Card.outlined(child: const Text('Outlined')),
+            FilledButton(onPressed: () {}, child: const Text('Primary')),
+            FilledButton(tonal: true, onPressed: () {}, child: const Text('Tonal')),
+            const FilledButton(tonal: true, onPressed: null, child: Text('Off')),
+            OutlinedButton(onPressed: () {}, child: const Text('Outline')),
+          ],
+        ),
+      ),
+    ));
+    print('m3: ${_frame()}');
   });
 }
