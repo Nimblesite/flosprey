@@ -29,7 +29,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,11 +43,32 @@ jobs:
             ~/.cache/osprey-flutter
             target/packages
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
+      - name: Cache pinned FerroUI source and ProGPU host build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/ferroui
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/ferroui-host
+          key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
+          restore-keys: |
+            ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'src/toolchain/hosts/ferroui/Cargo.lock') }}-
+            ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version') }}-
+            ferroui-host-${{ runner.os }}-
       - name: Fetch and verify compiler and registry packages
         run: make _setup
       - name: Warm deslop binary cache on Linux
         if: runner.os == 'Linux'
         run: scripts/install-deslop.sh target/bin
+      - name: Fetch pinned FerroUI and build ProGPU host library and scorer
+        run: |
+          scripts/ferroui.sh >/dev/null
+          (cd src/toolchain/hosts/ferroui && cargo build --release --lib --bin compare && cargo test --release --lib --no-run)
+      - name: Lint FerroUI ProGPU host with clippy on Linux
+        if: runner.os == 'Linux'
+        run: (cd src/toolchain/hosts/ferroui && cargo clippy --release --all-targets -- -D warnings)
 
   analyze:
     name: "Phase 1: Analyze"
@@ -62,6 +83,8 @@ jobs:
           path: target/vendored-upstreams
           key: vendored-upstreams-${{ hashFiles('scripts/packages/verify-vendored-upstreams.mjs') }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -91,11 +114,24 @@ jobs:
             target/packages
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/osprey-pkg-version*', 'scripts/packages/osprey.lock', 'scripts/install-deslop.sh') }}
           fail-on-cache-miss: true
+      - name: Restore cached FerroUI source and ProGPU host build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/ferroui
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/ferroui-host
+          key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
+          fail-on-cache-miss: true
       - name: timeout on macOS
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
       - name: Lay cached registry packages
         run: scripts/osprey-packages.sh
+      - name: Run FerroUI ProGPU host unit tests on cached build
+        run: (cd src/toolchain/hosts/ferroui && cargo test --release --lib)
       - name: Run golden suites (with coverage on Linux) and Bookstore under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group suites --workers 4 ${{ runner.os == 'Linux' && '--coverage-dir target/coverage' || '' }}
       - name: Upload coverage reports

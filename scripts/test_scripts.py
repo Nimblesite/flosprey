@@ -112,6 +112,9 @@ class CiContract(unittest.TestCase):
                 self.assertNotIn("analyze", needs, f"{name} should not wait on analyze")
         self.assertIn("test-suites", job_needs(jobs["coverage"]))
         self.assertIn("actions/cache", text)
+        self.assertIn("cargo clippy --release --all-targets -- -D warnings", jobs["build"])
+        self.assertIn("cargo test --release --lib", jobs["test-suites"])
+        self.assertIn("enable-cache: false", jobs["analyze"])
 
 
 if __name__ == "__main__":

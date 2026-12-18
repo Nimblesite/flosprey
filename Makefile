@@ -8,7 +8,7 @@ _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
 _LAID = src/osprey/packages/native src/osprey/packages/graphics src/osprey/packages/json src/osprey/packages/.lock
 _EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
 
-.PHONY: $(_EXAMPLES) bookstore-ios _help _setup _lint _test _coverage _ci _bookstore-osprey-ios _clean \
+.PHONY: $(_EXAMPLES) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _bookstore-osprey-ios _clean \
 	_upstream-suites _adaptive-reference _bookstore-reference
 
 ## counter-ios: Run Counter on the iOS Simulator with Osprey.
@@ -40,6 +40,11 @@ _setup:
 _lint: _setup
 	scripts/lint.sh
 
+## _host: Fetch pinned FerroUI, lint the Rust ProGPU host with clippy, and run its unit tests.
+_host:
+	scripts/ferroui.sh >/dev/null
+	(cd src/toolchain/hosts/ferroui && cargo clippy --release --all-targets -- -D warnings && cargo test --release --lib)
+
 ## _test: Suites under GC (with coverage) and ARC and project checks, against scripts/known-failures.txt. ONLY="go_router" narrows it.
 _test: _setup
 	python3 scripts/test.py --compiler $(_COMPILER) $(if $(ONLY),--only $(ONLY),--coverage-dir target/coverage)
@@ -48,8 +53,12 @@ _test: _setup
 _coverage:
 	python3 scripts/coverage.py
 
-## _ci: Run lint, the Osprey test matrix with coverage, and the coverage ratchet gate locally.
-_ci: _lint _test _coverage
+## _ci: Run lint, FerroUI host checks, the Osprey test matrix with coverage, and the coverage ratchet gate locally.
+_ci: _lint _host _test _coverage
+
+## _fidelity: Draw each fixture with stock Flutter and Osprey+FerroUI ProGPU, scored with CIEDE2000 [FLUTTER-RENDERER-FIDELITY].
+_fidelity: _setup
+	scripts/fidelity/run.sh
 
 ## _bookstore-osprey-ios: Build Bookstore with Osprey (blocked by osprey#678). CHECK_ONLY=1 checks without the Swift host.
 _bookstore-osprey-ios: _setup
