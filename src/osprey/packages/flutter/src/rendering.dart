@@ -612,6 +612,51 @@ RenderNode _layoutFab(Widget w, bool enabled, Widget? child, BuildContext ctx, B
   );
 }
 
+/// What a list tile shows, as `ListTile` names it.
+class TileSlots {
+  final Widget? leading;
+  final Widget? title;
+  final Widget? subtitle;
+  final Widget? trailing;
+  const TileSlots(this.leading, this.title, this.subtitle, this.trailing);
+}
+
+/// The height of a Material 3 list tile: 72 with a subtitle, 56 without, 48 when dense.
+double _tileHeight(bool dense, Widget? subtitle) => dense ? 48.0 : (_isPresent(subtitle) ? 72.0 : 56.0);
+
+/// `node` at `x`, centred in `height`.
+RenderNode _centredAt(RenderNode node, double x, double height) =>
+    _shiftNode(node, Offset(dx: x, dy: (height - node.size.height) * 0.5));
+
+/// The children of a list tile as Material 3 places them: 16 before the content and 24 after, the leading
+/// and trailing widgets centred at the ends and the text 16 from each.
+List<RenderNode> _tileChildren(TileSlots slots, double height, BuildContext ctx, double width) {
+  final ends = BoxConstraints.loose(Size(width: 48.0, height: height));
+  final leading = _layoutOptional(slots.leading, ctx, ends);
+  final trailing = _layoutOptional(slots.trailing, ctx, ends);
+  final start = 16.0 + (leading.size.width > 0.0 ? leading.size.width + 16.0 : 0.0);
+  final end = width - 24.0 - trailing.size.width;
+  final room = end - start - (trailing.size.width > 0.0 ? 16.0 : 0.0);
+  final text = _tileText(slots, Offset(dx: start, dy: height), ctx, room);
+  final placed = foldList(text, [_centredAt(leading, 16.0, height)], (nodes, line) => listAppend(nodes, line));
+  return listAppend(placed, _centredAt(trailing, end, height));
+}
+
+/// The text of a list tile `room` wide, starting at `place.dx` and centred in a height of `place.dy`: the
+/// title in `bodyLarge` over the subtitle in `bodyMedium` and `onSurfaceVariant`.
+List<RenderNode> _tileText(TileSlots slots, Offset place, BuildContext ctx, double room) {
+  final theme = ctx.theme;
+  final loose = BoxConstraints.loose(Size(width: room, height: place.dy));
+  final title = _layoutOptional(slots.title, _withTextStyle(ctx, theme.textTheme.bodyLarge), loose);
+  final quiet = theme.textTheme.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant);
+  final subtitle = _layoutOptional(slots.subtitle, _withTextStyle(ctx, quiet), loose);
+  final top = (place.dy - title.size.height - subtitle.size.height) * 0.5;
+  return [
+    _shiftNode(title, Offset(dx: place.dx, dy: top)),
+    _shiftNode(subtitle, Offset(dx: place.dx, dy: top + title.size.height)),
+  ];
+}
+
 RenderNode _wrapChild(Widget w, String kind, RenderNode child) {
   return RenderNode(widget: w, kind: kind, size: child.size, children: [child]);
 }
@@ -723,17 +768,12 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       widget,
       'ListTile',
       constraints.maxWidth,
-      dn ? 48.0 : (_isPresent(sub) ? 72.0 : 56.0),
+      _tileHeight(dn, sub),
       constraints,
       color: sel ? ctx.theme.colorScheme.primary : Colors.transparent,
       enabled: en && _isPresent(ot),
       checked: sel,
-      children: [
-        _layoutOptional(ld, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0))),
-        _layoutOptional(t, ctx, BoxConstraints.loose(Size(width: constraints.maxWidth, height: 48.0))),
-        _layoutOptional(sub, ctx, BoxConstraints.loose(Size(width: constraints.maxWidth, height: 24.0))),
-        _layoutOptional(tr, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0))),
-      ],
+      children: _tileChildren(TileSlots(leading: ld, title: t, subtitle: sub, trailing: tr), _tileHeight(dn, sub), ctx, constraints.maxWidth),
     ),
     LinearProgressIndicator(value: final v, color: final c, backgroundColor: final bg, minHeight: final mh) =>
       _layoutLinearProgress(widget, v, c, bg, mh, ctx, constraints),

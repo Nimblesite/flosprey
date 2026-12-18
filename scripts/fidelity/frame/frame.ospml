@@ -2,6 +2,7 @@
 // display-list commands it emits reach the host, which draws them with FerroUI's ProGPU renderer.
 namespace frame
 
+import fixture::BookListFixture
 import fixture::CounterFixture
 import fixture::DividerFixture
 import flutter::Material
@@ -43,6 +44,7 @@ framed work = try (Material::RootBinding_scope work) ?: -1
 
 // The fixture the host names, or -1 for a name no fixture has.
 fixture (name : string, w, h) = match name
+    "booklist" => framed (\() => paint (BookListFixture::buildBookList (), w, h))
     "counter" => framed (\() => paint (CounterFixture::buildCounter (), w, h))
     "divider" => framed (\() => paint (DividerFixture::buildDivider (), w, h))
     _ => -1

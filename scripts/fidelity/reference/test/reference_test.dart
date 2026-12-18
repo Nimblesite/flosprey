@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../lib/booklist.dart';
 import '../lib/counter.dart';
 import '../lib/divider.dart';
 
@@ -15,7 +16,7 @@ final String fonts = Platform.environment['FIDELITY_FONTS']!;
 final String frames = Platform.environment['FIDELITY_FRAMES']!;
 
 /// Each fixture of `fixtures.txt` by name.
-final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter};
+final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter, 'booklist': buildBookList};
 
 Future<void> loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);

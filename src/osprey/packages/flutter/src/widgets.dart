@@ -21,6 +21,7 @@ class ColorScheme {
   final int onPrimaryContainer;
   final int surface;
   final int onSurface;
+  final int onSurfaceVariant;
   final int surfaceContainerLow;
   final int surfaceContainerHighest;
   final int shadow;
@@ -33,6 +34,7 @@ class ColorScheme {
     this.onPrimaryContainer = 0xFF4F378B,
     this.surface = 0xFFFEF7FF,
     this.onSurface = 0xFF1D1B20,
+    this.onSurfaceVariant = 0xFF49454F,
     this.surfaceContainerLow = 0xFFF7F2FA,
     this.surfaceContainerHighest = 0xFFE6E0E9,
     this.shadow = 0xFF000000,
@@ -49,6 +51,7 @@ class ColorScheme {
     onPrimaryContainer: 0xFFEADDFF,
     surface: 0xFF141218,
     onSurface: 0xFFE6E0E9,
+    onSurfaceVariant: 0xFFCAC4D0,
     surfaceContainerLow: 0xFF1D1B20,
     surfaceContainerHighest: 0xFF36343B,
     shadow: 0xFF000000,

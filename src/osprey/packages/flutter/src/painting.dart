@@ -176,6 +176,18 @@ class TextStyle {
     this.height,
     this.leadingDistribution,
   });
+
+  /// This style in another `color`.
+  TextStyle copyWith({required int color}) => TextStyle(
+    fontSize: fontSize,
+    color: color,
+    weight: weight,
+    fontWeight: fontWeight,
+    fontFamily: fontFamily,
+    letterSpacing: letterSpacing,
+    height: height,
+    leadingDistribution: leadingDistribution,
+  );
 }
 
 /// One line of text as a text engine shapes it: its advance `width` with letter spacing, and the
