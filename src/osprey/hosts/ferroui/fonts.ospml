@@ -1,0 +1,116 @@
+// [FLUTTER-RENDERER-TEXT] The Material fonts, served to FerroUI's text from their files and measured from their tables.
+namespace flutter_ferroui_fonts
+
+import ferroui
+
+type Metrics = Metrics(ascent : float, descent : float)
+
+// The font files of Flutter's Material fonts the port draws with.
+files = ["Roboto-Regular.ttf", "Roboto-Medium.ttf", "Roboto-Bold.ttf", "MaterialIcons-Regular.otf"]
+
+// The face a Flutter family takes at a weight: its file, the family FerroUI knows it by, and the weight it has.
+file (family, weight) = match family == "MaterialIcons"
+    true => "MaterialIcons-Regular.otf"
+    false => match weight >= 700
+        true => "Roboto-Bold.ttf"
+        false => match weight >= 500
+            true => "Roboto-Medium.ttf"
+            false => "Roboto-Regular.ttf"
+
+familyName family = match family == "MaterialIcons"
+    true => "Material Icons"
+    false => "Roboto"
+
+faceWeight (family, weight) = match file (family, weight)
+    "Roboto-Bold.ttf" => 700
+    "Roboto-Medium.ttf" => 500
+    _ => 400
+
+// Serves one font file to this process's text: the file's path, or an Error naming it.
+registerFile (folder, name) =
+    path = "${folder}/${name}"
+    url = ferroui::CFURLCreateFromFileSystemRepresentation (ferroui::osprey_ffi_null (), path, length path, false)
+    served = ferroui::CTFontManagerRegisterFontsForURL (url, ferroui::scopeProcess, ferroui::osprey_ffi_null ())
+    ferroui::CFRelease url
+    match served
+        true => Success(value = path)
+        false => Error(message = "the font ${path} could not be served")
+
+// Serves every Material font in `folder`: how many, or the first that failed.
+register folder = foldList (files, Success(value = 0), \(served, name) => serveNext (served, folder, name))
+
+serveNext (served, folder, name) = match served
+    Success count => match registerFile (folder, name)
+        Success _ => Success(value = satAdd (count, 1))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// The big-endian unsigned number of `count` bytes at `at` of `bytes`, whose length the caller checked.
+unsigned (bytes, at, count) = foldList (toList (range (at, satAdd (at, count))), 0, \(sum, index) => satAdd (satMul (sum, 256), listGet (bytes, index) ?: 0))
+
+// The big-endian signed 16-bit number at `at`.
+signed16 (bytes, at) =
+    value = unsigned (bytes, at, 2)
+    match value >= 32768
+        true => satSub (value, 65536)
+        false => value
+
+// `bytes`, or an Error when they are fewer than `count`.
+atLeast (bytes, count, what) = match listLength bytes >= count
+    true => Success(value = bytes)
+    false => Error(message = "${what}: ${listLength bytes} bytes, wanted ${count}")
+
+// The `tag` (four ASCII bytes as one number) of the table record `index`, and its offset.
+recordOffset (bytes, tag, index) =
+    at = satAdd (12, satMul (index, 16))
+    match unsigned (bytes, at, 4) == tag
+        true => unsigned (bytes, satAdd (at, 8), 4)
+        false => -1
+
+firstOffset (bytes, tag, found, index) = match found >= 0
+    true => found
+    false => recordOffset (bytes, tag, index)
+
+// The offset of table `tag` in the table directory `bytes`, whose length the caller checked, or an Error.
+tableOffset (bytes, tag) =
+    found = foldList (toList (range (0, unsigned (bytes, 4, 2))), -1, \(offset, index) => firstOffset (bytes, tag, offset, index))
+    match found >= 0
+        true => Success(value = found)
+        false => Error(message = "no table ${tag}")
+
+// The table directory of the font at `path`: its header, then one 16-byte record per table.
+directory path = match readFileBytes (path, 0, 12)
+    Success header => match atLeast (header, 12, path)
+        Success _ => records (path, satAdd (12, satMul (unsigned (header, 4, 2), 16)))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+records (path, count) = match readFileBytes (path, 0, count)
+    Success bytes => atLeast (bytes, count, path)
+    Error message => Error(message = message)
+
+// `count` bytes of table `tag` of the font at `path`.
+table (path, tag, count) = match directory path
+    Success bytes => match tableOffset (bytes, tag)
+        Success offset => tableAt (path, offset, count)
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+tableAt (path, offset, count) = match readFileBytes (path, offset, count)
+    Success bytes => atLeast (bytes, count, path)
+    Error message => Error(message = message)
+
+// The tags `head` and `hhea`.
+headTag = 1751474532
+hheaTag = 1751672161
+
+// The ascent and descent of the font at `path` per unit of size: its `hhea` metrics over its `head` units per em.
+unitMetrics path = match table (path, headTag, 20)
+    Success head => match table (path, hheaTag, 8)
+        Success hhea => scaled (unsigned (head, 18, 2), signed16 (hhea, 4), signed16 (hhea, 6))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+scaled (em, ascender, descender) = match em > 0
+    true => Success(value = Metrics(ascent = toFloat ascender / toFloat em, descent = toFloat (satSub (0, descender)) / toFloat em))
+    false => Error(message = "a font with no units per em")

@@ -1,0 +1,81 @@
+// [FLUTTER-RENDERER-DISPLAY-LIST] A frame's display list for FerroUI's C ABI: recorded outside any callback (text laid
+// out, shadows resolved, brushes made), then replayed by a render callback with total drawing calls only.
+namespace flutter_ferroui_paint
+
+import ferroui
+import flutter_ferroui_fonts
+import flutter_ferroui_text
+import flutter_ferroui_shapes
+
+type Op = Fill(x : float, y : float, w : float, h : float, radius : float, brush : int) | Stroke(x : float, y : float, w : float, h : float, radius : float, pen : int) | Cast(x : float, y : float, w : float, h : float, radius : float, argb : int, fall : float, blur : float, spread : float) | Oval(x : float, y : float, w : float, h : float, brush : int) | Glyphs(layout : int, x : float, top : float)
+
+// One of the two shadows Flutter's engine casts under a raised surface, as multiples of its elevation: how far it
+// falls, how much it grows, the sigma of its Gaussian edge, and its share of the colour's alpha in thousandths.
+type Light = Light(fall : float, spread : float, sigma : float, alpha : int)
+
+// Skia's ambient shadow (`kAmbientAlpha` 0.039, a ramp half the elevation wide), as the Gaussian that fits it.
+ambient = Light(fall = 0.0, spread = 0.19, sigma = 0.10, alpha = 28)
+
+// Skia's spot shadow (`kSpotAlpha` 0.25 under a light of radius 800 at height 600), as the Gaussian that fits it.
+spot = Light(fall = 0.98, spread = -0.18, sigma = 0.645, alpha = 246)
+
+// Pulling the casting shape in by this much, and spreading its shadow by as much, keeps shadow under the shape's
+// antialiased edge, as Flutter paints the shadow whole.
+shadowInset = 0.5
+
+// How far a shape can be pulled in and keep its corners' kind.
+inset (w, h, radius) = match w > 2.0 * shadowInset && h > 2.0 * shadowInset && (radius == 0.0 || radius > shadowInset)
+    true => shadowInset
+    false => 0.0
+
+// The ARGB of `argb` with its alpha scaled by `thousandths`.
+shaded (argb, thousandths) =
+    opacity = intDiv (argb, 16777216)
+    alpha = intDiv (satAdd (satMul (opacity, thousandths), 500), 1000)
+    satAdd (satMul (alpha, 16777216), satSub (argb, satMul (opacity, 16777216)))
+
+// The box shadow `light` casts at `elevation` under a rounded rectangle; a blur radius has sigma 0.288675 * blur + 0.5.
+cast (light, x, y, w, h, radius, elevation, argb) =
+    pull = inset (w, h, radius)
+    blur = max (0.0, (light.sigma * elevation - 0.5) / 0.288675)
+    Cast(x = x + pull, y = y + pull, w = w - 2.0 * pull, h = h - 2.0 * pull, radius = radius - pull,
+         argb = shaded (argb, light.alpha), fall = light.fall * elevation, blur = blur, spread = light.spread * elevation + pull)
+
+// [FLUTTER-RENDERER-SHADOW] Flutter's `Canvas.drawShadow` at `elevation`: ambient all round, spot from above.
+shadow (x, y, w, h, radius, elevation, argb) =
+    [cast (ambient, x, y, w, h, radius, elevation, argb), cast (spot, x, y, w, h, radius, elevation, argb)]
+
+// A rounded rectangle's border, drawn inside its bounds as `BorderSide.strokeAlignInside` does.
+stroke (x, y, w, h, radius, width, argb) = match width <= 0.0 || intDiv (argb, 16777216) == 0
+    true => []
+    false => [Stroke(x = x + width / 2.0, y = y + width / 2.0, w = max (0.0, w - width), h = max (0.0, h - width),
+                     radius = max (0.0, radius - width / 2.0), pen = ferroui::ferro_draw_pen (argb, width))]
+
+// One shape recorded with `fonts`.
+recordShape (fonts, shape) = match shape
+    flutter_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
+    flutter_ferroui_shapes::StrokeShape x y w h radius width argb => stroke (x, y, w, h, radius, width, argb)
+    flutter_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (x, y, w, h, radius, elevation, argb)
+    flutter_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
+    flutter_ferroui_shapes::TextShape run x y size argb => glyphs (flutter_ferroui_text::glyphs (fonts, run, x, y, size, argb))
+
+// A laid-out run as ops.
+glyphs laid = mapList (laid.placed, \(placed) => Glyphs(layout = placed.layout, x = placed.x, top = laid.top))
+
+// Every shape of a frame, recorded with `fonts`.
+record (fonts, shapes) = foldList (shapes, [], \(recorded, shape) => listConcat (recorded, recordShape (fonts, shape)))
+
+// Draws one recorded op on `context`.
+draw (context, op) = match op
+    Fill x y w h radius brush => ferroui::ferro_draw_rect (context, x, y, w, h, radius, radius, brush, 0)
+    Stroke x y w h radius pen => ferroui::ferro_draw_rect (context, x, y, w, h, radius, radius, 0, pen)
+    Cast x y w h radius argb fall blur spread => ferroui::ferro_draw_shadow (context, x, y, w, h, radius, 0, argb, 0.0, fall, blur, spread, false)
+    Oval x y w h brush => ferroui::ferro_draw_ellipse (context, x, y, w, h, brush, 0)
+    Glyphs layout x top => ferroui::ferro_draw_text_layout (context, layout, x, top)
+
+// Replays `ops` on `context`: how many drew, from a render callback.
+counted (context, drawn, op) = match draw (context, op) == 0
+    true => satAdd (drawn, 1)
+    false => drawn
+
+replay (context, ops) = foldList (ops, 0, \(drawn, op) => counted (context, drawn, op))

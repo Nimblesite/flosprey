@@ -1,0 +1,108 @@
+// [FLUTTER-RENDERER-TEXT] Text as FerroUI lays it out: runs measured and shaped by its text layouts, in the Material
+// fonts served from their files, with each glyph followed by the run's letter spacing.
+namespace flutter_ferroui_text
+
+import ferroui
+import flutter_ferroui_fonts
+import flutter_ferroui_shapes
+import flutter::Painting
+
+// The Material fonts a host serves: their folder and each file's metrics per unit of size.
+type Fonts = Fonts(folder : string, metrics : Map<string, flutter_ferroui_fonts::Metrics>)
+
+// A layout placed at its left edge, and the layouts of a run with the top of their line.
+type Placed = Placed(layout : int, x : float)
+type Laid = Laid(placed : List<Placed>, top : float)
+
+addMetrics (folder, loaded, name) = match loaded
+    Success metrics => match flutter_ferroui_fonts::unitMetrics "${folder}/${name}"
+        Success unit => Success(value = mapSet (metrics, name, unit))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// Serves the Material fonts in `folder` and reads their metrics, or the first failure.
+load folder = match flutter_ferroui_fonts::register folder
+    Success _ => match foldList (flutter_ferroui_fonts::files, Success(value = {}), \(loaded, name) => addMetrics (folder, loaded, name))
+        Success metrics => Success(value = Fonts(folder = folder, metrics = metrics))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// The metrics of the face `family` takes at `weight`, scaled to `size`.
+metrics (fonts, family, weight, size) = match mapGet (fonts.metrics, flutter_ferroui_fonts::file (family, weight))
+    Success unit => flutter_ferroui_fonts::Metrics(ascent = unit.ascent * size, descent = unit.descent * size)
+    Error _ => flutter_ferroui_fonts::Metrics(ascent = size, descent = 0.0)
+
+// A layout of `text` in the face `family` takes at `weight`, at `size`.
+layout (text, family, weight, size) =
+    name = flutter_ferroui_fonts::familyName family
+    ferroui::ferro_text_layout_create (text, length text, name, length name, size, toInt32 (flutter_ferroui_fonts::faceWeight (family, weight)), 0)
+
+// The advance of `text` with no letter spacing, its trailing spaces included: a layout's width drops trailing
+// white space (no-break spaces too), so `text` is measured before a bar, whose own advance is then taken off.
+advance (text, family, weight, size) =
+    widthOf ("${text}|", family, weight, size) - widthOf ("|", family, weight, size)
+
+widthOf (text, family, weight, size) =
+    measured = layout (text, family, weight, size)
+    width = ferroui::ferro_text_layout_width measured
+    _ = ferroui::ferro_release measured
+    width
+
+
+// The characters of `text` from byte `at`: one at each byte a character starts at.
+characters (text, at) = foldList (toList (range (at, length text)), [], \(found, index) => withCharacter (found, text, index))
+
+withCharacter (found, text, index) = match codePointAt (text, index)
+    Success point => match fromCodePoint point
+        Success character => listAppend (found, character)
+        Error _ => found
+    Error _ => found
+
+// The width of `text`, each glyph followed by `spacing`.
+width (text, family, weight, size, spacing) =
+    advance (text, family, weight, size) + spacing * toFloat (listLength (characters (text, 0)))
+
+// The text layout handler measures with: Flutter's `TextMetrics` of one line.
+measure (fonts, text, family, weight, size, spacing) =
+    rise = metrics (fonts, family, weight, size)
+    Painting::TextMetrics(width = width (text, family, weight, size, spacing), ascent = rise.ascent, descent = rise.descent)
+
+// The characters a run draws: its icon's code point, or its text.
+shown run = match run.codePoint == 0
+    true => run.text
+    false => fromCodePoint run.codePoint ?: run.text
+
+// The text of the first `count` of `characters`.
+prefix (characters, count) =
+    foldList (listDrop (listReverse characters, satSub (listLength characters, count)), "", \(text, character) => "${character}${text}")
+
+// Where character `index` of `characters` starts: the advance of the text through it, its kerning with the one
+// before included, less its own advance, letter-spaced by `spacing`.
+pen (characters, index, family, weight, size, spacing) =
+    through = advance (prefix (characters, satAdd (index, 1)), family, weight, size)
+    through - advance (listGet (characters, index) ?: "", family, weight, size) + spacing * toFloat index
+
+// The left edge of each of `characters` from the run's origin, then its right end.
+edges (characters, family, weight, size, spacing) =
+    count = listLength characters
+    starts = mapList (toList (range (0, count)), \(index) => pen (characters, index, family, weight, size, spacing))
+    listAppend (starts, advance (prefix (characters, count), family, weight, size) + spacing * toFloat count)
+
+// A layout of each character of `text` at its pen from `x`: FerroUI draws a layout's glyphs without the kerning
+// its width counts, so each is placed where Flutter's shaping puts it.
+placed (text, run, x, size) =
+    characters = characters (text, 0)
+    starts = edges (characters, run.family, run.weight, size, run.spacing)
+    origin = x + run.spacing / 2.0
+    mapList (toList (range (0, listLength characters)), \(index) => placedAt (listGet (characters, index) ?: "", run, size, origin + (listGet (starts, index) ?: 0.0)))
+
+placedAt (character, run, size, x) = Placed(layout = layout (character, run.family, run.weight, size), x = x)
+
+// A run of text with its baseline at `y`, laid out and inked.
+glyphs (fonts, run, x, y, size, argb) =
+    brush = ferroui::ferro_draw_brush argb
+    Laid(placed = mapList (placed (shown run, run, x, size), \(laid) => inked (laid, brush)), top = y + run.baseline - (metrics (fonts, run.family, run.weight, size)).ascent)
+
+inked (laid, brush) =
+    _ = ferroui::ferro_text_layout_set_brush (laid.layout, brush)
+    laid

@@ -1,5 +1,5 @@
 // [FLUTTER-RENDERER-FIDELITY] Each fixture laid out and painted by the Dart-flavor Flutter port. Only the
-// display-list commands it emits reach the host, which draws them with FerroUI's ProGPU renderer.
+// display-list commands it records reach FerroUI, which draws them through its C ABI (main.ospml).
 namespace frame
 
 import fixture::BookListFixture
@@ -14,35 +14,41 @@ import flutter::Gestures
 import flutter::Material
 import flutter::Painting
 import flutter::Rendering
+import flutter::TextEngine
 import flutter_ferroui_sink
+import dart_core::Errors
+import flutter_ferroui_text
 
 // The fixture `widget` laid out in the `w` by `h` frame, its text measured by the host's engine.
-laid (widget, w, h) = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), flutter_ferroui_sink::measure)
+laid (fonts, widget, w, h) = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), TextEngine::measureText)
 
-paint (widget, w, h) = flutter_ferroui_sink::emit (Rendering::paintRenderTree (laid (widget, w, h)))
+paint (fonts, widget, w, h) = flutter_ferroui_sink::emit (fonts, Rendering::paintRenderTree (laid (fonts, widget, w, h)))
 
 // Taps the `FloatingActionButton` of `widget` `taps` times, then paints the frame the state is left in.
 // The FAB sits at Scaffold's end-float place: 16 from the corner, 56 across, so its centre is 44 in.
-tapped (widget, w, h, taps) = match taps > 0
+tapped (fonts, widget, w, h, taps) = match taps > 0
     true =>
-        _ = Gestures::tapRenderTree (laid (widget, w, h), w - 44.0, h - 44.0)
-        tapped (widget, w, h, taps - 1)
-    false => paint (widget, w, h)
+        _ = Gestures::tapRenderTree (laid (fonts, widget, w, h), w - 44.0, h - 44.0)
+        tapped (fonts, widget, w, h, taps - 1)
+    false => paint (fonts, widget, w, h)
 
-// What `draw` makes of the fixture the host names, or `tap` with its FAB taps, or -1 for a name no fixture has.
-shown (name, draw, tap) = match name
-    "booklist" => draw (BookListFixture::buildBookList ())
-    "counter" => draw (CounterFixture::buildCounter ())
-    "ellipsis" => draw (EllipsisFixture::buildEllipsis ())
-    "divider" => draw (DividerFixture::buildDivider ())
-    "hello" => draw (HelloFixture::buildHello ())
-    "demo" => draw (DemoFixture::buildDemo ())
-    "demo-1" => tap (DemoFixture::buildDemo (), 1)
-    "demo-2" => tap (DemoFixture::buildDemo (), 2)
-    "cards" => draw (CardsFixture::buildCards ())
-    "buttons" => draw (ButtonsFixture::buildButtons ())
+// The fixture the host names drawn after its FAB taps: the commands drawn, or -1 for a name no fixture has.
+shown (fonts, name, w, h) = match name
+    "booklist" => tapped (fonts, BookListFixture::buildBookList (), w, h, 0)
+    "counter" => tapped (fonts, CounterFixture::buildCounter (), w, h, 0)
+    "ellipsis" => tapped (fonts, EllipsisFixture::buildEllipsis (), w, h, 0)
+    "divider" => tapped (fonts, DividerFixture::buildDivider (), w, h, 0)
+    "hello" => tapped (fonts, HelloFixture::buildHello (), w, h, 0)
+    "demo" => tapped (fonts, DemoFixture::buildDemo (), w, h, 0)
+    "demo-1" => tapped (fonts, DemoFixture::buildDemo (), w, h, 1)
+    "demo-2" => tapped (fonts, DemoFixture::buildDemo (), w, h, 2)
+    "cards" => tapped (fonts, CardsFixture::buildCards (), w, h, 0)
+    "buttons" => tapped (fonts, ButtonsFixture::buildButtons (), w, h, 0)
     _ => -1
 
-// One fixture at the C boundary: every store the port and the fixtures keep is scoped to it, and it answers
-// the commands drawn, or -1 when the frame is refused or faults.
-fixture (name : string, w, h) = flutter_ferroui_sink::boundary (\() => shown (name, \(built) => paint (built, w, h), \(built, taps) => tapped (built, w, h, taps)))
+// One fixture: every store the port and the fixtures keep is scoped to it, and it answers the commands drawn, or
+// -1 when the frame is refused or faults.
+fixture (fonts, name : string, w, h) =
+    handle Errors::DartThrow
+        raise _ => -1
+    try (dartRun (\() => shown (fonts, name, w, h))) ?: -1

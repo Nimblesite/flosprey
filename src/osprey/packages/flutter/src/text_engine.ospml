@@ -1,5 +1,5 @@
 // [FLUTTER-RENDERER-TEXT] Algebraic effect connecting `@osprey/flutter` layout to the active host's
-// text engine (ProGPU on macOS/iOS, or `estimateTextMetrics` in headless tests).
+// text engine (FerroUI's text layouts through its C ABI, or `estimateTextMetrics` in headless tests).
 namespace flutter
 
 module TextEngine

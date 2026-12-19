@@ -1,0 +1,93 @@
+// [FLUTTER-RENDERER-FIDELITY] Draws one fixture of frame.ospml with FerroUI's headless renderer through its C ABI and
+// writes it as a PNG: `frame <fixture> <width> <height> <ratio> <font folder> <out.png>`. The cell of each glyph it
+// drew goes to `<out.png>.glyphs`. The fixture is recorded here, outside any callback, and the view's render callback
+// replays what was recorded.
+// @link: ferroui_capi
+// @link: CoreText
+// @link: CoreFoundation
+namespace frame_main
+
+import ferroui
+import flutter_ferroui_cells
+import flutter_ferroui_paint
+import flutter_ferroui_sink
+import flutter_ferroui_text
+import frame
+import flutter::TextEngine
+
+mut kept = flutter_ferroui_sink::Recorded(ops = [], shapes = [])
+
+// The render callback of the view: replays the recorded frame.
+render : (Ptr, int, int) -> int32
+render (_, _, context) =
+    _ = flutter_ferroui_paint::replay (context, kept.ops)
+    0
+
+type Request = Request(fixture : string, width : float, height : float, ratio : float, fonts : string, out : string)
+
+number (text, what) = match parseFloat text
+    Success value => Success(value = value)
+    Error _ => Error(message = "${what} ${text} is not a number")
+
+request arguments = match arguments
+    [fixture, width, height, ratio, fonts, out] =>
+        use w <- andThen (number (width, "width"))
+        use h <- andThen (number (height, "height"))
+        use r <- andThen (number (ratio, "ratio"))
+        Success(value = Request(fixture = fixture, width = w, height = h, ratio = r, fonts = fonts, out = out))
+    _ => Error(message = "usage: frame <fixture> <width> <height> <ratio> <font folder> <out.png>")
+
+// Records the fixture, keeping its frame: the commands it drew, or an Error when it was refused.
+recordFixture (fonts, ask) =
+    handle flutter_ferroui_sink::KeepOps
+        keepOps next => kept := next
+    handle TextEngine::TextMeasure
+        measure q => flutter_ferroui_text::measure (fonts, q.text, q.family, q.weight, q.size, q.spacing)
+    match frame::fixture (fonts, ask.fixture, ask.width, ask.height) >= 0
+        true => Success(value = listLength kept.ops)
+        false => Error(message = "the frame refused fixture ${ask.fixture}")
+
+// A window whose one view replays the kept frame, laid out at the fixture's size and scale.
+window ask =
+    view = ferroui::ferro_class_register ("FlutterView", 11, toInt32 ferroui::baseControl)
+    _ = ferroui::ferro_class_on_render (view, render)
+    shown = ferroui::ferro_create ferroui::windowTypeId
+    _ = ferroui::ferro_set_handle (shown, ferroui::contentPropertyId, ferroui::ferro_create view)
+    _ = ferroui::ferro_show shown
+    _ = ferroui::ferro_headless_resize (shown, ask.width, ask.height, ask.ratio)
+    shown
+
+// Renders the window and writes its PNG.
+write (shown, out) = match ferroui::ferro_headless_render shown > 0 && ferroui::ferro_headless_png_write (shown, out, length out) == 0
+    true => Success(value = out)
+    false => Error(message = "FerroUI did not render ${out}: ${ferroui::ferro_last_error ()}")
+
+draw ask = match flutter_ferroui_text::load ask.fonts
+    Success fonts =>
+        _ = ferroui::ferro_headless_init (0, 0)
+        match recordFixture (fonts, ask)
+            Success drawn => written (fonts, ask, drawn)
+            Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// The recorded frame rendered to its PNG, with its glyph cells beside it.
+written (fonts, ask, drawn) = match write (window ask, ask.out)
+    Success _ => match writeFile ("${ask.out}.glyphs", flutter_ferroui_cells::lines (flutter_ferroui_cells::cells (fonts, ask.ratio, kept.shapes)))
+        Success _ => Success(value = drawn)
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// The fixture drawn, or why not; a fault while drawing is a failure like any other.
+outcome arguments = match request arguments
+    Success ask => match try draw ask
+        Success drawn => drawn
+        Error fault => Error(message = "the frame faulted: ${fault}")
+    Error message => Error(message = message)
+
+main () = match outcome (args ())
+    Success drawn =>
+        print "${drawn} commands drawn"
+        0
+    Error message =>
+        print message
+        1

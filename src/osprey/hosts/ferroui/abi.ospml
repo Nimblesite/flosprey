@@ -1,0 +1,46 @@
+// [FLUTTER-RENDERER-HOST] The calls of FerroUI's C ABI (`ferroui.h`, docs/c-abi.md of FerroUI) the Flutter host makes,
+// and the CoreText call that serves the Material fonts. Each drawing call is total (`![]`): a render callback replays
+// a recorded frame with them, and C callbacks run only code that terminates.
+namespace ferroui
+
+extern ferro_headless_init (theme : int32) (accent : int) -> int32
+extern ferro_headless_resize (window : int) (width : float) (height : float) (scale : float) -> int32
+extern ferro_headless_render (window : int) -> int
+extern ferro_headless_png_write (object : int) (path : string) (length : int) -> int32
+extern ferro_create (typeId : int) -> int
+extern ferro_show (window : int) -> int32
+extern ferro_set_handle (object : int) (property : int) (value : int) -> int32
+extern ferro_set_i64 (object : int) (property : int) (value : int) -> int32
+extern ferro_class_register (name : string) (length : int) (base : int32) -> int
+extern ferro_class_on_render (classId : int) (callback : (Ptr, int, int) -> int32) -> int32
+extern ferro_property_register (owner : int) (name : string) (length : int) (kind : int32) (defaultNumber : float) (defaultText : string) (flags : int) -> int
+extern ferro_last_error -> string
+
+extern ferro_draw_brush (argb : int) -> int ![]
+extern ferro_draw_pen (argb : int) (thickness : float) -> int ![]
+extern ferro_draw_rect (context : int) (x : float) (y : float) (width : float) (height : float) (radiusX : float) (radiusY : float) (brush : int) (pen : int) -> int32 ![]
+extern ferro_draw_ellipse (context : int) (x : float) (y : float) (width : float) (height : float) (brush : int) (pen : int) -> int32 ![]
+extern ferro_draw_shadow (context : int) (x : float) (y : float) (width : float) (height : float) (radius : float) (brush : int) (argb : int) (offsetX : float) (offsetY : float) (blur : float) (spread : float) (inset : bool) -> int32 ![]
+extern ferro_draw_text_layout (context : int) (layout : int) (x : float) (y : float) -> int32 ![]
+
+extern ferro_text_layout_create (text : string) (length : int) (family : string) (familyLength : int) (size : float) (weight : int32) (style : int32) -> int ![]
+extern ferro_text_layout_set_brush (layout : int) (brush : int) -> int32 ![]
+extern ferro_text_layout_width (layout : int) -> float ![]
+extern ferro_release (object : int) -> int32 ![]
+
+extern CFURLCreateFromFileSystemRepresentation (allocator : Ptr) (path : string) (length : int) (directory : bool) -> Ptr
+extern CTFontManagerRegisterFontsForURL (url : Ptr) (scope : int) (errors : Ptr) -> bool
+extern CFRelease (object : Ptr)
+extern osprey_ffi_null -> Ptr
+
+// The type and property IDs of FerroUI's API model (`bindings/osprey/full/abi.osp` of FerroUI).
+windowTypeId = 532
+contentPropertyId = 192
+
+// `FERRO_BASE_CONTROL`, `FERRO_SIGNAL_I64` and `FERRO_PROPERTY_AFFECTS_RENDER` of `ferroui.h`.
+baseControl = 1
+signalI64 = 1
+affectsRender = 4
+
+// `kCTFontManagerScopeProcess`: the fonts serve this process only.
+scopeProcess = 1
