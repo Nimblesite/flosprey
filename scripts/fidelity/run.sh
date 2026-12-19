@@ -36,7 +36,7 @@ if [ "$mode" = all ] || [ "$mode" = --reference-only ]; then
     rm -rf "$out/reference/lib" "$out/reference/test"
     mkdir -p "$out/reference/lib"
     cp -R scripts/fidelity/reference/. "$out/reference/"
-    cp scripts/fidelity/fixtures/*.dart "$out/reference/lib/"
+    cp scripts/fidelity/frame/fixtures/*.dart "$out/reference/lib/"
     (cd "$out/reference" && FIDELITY_RATIO=$ratio FIDELITY_FONTS=$fonts FIDELITY_FRAMES=$out \
         FIDELITY_FIXTURES=$here/scripts/fidelity/fixtures.txt "$flutter" test)
     if [ "$mode" = --reference-only ]; then

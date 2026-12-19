@@ -42,3 +42,6 @@ echo "==> Duplication (.deslop.toml)"
 [ "$(target/bin/deslop --version 2>/dev/null)" = "deslop $(sed -n 's/^version=//p' scripts/install-deslop.sh)" ] || scripts/install-deslop.sh target/bin
 target/bin/deslop . --nohtml --nojson --output target/deslop-report --log-to-console --log-level error --no-color
 sed -n 2p target/deslop-report.txt
+
+echo "==> The editor shows no error in any source this repository owns [CI-EDITOR]"
+python3 scripts/check-editor.py --compiler "$(scripts/osprey-compiler.sh)"
