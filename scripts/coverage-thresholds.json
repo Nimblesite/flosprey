@@ -19,7 +19,7 @@
     },
     "flutter_todo": {
       "path": "src/osprey/examples/flutter_todo/src",
-      "threshold": 58.9
+      "threshold": 60.2
     },
     "go_router": {
       "path": "src/osprey/packages/go_router/src",

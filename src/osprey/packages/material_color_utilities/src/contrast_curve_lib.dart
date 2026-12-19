@@ -46,14 +46,11 @@ class ContrastCurve {
   double get(double contrastLevel) {
     if (contrastLevel <= -1.0) {
       return low;
-    }
-    if (contrastLevel < 0.0) { // osprey#713: upstream writes `} else if`
+    } else if (contrastLevel < 0.0) {
       return MathUtils.lerp(low, normal, (contrastLevel - (-1)) / 1);
-    }
-    if (contrastLevel < 0.5) { // osprey#713: upstream writes `} else if`
+    } else if (contrastLevel < 0.5) {
       return MathUtils.lerp(normal, medium, (contrastLevel - 0) / 0.5);
-    }
-    if (contrastLevel < 1.0) { // osprey#713: upstream writes `} else if`
+    } else if (contrastLevel < 1.0) {
       return MathUtils.lerp(medium, high, (contrastLevel - 0.5) / 0.5);
     } else {
       return high;

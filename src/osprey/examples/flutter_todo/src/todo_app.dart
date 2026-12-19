@@ -70,22 +70,21 @@ class AppState extends State<TodoApp> {
     TodoFilter.done => filterList(items, (item) => item.completed),
   };
 
-  Widget buildFilterRow() => Row(
+  Widget _buttonRow(List<Widget> buttons) => Row(
     mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      ElevatedButton(onPressed: () => setFilter(TodoFilter.all), child: const Text('All')),
-      ElevatedButton(onPressed: () => setFilter(TodoFilter.active), child: const Text('Active')),
-      ElevatedButton(onPressed: () => setFilter(TodoFilter.done), child: const Text('Done')),
-    ],
+    children: buttons,
   );
 
-  Widget buildFooterRow() => Row(
-    mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      ElevatedButton(onPressed: () => clearCompleted(), child: const Text('Clear Done')),
-      ElevatedButton(onPressed: () => toggleTheme(), child: const Text('Theme')),
-    ],
-  );
+  Widget buildFilterRow() => _buttonRow([
+    ElevatedButton(onPressed: () => setFilter(TodoFilter.all), child: const Text('All')),
+    ElevatedButton(onPressed: () => setFilter(TodoFilter.active), child: const Text('Active')),
+    ElevatedButton(onPressed: () => setFilter(TodoFilter.done), child: const Text('Done')),
+  ]);
+
+  Widget buildFooterRow() => _buttonRow([
+    ElevatedButton(onPressed: () => clearCompleted(), child: const Text('Clear Done')),
+    ElevatedButton(onPressed: () => toggleTheme(), child: const Text('Theme')),
+  ]);
 
   @override
   Widget build(BuildContext _context) {

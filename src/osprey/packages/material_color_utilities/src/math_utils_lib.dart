@@ -27,8 +27,7 @@ class MathUtils {
   static int signum(double num) {
     if (num < 0.0) {
       return -1;
-    }
-    if (num == 0.0) { // osprey#713: upstream writes `} else if`
+    } else if (num == 0.0) {
       return 0;
     } else {
       return 1;
@@ -49,8 +48,7 @@ class MathUtils {
   static int clampInt(int min, int max, int input) {
     if (input < min) {
       return min;
-    }
-    if (input > max) { // osprey#713: upstream writes `} else if`
+    } else if (input > max) {
       return max;
     }
 
@@ -64,8 +62,7 @@ class MathUtils {
   static double clampDouble(double min, double max, double input) {
     if (input < min) {
       return min;
-    }
-    if (input > max) { // osprey#713: upstream writes `} else if`
+    } else if (input > max) {
       return max;
     }
 

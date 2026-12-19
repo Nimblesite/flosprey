@@ -29,6 +29,11 @@ def job_needs(block: str) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+def gated(floor: float) -> dict:
+    """A thresholds file gating one project, `demo`, at `floor`."""
+    return {"projects": {"demo": {"path": "src/osprey/packages/demo/src", "threshold": floor}}, "exempt": {}}
+
+
 class Ledger(unittest.TestCase):
     def test_every_verdict(self):
         known = {
@@ -75,7 +80,7 @@ class CoverageGate(unittest.TestCase):
                 {"files": {"/Users/dev/x/src/osprey/packages/demo/src/a.dart": {"lines": {"1": 0, "2": 2}}}},
             )
             owned = {"demo": "src/osprey/packages/demo/src"}
-            config = {"projects": {"demo": {"path": "src/osprey/packages/demo/src", "threshold": 100.0}}, "exempt": {}}
+            config = gated(100.0)
             summary, problems = coverage.evaluate(config, [r1, r2], owned)
             self.assertEqual(problems, [])
             self.assertIn("100.0%", summary[0])
@@ -83,7 +88,7 @@ class CoverageGate(unittest.TestCase):
             _, missing_reports = coverage.evaluate(config, [], owned)
             self.assertTrue(missing_reports)
 
-            low_cfg = {"projects": {"demo": {"path": "src/osprey/packages/demo/src", "threshold": 80.0}}, "exempt": {}}
+            low_cfg = gated(80.0)
             _, below_floor = coverage.evaluate(low_cfg, [r1], owned)
             self.assertTrue(any("below" in p for p in below_floor))
 

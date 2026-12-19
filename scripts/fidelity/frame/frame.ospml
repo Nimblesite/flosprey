@@ -16,15 +16,16 @@ import flutter::Painting
 import flutter::Rendering
 import flutter_ferroui_sink
 
-paint (widget, w, h) =
-    root = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), flutter_ferroui_sink::measure)
-    flutter_ferroui_sink::emit (Rendering::paintRenderTree root)
+// The fixture `widget` laid out in the `w` by `h` frame, its text measured by the host's engine.
+laid (widget, w, h) = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), flutter_ferroui_sink::measure)
+
+paint (widget, w, h) = flutter_ferroui_sink::emit (Rendering::paintRenderTree (laid (widget, w, h)))
 
 // Taps the `FloatingActionButton` of `widget` `taps` times, then paints the frame the state is left in.
 // The FAB sits at Scaffold's end-float place: 16 from the corner, 56 across, so its centre is 44 in.
 tapped (widget, w, h, taps) = match taps > 0
     true =>
-        _ = Gestures::tapRenderTree (Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), flutter_ferroui_sink::measure), w - 44.0, h - 44.0)
+        _ = Gestures::tapRenderTree (laid (widget, w, h), w - 44.0, h - 44.0)
         tapped (widget, w, h, taps - 1)
     false => paint (widget, w, h)
 

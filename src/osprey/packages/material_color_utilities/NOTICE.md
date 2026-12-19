@@ -20,14 +20,12 @@ What the released Osprey compiler needs written differently:
 | `0`, `100`, `2` and so on where Dart reads a `double` | `0.0`, `100.0`, `2.0` | [osprey#725](https://github.com/Nimblesite/osprey/issues/725) |
 | `signum(x) * pow(...)` | `toFloat(signum(x)) * pow(...)` | [osprey#731](https://github.com/Nimblesite/osprey/issues/731) |
 | `final nInitialTone = nearer.tone(scheme);` | `final double nInitialTone = …` (and `fInitialTone`) | [osprey#732](https://github.com/Nimblesite/osprey/issues/732) |
-| `if … else if …` chains of `return`s | separate `if`s | [osprey#713](https://github.com/Nimblesite/osprey/issues/713) |
 | `whitePoint ??= …` | `whitePoint = whitePoint ?? …` | [osprey#727](https://github.com/Nimblesite/osprey/issues/727) |
 | `Hct`'s `late` fields set in a constructor body, and its `hue`/`chroma`/`tone` setters | final fields set by a factory and a private generative constructor; no setters | [osprey#704](https://github.com/Nimblesite/osprey/issues/704) |
 | Instance-field caches: `Cam16._viewedArray`, `DynamicColor._hctCache`, `KeyColor._chromaCache` | none; each answer is computed when asked | [osprey#728](https://github.com/Nimblesite/osprey/issues/728) |
 | `TonalPalette.fromList` filling its cache in a `for` loop | a map comprehension | [osprey#733](https://github.com/Nimblesite/osprey/issues/733), [osprey#726](https://github.com/Nimblesite/osprey/issues/726), [osprey#730](https://github.com/Nimblesite/osprey/issues/730) |
 | `ListEquality().equals(asList, other.asList)` from `package:collection` | `asList == other.asList`: Osprey compares lists by value | `package:collection` has no Osprey build ([FLAVOR-DART-FLUTTER-PORT-MATRIX]) |
 | `DynamicColor.fromPalette(...)`, a factory forwarding closures | `DynamicColor(...)`, whose unnamed constructor takes `fromPalette`'s defaults | [osprey#721](https://github.com/Nimblesite/osprey/issues/721) |
-| `DynamicScheme`'s initializer list | a factory forwarding to a private positional constructor | [osprey#722](https://github.com/Nimblesite/osprey/issues/722) |
 | `class SchemeTonalSpot extends DynamicScheme` | the function `schemeTonalSpot(...)` returning that `DynamicScheme` | [osprey#706](https://github.com/Nimblesite/osprey/issues/706), [osprey#736](https://github.com/Nimblesite/osprey/issues/736) |
 | Five tone closures that reach `Contrast` (`onPrimaryContainer`, `secondaryContainer`, `onSecondaryContainer`, `tertiaryContainer`, `onTertiaryContainer`) | the same bodies inside `attempt`, read back by `_withoutArith` | [osprey#740](https://github.com/Nimblesite/osprey/issues/740) |
 | `material_dynamic_colors.dart` reaching `TonalPalette.getHct` through other imports | `import 'tonal_palette_lib.dart';` | [osprey#734](https://github.com/Nimblesite/osprey/issues/734) |

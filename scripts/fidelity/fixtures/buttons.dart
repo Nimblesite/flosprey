@@ -42,14 +42,14 @@ class FilledButtonApp extends StatelessWidget {
                   const SizedBox(height: 30),
                   const Text('Filled tonal'),
                   const SizedBox(height: 15),
-                  // osprey#718, osprey#721: upstream writes `FilledButton.tonal(`.
+                  // osprey#752: upstream writes `FilledButton.tonal(`.
                   FilledButton(
                     tonal: true,
                     onPressed: () {},
                     child: const Text('Enabled'),
                   ),
                   const SizedBox(height: 30),
-                  // osprey#718, osprey#721: upstream writes `const FilledButton.tonal(`.
+                  // osprey#752: upstream writes `const FilledButton.tonal(`.
                   const FilledButton(
                     tonal: true,
                     onPressed: null,

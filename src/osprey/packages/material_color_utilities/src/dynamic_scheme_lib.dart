@@ -70,46 +70,19 @@ class DynamicScheme {
   /// Given a tone, produces a reddish, colorful, color.
   final TonalPalette errorPalette;
 
-  // osprey#722: upstream's generative constructor sets `sourceColorArgb` and `errorPalette` in its
-  // initializer list, which the Dart flavor drops; this factory computes them for [DynamicScheme._].
-  factory DynamicScheme({
-    required Hct sourceColorHct,
-    required Variant variant,
-    double contrastLevel = 0.0,
-    required bool isDark,
-    required TonalPalette primaryPalette,
-    required TonalPalette secondaryPalette,
-    required TonalPalette tertiaryPalette,
-    required TonalPalette neutralPalette,
-    required TonalPalette neutralVariantPalette,
+  DynamicScheme({
+    required this.sourceColorHct,
+    required this.variant,
+    this.contrastLevel = 0.0,
+    required this.isDark,
+    required this.primaryPalette,
+    required this.secondaryPalette,
+    required this.tertiaryPalette,
+    required this.neutralPalette,
+    required this.neutralVariantPalette,
     TonalPalette? errorPalette,
-  }) => DynamicScheme._(
-    sourceColorHct.toInt(),
-    sourceColorHct,
-    variant,
-    isDark,
-    contrastLevel,
-    primaryPalette,
-    secondaryPalette,
-    tertiaryPalette,
-    neutralPalette,
-    neutralVariantPalette,
-    errorPalette ?? TonalPalette.of(25.0, 84.0),
-  );
-
-  DynamicScheme._(
-    this.sourceColorArgb,
-    this.sourceColorHct,
-    this.variant,
-    this.isDark,
-    this.contrastLevel,
-    this.primaryPalette,
-    this.secondaryPalette,
-    this.tertiaryPalette,
-    this.neutralPalette,
-    this.neutralVariantPalette,
-    this.errorPalette,
-  );
+  }) : sourceColorArgb = sourceColorHct.toInt(),
+       errorPalette = errorPalette ?? TonalPalette.of(25.0, 84.0);
 
   static double getRotatedHue(
     Hct sourceColor,

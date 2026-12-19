@@ -1110,9 +1110,8 @@ class Material extends Widget {
 
 /// A Material Design card, matching Flutter's `Card` (elevated, filled, outlined).
 ///
-/// The named constructors set their fields in initializer lists: osprey#718 does not lift a
-/// non-null argument to a nullable `this.` parameter in a named constructor. The unnamed one
-/// takes [variant] as a parameter: its initializer list would be dropped (osprey#722).
+/// The unnamed constructor takes [variant] as a parameter: its initializer list would be dropped
+/// (osprey#722, still open for a subclass in a library).
 class Card extends Widget {
   final int? color;
   final int? shadowColor;
@@ -1142,43 +1141,27 @@ class Card extends Widget {
 
   /// Create a filled variant of Card.
   const Card.filled({
-    int? color,
-    int? shadowColor,
-    int? surfaceTintColor,
-    double? elevation,
-    ShapeBorder? shape,
-    EdgeInsets? margin,
-    Clip? clipBehavior,
-    Widget? child,
-  }) : color = color,
-       shadowColor = shadowColor,
-       surfaceTintColor = surfaceTintColor,
-       elevation = elevation,
-       shape = shape,
-       margin = margin,
-       clipBehavior = clipBehavior,
-       child = child,
-       variant = 'filled';
+    this.color,
+    this.shadowColor,
+    this.surfaceTintColor,
+    this.elevation,
+    this.shape,
+    this.margin,
+    this.clipBehavior,
+    this.child,
+  }) : variant = 'filled';
 
   /// Create an outlined variant of Card.
   const Card.outlined({
-    int? color,
-    int? shadowColor,
-    int? surfaceTintColor,
-    double? elevation,
-    ShapeBorder? shape,
-    EdgeInsets? margin,
-    Clip? clipBehavior,
-    Widget? child,
-  }) : color = color,
-       shadowColor = shadowColor,
-       surfaceTintColor = surfaceTintColor,
-       elevation = elevation,
-       shape = shape,
-       margin = margin,
-       clipBehavior = clipBehavior,
-       child = child,
-       variant = 'outlined';
+    this.color,
+    this.shadowColor,
+    this.surfaceTintColor,
+    this.elevation,
+    this.shape,
+    this.margin,
+    this.clipBehavior,
+    this.child,
+  }) : variant = 'outlined';
 }
 
 /// A thin horizontal line with padding, matching Flutter's `Divider`.
@@ -1261,7 +1244,8 @@ class FilledButton extends Widget {
   final Widget? child;
 
   /// Flutter's private `_variant`, set by `FilledButton.tonal`. Here a named parameter of the
-  /// unnamed constructor: `FilledButton.tonal` cannot be written (osprey#718, osprey#721).
+  /// unnamed constructor: an initializer list on either constructor fails the callback's
+  /// field-effect check (osprey#752).
   final bool tonal;
 
   /// Create a FilledButton.

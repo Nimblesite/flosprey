@@ -30,12 +30,16 @@ drawn results = match foldList (results, 0, \(sum, status) => satAdd (sum, statu
     true => length results
     false => -1
 
+// The host's drawing of a rounded rect with one measure beyond its radius, a stroke width or an elevation. Each
+// command ends in its depth in the frame, which no host draws.
+measuredRect op = \(x, y, width, height, radius, measure, color, _) => op (x, y, width, height, radius, measure, color)
+
 // Sends every command of `ops` to the linked FerroUI host, returning the count drawn or -1 on refusal.
 emit ops = drawn (Rendering::mapDrawOps (
     ops,
     \(x, y, width, height, radius, color, _) => flutter_host_rect (x, y, width, height, radius, color),
-    \(x, y, width, height, radius, strokeWidth, color, _) => flutter_host_stroke_rect (x, y, width, height, radius, strokeWidth, color),
-    \(x, y, width, height, radius, elevation, color, _) => flutter_host_shadow (x, y, width, height, radius, elevation, color),
+    measuredRect flutter_host_stroke_rect,
+    measuredRect flutter_host_shadow,
     \(cx, cy, r, color, _) => flutter_host_oval (cx - r, cy - r, r * 2.0, r * 2.0, color),
     \(run, x, y, size, color, _) => flutter_host_text (run.text, run.codePoint, run.fontFamily, run.weight, run.letterSpacing, x, y + run.baseline, size, color)
 ))
@@ -48,6 +52,22 @@ renderWith (w, h, tapped, x, y, start) =
 
 // One frame for `app`, as `runApp` shows it.
 renderWidget (w, h, tapped, x, y, app) = renderWith (w, h, tapped, x, y, \() => Material::runApp app)
+
+// One frame of `app` at the C boundary: the commands drawn, or -1 when refused or faulted.
+frameWidget (w, h, tapped, x, y, app) = boundary (\() => renderWidget (w, h, tapped, x, y, app))
+
+// A host whose entry returns between events keeps its app's state in a file-scope cell of its entry source, which
+// only that source's handler arms may write ([FLAVOR-DART-STATE]): a frame asks them to keep what it leaves.
+effect KeepSnap s
+    keepSnap : s => Unit
+
+// One event of a stateful app: `snap` is restored under `scope`, `render` runs, and the state it leaves is kept.
+kept (scope, restore, snapshot, snap, render) =
+    scope (\() =>
+        _ = restore snap
+        drawn = render ()
+        _ = perform KeepSnap.keepSnap (snapshot ())
+        drawn)
 
 // One frame at the C boundary: the commands `render` drew, or -1 when it faulted. Both an `ArithFault`
 // and a Dart `throw` (list indexing in material_color_utilities; osprey#747) refuse the frame.

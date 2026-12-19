@@ -8,17 +8,17 @@ Widget buildEllipsis() => MaterialApp(
   debugShowCheckedModeBanner: false,
   home: Scaffold(
     body: ListView(
-      children: const [
-        ListTile(
-          title: Text('The Left Hand of Darkness, with a new introduction', overflow: TextOverflow.ellipsis),
-          subtitle: Text('Ursula K. Le Guin, Ace Books, New York, nineteen sixty-nine', overflow: TextOverflow.ellipsis),
-        ),
-        ListTile(
-          title: Text('Too Like the Lightning: Terra Ignota, the first book', overflow: TextOverflow.ellipsis),
-          subtitle: Text('Ada Palmer', overflow: TextOverflow.ellipsis),
-        ),
+      children: [
+        _clipped('The Left Hand of Darkness, with a new introduction', 'Ursula K. Le Guin, Ace Books, New York, nineteen sixty-nine'),
+        _clipped('Too Like the Lightning: Terra Ignota, the first book', 'Ada Palmer'),
         ListTile(title: Text('Kindred', overflow: TextOverflow.ellipsis), subtitle: Text('Octavia E. Butler')),
       ],
     ),
   ),
+);
+
+/// A tile whose `title` and `subtitle` are each too long for their line.
+ListTile _clipped(String title, String subtitle) => ListTile(
+  title: Text(title, overflow: TextOverflow.ellipsis),
+  subtitle: Text(subtitle, overflow: TextOverflow.ellipsis),
 );

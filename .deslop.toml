@@ -2,8 +2,9 @@
 # 2026-12-18: deslop 0.41.0 measured 14.4% (964 of 6,710 lines), mostly the four app hosts and their drivers.
 # 2026-12-18: deslop 0.53.2 measured 6.3% (466 of 7,447 lines) after sharing one host, one pure journey driver,
 #   _layoutAxisDivider, _sizedNode, _finishOp, _cardVariant, and _checkEq/_checkPair.
+# 2026-12-19: 3.4% (146 of 4,322 lines) once direct ports of Flutter's libraries and apps are excluded; ceiling 3%.
 [threshold]
-max_duplication_percent = 6.5
+max_duplication_percent = 3.0
 
 # Upstream code is kept byte-identical (or, in material_color_utilities/src, upstream's files with each
 # change marked by its osprey issue) and never deduplicated; registry copies are not ours.
@@ -12,6 +13,17 @@ exclude = [
   "target/**",
   "src/osprey/packages/*/lib/**",
   "src/osprey/packages/material_color_utilities/src/**",
+  # Direct ports of Flutter's libraries and apps stay as close to upstream as the compiler allows, so they are
+  # never deduplicated: the framework and plugin ports, and the fixtures copied from Flutter's samples.
+  "src/osprey/packages/flutter/src/**",
+  "src/osprey/packages/flutter_test/src/**",
+  "src/osprey/packages/go_router/src/**",
+  "src/osprey/packages/url_launcher/src/**",
+  "src/osprey/packages/window_size/src/**",
+  "scripts/fidelity/fixtures/buttons.dart",
+  "scripts/fidelity/fixtures/cards.dart",
+  "scripts/fidelity/fixtures/demo.dart",
+  "scripts/fidelity/fixtures/hello.dart",
   "src/osprey/packages/collection/**",
   "src/osprey/packages/logging/**",
   "src/osprey/packages/meta/**",

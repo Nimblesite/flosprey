@@ -6,18 +6,12 @@ namespace flutter_ferroui
 import flutter_app::App
 import flutter_ferroui_sink
 
-effect KeepSnap
-    keepSnap : App::AppState_Snapshot => Unit
-
 mut snap = App::AppState_empty ()
 
 // One frame at the C boundary: returns the number of commands drawn, or -1 if refused or faulted.
 frame (w, h, tapped, x, y) =
     flutter_ferroui_sink::boundary (\() =>
-        handle KeepSnap
+        handle flutter_ferroui_sink::KeepSnap
             keepSnap next => snap := next
-        App::AppState_scope (\() =>
-            _ = App::AppState_restore snap
-            drawn = flutter_ferroui_sink::renderWith (w, h, tapped, x, y, App::main)
-            _ = perform KeepSnap.keepSnap (App::AppState_snapshot ())
-            drawn))
+        flutter_ferroui_sink::kept (App::AppState_scope, App::AppState_restore, App::AppState_snapshot, snap,
+        \() => flutter_ferroui_sink::renderWith (w, h, tapped, x, y, App::main)))
