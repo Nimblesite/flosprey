@@ -4,10 +4,13 @@
 //! `BENCH_IDLE_MS` (the screenshot) `frame <ns since epoch> <build ns> <raster ns>` for each frame drawn back to
 //! back for `BENCH_SECONDS`. The window opens without taking focus at `BENCH_X`, `BENCH_Y`.
 
-use ferroui_base::PixelPoint;
+use ferroui_base::{FerroLocator, PixelPoint};
+use ferroui_native::MacOSPlatformOptions;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::fs::OpenOptions;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -32,7 +35,7 @@ struct Run {
     span: Duration,
     /// Where the run is.
     phase: Phase,
-    /// The report so far.
+    /// The frames' report lines so far.
     lines: Vec<String>,
     /// Draws one frame.
     paint: Rc<dyn Fn()>,
@@ -66,6 +69,15 @@ pub fn active() -> bool {
     std::env::var_os("BENCH_OUT").is_some()
 }
 
+/// Keeps a run from taking focus from what the user is typing in: no Dock icon, and no `FerroUI` app delegate,
+/// whose launch handler activates the app.
+pub fn keep_focus() {
+    if active() {
+        let quiet = MacOSPlatformOptions { show_in_dock: false, disable_ferro_app_delegate: true, ..MacOSPlatformOptions::default() };
+        let _bound: &FerroLocator = FerroLocator::current_mutable().bind_to_self(Rc::new(quiet));
+    }
+}
+
 /// The window's top-left corner the run asks for, in screen points.
 #[must_use]
 pub fn position() -> Option<PixelPoint> {
@@ -88,12 +100,13 @@ pub fn frame(build: Duration, raster: Duration) {
         let run = slot.as_mut()?;
         match run.phase {
             Phase::Starting => {
-                run.lines.push(format!("first {}", epoch_ns()));
+                // Written now: run.py screenshots the window once it sees this line.
+                save(&run.out, &format!("first {}\n", epoch_ns()), false);
                 run.phase = Phase::Idle;
                 Some(run.idle)
             }
             Phase::Measuring => {
-                run.lines.push(format!("frame {} {} {}", epoch_ns(), nanos(build), nanos(raster)));
+                run.lines.push(format!("frame {} {} {}\n", epoch_ns(), nanos(build), nanos(raster)));
                 None
             }
             Phase::Idle => None,
@@ -125,13 +138,23 @@ fn measure() {
     drop(DispatcherTimer::run(tick, Duration::ZERO, DispatcherPriority::NORMAL).detach());
 }
 
-/// Writes the report and closes the window.
-fn finish() {
-    let Some(run) = RUN.take() else { return };
-    let mut report = run.lines.join("\n");
-    report.push('\n');
-    if let Err(error) = std::fs::write(&run.out, report) {
+/// Writes `text` to the report, after what is there when `append`.
+fn save(out: &Path, text: &str, append: bool) {
+    let written = OpenOptions::new()
+        .create(true)
+        .write(true)
+        .append(append)
+        .truncate(!append)
+        .open(out)
+        .and_then(|mut file| file.write_all(text.as_bytes()));
+    if let Err(error) = written {
         super::display::log(&format!("bench report not written: {error}"));
     }
+}
+
+/// Appends the frames to the report and closes the window.
+fn finish() {
+    let Some(run) = RUN.take() else { return };
+    save(&run.out, &run.lines.concat(), true);
     (run.close)();
 }

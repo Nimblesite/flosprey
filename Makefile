@@ -10,10 +10,10 @@ _IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
 _MACOS_APPS = demo-macos cards-macos buttons-macos
 _IOS_APPS = demo-ios cards-ios buttons-ios
 
-.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _clean \
-	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _clean \
+	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore _stock-flutter-bench
 
-# ⚠️ Every target here runs Osprey, except the three `_stock-flutter-*` ones at the end: those run Google's real
+# ⚠️ Every target here runs Osprey, except the `_stock-flutter-*` ones at the end: those run Google's real
 # Flutter SDK, quarantined in scripts/stock-flutter/, to draw the reference Osprey is compared against [STOCK-FLUTTER-QUARANTINE].
 
 ## counter-macos: Run Counter on macOS with FerroUI's ProGPU renderer.
@@ -89,6 +89,11 @@ _ci: _lint _host _test _coverage
 _fidelity: _setup
 	scripts/fidelity/run.sh
 
+## _bench: Time startup and frames of the Osprey ports against _stock-flutter-bench's builds (docs/benchmarks); BENCH_X, BENCH_Y place the windows.
+_bench: _setup
+	bash scripts/bench/build.sh
+	"$(_COMPILER)" scripts/bench/bench.py --run
+
 ## _clean: Delete everything the build writes.
 _clean:
 	rm -rf target
@@ -108,3 +113,7 @@ _stock-flutter-adaptive:
 ## _stock-flutter-bookstore: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: Bookstore's tests, the reference. DEVICE=<id> for the journey.
 _stock-flutter-bookstore:
 	bash scripts/stock-flutter/bookstore.sh "$(DEVICE)"
+
+## _stock-flutter-bench: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: build the reference apps _bench times.
+_stock-flutter-bench:
+	bash scripts/stock-flutter/bench.sh

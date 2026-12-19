@@ -173,6 +173,7 @@ pub mod macos {
             rendering_mode: vec![FerroNativeRenderingMode::Metal, FerroNativeRenderingMode::Software],
             ..FerroNativePlatformOptions::default()
         };
+        bench::keep_focus();
         FerroNativePlatform::initialize(options).setup_application_name_with(Some(title));
         ferroui_progpu_rust::initialize();
         ferroui_progpu_rust::initialize_text_shaping();
