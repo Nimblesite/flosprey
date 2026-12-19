@@ -51,5 +51,8 @@ echo "==> Stock Flutter and Dart run only from scripts/stock-flutter/, labelled,
 scripts/check-stock-flutter.sh --self-test
 scripts/check-stock-flutter.sh
 
+echo "==> Host vsync gate self-test [FLUTTER-HOST-VSYNC]"
+scripts/desktop/paced.sh --self-test
+
 echo "==> The editor shows no error in any source this repository owns [CI-EDITOR]"
 python3 scripts/check-editor.py --compiler "$(scripts/osprey-compiler.sh)"
