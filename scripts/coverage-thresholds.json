@@ -27,7 +27,7 @@
     },
     "material_color_utilities": {
       "path": "src/osprey/packages/material_color_utilities/src",
-      "threshold": 77.6
+      "threshold": 77.8
     },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",
@@ -35,6 +35,10 @@
     }
   },
   "exempt": {
+    "dart_ui": {
+      "path": "src/osprey/packages/dart_ui/lib",
+      "reason": "FLUTTER-DIRECT-PORT: Flutter's verbatim dart:ui does not compile yet (osprey#758)"
+    },
     "flutter_test": {
       "path": "src/osprey/packages/flutter_test/src",
       "reason": "FLAVOR-DART-STATIC-TYPES: Option==String and field access on any in finders.dart block compilation"
