@@ -43,6 +43,8 @@ Apps run on the vendored, unedited `packages/flutter/lib`: Flutter's own widgets
 - [ ] [FLUTTER-DIRECT-PORT] Implement `dart:ui`'s `@Native` functions over FerroUI and ProGPU: `PlatformDispatcher` (frames, pointer packets, metrics), `Canvas`, `Picture`, `SceneBuilder`, `Paragraph`. Check: the unchanged `widgets/center_test.dart` passes under GC and ARC.
 - [ ] [FLUTTER-DIRECT-PORT] The counter, demo and Bookstore built on `lib/` with the same `main.dart` as `flutter create`. Check: the gate passes on macOS and iOS, and `src/widgets.dart`, `src/rendering.dart` and `src/gestures.dart` are deleted.
 
+- [ ] [FLUTTER-DIRECT-PORT] Platform look: stock Flutter run on iOS or macOS centres the app bar title (`AppBar._getEffectiveCenterTitle`) and sets text in the system font (`Typography` for `TargetPlatform.iOS` and `.macOS`), while the port and the `flutter test` references use Android's left title and Roboto on both. The port pins `defaultTargetPlatform` to iOS but never consults it. Check: references drawn by `flutter run` on the iOS Simulator and on macOS, and the gate passes against each.
+
 ## Well-known apps [FLUTTER-APPS]
 
 - [ ] [FLUTTER-APP-DEMO] Drop `demo.dart`'s two workarounds: `.fromSeed` once dot shorthands reach static members ([osprey#709](https://github.com/Nimblesite/osprey/issues/709)) and `_MyHomePageState` once the live host can snapshot and restore a private State's store ([osprey#701](https://github.com/Nimblesite/osprey/issues/701)). Check: `demo.dart` is `flutter create`'s `lib/main.dart` plus the fixture directives and `buildDemo`, and still passes the gate.
