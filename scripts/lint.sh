@@ -43,5 +43,9 @@ echo "==> Duplication (.deslop.toml)"
 target/bin/deslop . --nohtml --nojson --output target/deslop-report --log-to-console --log-level error --no-color
 sed -n 2p target/deslop-report.txt
 
+echo "==> Stock Flutter and Dart run only from scripts/stock-flutter/, labelled, reached by no Osprey target [STOCK-FLUTTER-QUARANTINE]"
+scripts/check-stock-flutter.sh --self-test
+scripts/check-stock-flutter.sh
+
 echo "==> The editor shows no error in any source this repository owns [CI-EDITOR]"
 python3 scripts/check-editor.py --compiler "$(scripts/osprey-compiler.sh)"

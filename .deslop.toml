@@ -33,5 +33,5 @@ exclude = [
   "src/osprey/packages/adaptive_navigation/**",
   "src/osprey/packages/flutter_test/tests/**",
   "src/osprey/examples/bookstore/**",
-  "scripts/fidelity/reference/lib/upstream/**",
+  "scripts/stock-flutter/fidelity-project/lib/upstream/**",
 ]

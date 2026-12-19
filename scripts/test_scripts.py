@@ -124,8 +124,9 @@ class CiContract(unittest.TestCase):
         self.assertIn("actions/cache", text)
         self.assertIn("cargo clippy --release --all-targets -- -D warnings", jobs["build"])
         self.assertIn("cargo test --release --lib", jobs["test-suites"])
-        self.assertIn("scripts/fidelity/run.sh --reference-only", jobs["test-fidelity-reference"])
-        self.assertIn("scripts/fidelity/run.sh --osprey-only", jobs["test-fidelity"])
+        self.assertIn("make _stock-flutter-fidelity", jobs["test-fidelity-reference"])
+        self.assertIn("scripts/fidelity/run.sh", jobs["test-fidelity"])
+        self.assertNotIn("_stock-flutter-", jobs["test-fidelity"])
         self.assertIn("enable-cache: false", jobs["analyze"])
 
 
