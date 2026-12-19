@@ -1,9 +1,9 @@
 # Checks that fail on the released compiler, each with the issue that tracks it. scripts/test.py fails when a listed
 # check passes, so delete its line the moment it does: this list only shrinks.
-upstream widgets/center_test.dart [gc]            # FLAVOR-DART-FLUTTER-TEST-WIDGETS: Dart flavor gaps, docs/plans/flutter.md
-upstream widgets/center_test.dart [arc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS
-upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: `this is Animation<double>`
-upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE
+upstream widgets/center_test.dart [gc]            # FLUTTER-DIRECT-PORT: osprey#755 (animation.dart:347), osprey#754 (animations.dart:678)
+upstream widgets/center_test.dart [arc]           # FLUTTER-DIRECT-PORT: osprey#755, osprey#754
+upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: osprey#755 `this as Animation<double>`
+upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE: osprey#755
 check src/osprey/packages/flutter                 # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/flutter/tests           # osprey#687, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
 check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]

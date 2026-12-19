@@ -35,6 +35,13 @@ The four example apps (`counter`, `calculator`, `stopwatch`, `todo`) and three p
 - [ ] [FLUTTER-RENDERER-TEXT] Stock Flutter on Linux, Android and Windows rasterizes text with FreeType, lighter and placed up to 0.75 device pixels from its Core Text frames, and ProGPU matches the Core Text ones. Check: a second set of references drawn by Flutter on Linux, and a ProGPU text option per platform that passes the gate against each.
 - [ ] `BuildContext.measure`, `.textStyle` and `.iconColor` stand in for `DefaultTextStyle.of` and `IconTheme.of` until `InheritedWidget` is ported; `layoutRootMeasured` and `TextMeasurer` are the port's own names for the engine's paragraph metrics. Check: both lookups go through `InheritedWidget` and the three fields are gone.
 
+## Direct port: apps on verbatim Flutter [FLUTTER-DIRECT-PORT]
+
+Apps run on the vendored, unedited `packages/flutter/lib`: Flutter's own widgets, element tree, render objects, `GestureBinding` and `SchedulerBinding`. Taps arrive as `dart:ui` `PointerDataPacket`s, so no tap code is written here. The hand-written `src/*.dart` goes as each piece runs verbatim. Osprey 0.46.1 stops `make _upstream-suites SUITE=widgets/center_test.dart` at `animation.dart:347` ([osprey#755](https://github.com/Nimblesite/osprey/issues/755)) and `animations.dart:678` ([osprey#754](https://github.com/Nimblesite/osprey/issues/754)).
+
+- [ ] [FLUTTER-DIRECT-PORT] `dart:ui` over FerroUI and ProGPU: `PlatformDispatcher` (frames, pointer packets, metrics), `Canvas`, `Picture`, `SceneBuilder`, `Paragraph`. Check: the unchanged `widgets/center_test.dart` passes under GC and ARC.
+- [ ] [FLUTTER-DIRECT-PORT] The counter, demo and Bookstore built on `lib/` with the same `main.dart` as `flutter create`. Check: the gate passes on macOS and iOS, and `src/widgets.dart`, `src/rendering.dart` and `src/gestures.dart` are deleted.
+
 ## Well-known apps [FLUTTER-APPS]
 
 - [ ] [FLUTTER-APP-DEMO] Drop `demo.dart`'s two workarounds: `.fromSeed` once dot shorthands reach static members ([osprey#709](https://github.com/Nimblesite/osprey/issues/709)) and `_MyHomePageState` once the live host can snapshot and restore a private State's store ([osprey#701](https://github.com/Nimblesite/osprey/issues/701)). Check: `demo.dart` is `flutter create`'s `lib/main.dart` plus the fixture directives and `buildDemo`, and still passes the gate.
