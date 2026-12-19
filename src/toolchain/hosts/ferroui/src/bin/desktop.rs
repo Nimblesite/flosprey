@@ -18,6 +18,10 @@ pub mod display;
 pub mod bench;
 
 #[cfg(target_os = "macos")]
+#[path = "../pace.rs"]
+pub mod pace;
+
+#[cfg(target_os = "macos")]
 fn main() -> std::process::ExitCode {
     macos::run()
 }
@@ -27,7 +31,7 @@ fn main() -> std::process::ExitCode {
 pub mod macos {
     #![expect(unsafe_code, reason = "starts the linked Osprey app through its C ABI")]
 
-    use super::bench;
+    use super::{bench, pace};
     use super::display::{capture_frame, log, osprey_main, report, Frame, APP_STAMP};
     use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
     use ferroui_base::input::{FocusManager, IInputRoot, InputElement};
@@ -118,10 +122,10 @@ pub mod macos {
             self.paints.set(self.paints.get().saturating_add(1));
         }
 
-        /// Runs a frame that handles a tap at `point`.
+        /// Asks for a frame that handles a tap at `point`.
         fn tap(&self, point: Point) {
             self.pending_tap.set(Some(point));
-            self.paint();
+            pace::request();
         }
     }
 
@@ -191,13 +195,12 @@ pub mod macos {
         })
     }
 
-    /// Paints on request, taps on a left-button release, and ends the loop when the window closes.
+    /// Asks for a frame on a paint request, taps on a left-button release, and ends the loop when the window closes.
     fn wire_window(state: &Rc<HostState>, cancel: &CancellationToken) {
         let window = &state.window;
         let root = InputElement::new();
         window.set_input_root(Rc::new(InputRoot { root, pointer_over: RefCell::new(None), cursor: RefCell::new(None) }));
-        let on_paint = Rc::downgrade(state);
-        window.set_paint(Some(Rc::new(move |_| on_paint.upgrade().iter().for_each(|st| st.paint()))));
+        window.set_paint(Some(Rc::new(|_| pace::request())));
         let on_input = Rc::downgrade(state);
         window.set_input(Some(Rc::new(move |e| {
             if let (Some(st), Some(ptr)) = (on_input.upgrade(), e.downcast_ref::<RawPointerEventArgs>())
@@ -227,8 +230,8 @@ pub mod macos {
         wire_window(&state, &cancel);
         state.window.set_title(Some(&title));
         state.window.resize(Size::new(393.0, 852.0), WindowResizeReason::Application);
-        let (painter, closer) = (Rc::clone(&state), Rc::clone(&state));
-        bench::start(Rc::new(move || painter.paint()), Rc::new(move || closer.window.dispose()));
+        pace::start(Rc::new({ let painter = Rc::clone(&state); move || painter.paint() }));
+        bench::start(Rc::new({ let closer = Rc::clone(&state); move || closer.window.dispose() }));
         state.window.move_(bench::position().unwrap_or_else(|| PixelPoint::new(160, 120)));
         state.window.show(!bench::active(), false);
         let smoke_ok = Rc::new(Cell::new(true));

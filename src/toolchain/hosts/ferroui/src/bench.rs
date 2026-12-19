@@ -1,12 +1,14 @@
 //! [FLUTTER-BENCH] The desktop host's benchmark mode, on when `BENCH_OUT` names a file.
 //!
-//! It writes, in the line format `scripts/bench/run.py` reads: `first <ns since epoch>` when the first frame is presented, then after
-//! `BENCH_IDLE_MS` (the screenshot) `frame <ns since epoch> <build ns> <raster ns>` for each frame drawn back to
-//! back for `BENCH_SECONDS`. The window opens without taking focus at `BENCH_X`, `BENCH_Y`.
+//! It writes, in the line format `scripts/bench/bench.py` reads: `first <ns since epoch>` when the first frame is
+//! presented, then after `BENCH_IDLE_MS` (the screenshot) `frame <ns since epoch> <build ns> <raster ns>` for each
+//! frame of `BENCH_SECONDS` in which every frame asks for the next, drawn as the display shows them
+//! ([FLUTTER-HOST-VSYNC]). The window opens without taking focus at `BENCH_X`, `BENCH_Y`.
 
+use super::pace;
+use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{FerroLocator, PixelPoint};
 use ferroui_native::MacOSPlatformOptions;
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use std::cell::RefCell;
 use std::fs::OpenOptions;
 use std::io::Write as _;
@@ -21,8 +23,8 @@ enum Phase {
     Starting,
     /// The first frame is up; the screenshot is taken.
     Idle,
-    /// Frames are drawn back to back and recorded.
-    Measuring,
+    /// Each frame asks for the next and is recorded, until the deadline.
+    Measuring(Instant),
 }
 
 /// One benchmark run.
@@ -37,8 +39,6 @@ struct Run {
     phase: Phase,
     /// The frames' report lines so far.
     lines: Vec<String>,
-    /// Draws one frame.
-    paint: Rc<dyn Fn()>,
     /// Closes the window.
     close: Rc<dyn Fn()>,
 }
@@ -85,57 +85,62 @@ pub fn position() -> Option<PixelPoint> {
     Some(PixelPoint::new(coordinate("BENCH_X")?, coordinate("BENCH_Y")?))
 }
 
-/// Starts a run when `BENCH_OUT` is set: `paint` draws a frame, `close` ends the app.
-pub fn start(paint: Rc<dyn Fn()>, close: Rc<dyn Fn()>) {
+/// Starts a run when `BENCH_OUT` is set: `close` ends the app.
+pub fn start(close: Rc<dyn Fn()>) {
     let Some(out) = std::env::var_os("BENCH_OUT").map(PathBuf::from) else { return };
     let idle = Duration::from_millis(env_u64("BENCH_IDLE_MS"));
     let span = Duration::from_secs(env_u64("BENCH_SECONDS"));
-    let run = Run { out, idle, span, phase: Phase::Starting, lines: Vec::new(), paint, close };
-    RUN.set(Some(run));
+    RUN.set(Some(Run { out, idle, span, phase: Phase::Starting, lines: Vec::new(), close }));
+}
+
+/// What a recorded frame leads to.
+enum Next {
+    /// Nothing.
+    Nothing,
+    /// Measuring after the idle wait.
+    Measure(Duration),
+    /// Another frame.
+    Frame,
+    /// The report and the end.
+    Finish,
+}
+
+/// Records a frame in `run` and says what it leads to.
+fn record(run: &mut Run, build: Duration, raster: Duration) -> Next {
+    match run.phase {
+        Phase::Starting => {
+            // Written now: bench.py screenshots the window once it sees this line.
+            save(&run.out, &format!("first {}\n", epoch_ns()), false);
+            run.phase = Phase::Idle;
+            Next::Measure(run.idle)
+        }
+        Phase::Measuring(deadline) => {
+            run.lines.push(format!("frame {} {} {}\n", epoch_ns(), nanos(build), nanos(raster)));
+            if Instant::now() < deadline { Next::Frame } else { Next::Finish }
+        }
+        Phase::Idle => Next::Nothing,
+    }
 }
 
 /// Records a presented frame whose build took `build` and whose raster took `raster`.
 pub fn frame(build: Duration, raster: Duration) {
-    let idle = RUN.with_borrow_mut(|slot| {
-        let run = slot.as_mut()?;
-        match run.phase {
-            Phase::Starting => {
-                // Written now: run.py screenshots the window once it sees this line.
-                save(&run.out, &format!("first {}\n", epoch_ns()), false);
-                run.phase = Phase::Idle;
-                Some(run.idle)
-            }
-            Phase::Measuring => {
-                run.lines.push(format!("frame {} {} {}\n", epoch_ns(), nanos(build), nanos(raster)));
-                None
-            }
-            Phase::Idle => None,
-        }
-    });
-    if let Some(wait) = idle {
-        drop(DispatcherTimer::run_once(measure, wait, DispatcherPriority::NORMAL).detach());
+    let next = RUN.with_borrow_mut(|slot| slot.as_mut().map_or(Next::Nothing, |run| record(run, build, raster)));
+    match next {
+        Next::Measure(wait) => drop(DispatcherTimer::run_once(measure, wait, DispatcherPriority::NORMAL).detach()),
+        Next::Frame => pace::request(),
+        Next::Finish => finish(),
+        Next::Nothing => {}
     }
 }
 
-/// Draws frames back to back until the span ends, then writes the report and closes the window.
+/// Starts recording: asks for the first measured frame.
 fn measure() {
-    let Some((paint, span)) = RUN.with_borrow_mut(|slot| {
-        let run = slot.as_mut()?;
-        run.phase = Phase::Measuring;
-        Some((Rc::clone(&run.paint), run.span))
-    }) else {
-        return;
-    };
-    let deadline = Instant::now().checked_add(span).unwrap_or_else(Instant::now);
-    let tick = move || {
-        paint();
-        let more = Instant::now() < deadline;
-        if !more {
-            finish();
+    RUN.with_borrow_mut(|slot| {
+        if let Some(run) = slot.as_mut() {
+            run.phase = Phase::Measuring(Instant::now().checked_add(run.span).unwrap_or_else(Instant::now));
         }
-        more
-    };
-    drop(DispatcherTimer::run(tick, Duration::ZERO, DispatcherPriority::NORMAL).detach());
+    });
+    pace::request();
 }
 
 /// Writes `text` to the report, after what is there when `append`.

@@ -92,6 +92,7 @@ _fidelity: _setup
 ## _bench: Time startup and frames of the Osprey ports against _stock-flutter-bench's builds (docs/benchmarks); BENCH_X, BENCH_Y place the windows.
 _bench: _setup
 	bash scripts/bench/build.sh
+	bash scripts/desktop/paced.sh
 	"$(_COMPILER)" scripts/bench/bench.py --run
 
 ## _clean: Delete everything the build writes.
