@@ -18,8 +18,9 @@ files() {
     fi
 }
 
+# The gate skips itself: its self-test writes stock calls into a scratch tree.
 stock_calls() {
-    files "$1" | grep -E '(\.(sh|py|mjs|rb|ya?ml)|(^|/)Makefile)$' | grep -vE "$vendored|^$quarantine" |
+    files "$1" | grep -E '(\.(sh|py|mjs|rb|ya?ml)|(^|/)Makefile)$' | grep -vE "$vendored|^$quarantine|^scripts/check-stock-flutter.sh$" |
         while read -r file; do
             grep -nvE '^[[:space:]]*#' "$1/$file" | grep -E "$tool" | sed "s|^|$file:|"
         done
