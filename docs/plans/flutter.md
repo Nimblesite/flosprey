@@ -151,5 +151,6 @@ The runner takes tests and helpers directly from the pinned Flutter Git tree. Wi
 ## Code health
 
 - [x] Share one pure journey driver (`driver.ospml`) over each example app's `flutter_app::App` module, deduplicate `rendering.dart`, `widgets.dart`, `painting.dart`, `calculator_app.dart` and `matchers.dart`, and lower `.deslop.toml` from 14.5% to 8.0%.
+- [ ] CI builds no live host: Osprey 0.46.2 refused every app's `flutter_ferroui::frame` export (an unhandled `TabController_Store`) and only a local build caught it. Check: CI links each example app and live fixture's host archive for one target.
 - [ ] The editor shows false errors in `scripts/fidelity/fixtures/{buttons,cards,demo}.dart` (`dot shorthand without a declared enum context`): the language server checks each fixture alone instead of through `scripts/fidelity/frame/osprey.toml`, which lists it, and the CLI compiles them clean ([osprey#760](https://github.com/Nimblesite/osprey/issues/760)). Check: the Problems panel is empty on the released extension.
 - [ ] Lower `.deslop.toml` further toward 5% as the FerroUI host grows and remaining Dart class-wrapper repetition is reduced.
