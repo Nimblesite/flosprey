@@ -1,0 +1,121 @@
+// [FLUTTER-RENDERER-FIDELITY] Glyph cell parsing and ink-centroid offset scoring.
+namespace compare
+
+(** A glyph's cell in device pixels: left, top, right and bottom, the last two exclusive. *)
+type Cell =
+    left : int
+    top : int
+    right : int
+    bottom : int
+
+type InkAcc =
+    weight : float
+    across : float
+    down : float
+    farthest : int
+
+type InkCenter =
+    hasInk : bool
+    x : float
+    y : float
+
+// Sentinel returned when a glyph has ink in one frame and none in the other (exceeds any finite slack).
+inf = 1000000000000000000.0
+
+absDiffInt (a, b) = match a >= b
+    true => satSub (a, b)
+    false => satSub (b, a)
+
+// Largest RGB channel difference between `pixel` and `ground` (both packed 0xRRGGBBAA).
+rgbDistance (pixel, ground) =
+    dr = absDiffInt (channel (pixel, 16777216), channel (ground, 16777216))
+    dg = absDiffInt (channel (pixel, 65536), channel (ground, 65536))
+    db = absDiffInt (channel (pixel, 256), channel (ground, 256))
+    max (dr, max (dg, db))
+
+// Scans one row of a glyph cell, accumulating weighted ink coordinates.
+scanCellRow (readPx, ground, x, right, y, acc) = match x >= right
+    true => acc
+    false =>
+        far = rgbDistance (readPx (x, y), ground)
+        w = toFloat far
+        next = InkAcc(
+            weight = acc.weight + w,
+            across = acc.across + w * toFloat x,
+            down = acc.down + w * toFloat y,
+            farthest = max (acc.farthest, far)
+        )
+        scanCellRow (readPx, ground, satAdd (x, 1), right, y, next)
+
+// Scans all rows of a glyph cell.
+scanCellRows (readPx, ground, left, right, y, bottom, acc) = match y >= bottom
+    true => acc
+    false =>
+        rowAcc = scanCellRow (readPx, ground, left, right, y, acc)
+        scanCellRows (readPx, ground, left, right, satAdd (y, 1), bottom, rowAcc)
+
+// The centre of the ink in `cell`, weighed by distance from its top-left corner pixel.
+cellInk (readPx, width, height, cell) =
+    right = min (cell.right, width)
+    bottom = min (cell.bottom, height)
+    match cell.left < 0 || cell.top < 0 || cell.left >= width || cell.top >= height || cell.left >= right || cell.top >= bottom
+        true => InkCenter(hasInk = false, x = 0.0, y = 0.0)
+        false =>
+            ground = readPx (cell.left, cell.top)
+            acc = scanCellRows (readPx, ground, cell.left, right, cell.top, bottom, InkAcc(weight = 0.0, across = 0.0, down = 0.0, farthest = 0))
+            match acc.farthest >= 32 && acc.weight > 0.0
+                true => InkCenter(hasInk = true, x = acc.across / acc.weight, y = acc.down / acc.weight)
+                false => InkCenter(hasInk = false, x = 0.0, y = 0.0)
+
+// Distance in device pixels between the ink centres of one glyph cell in `refPx` and `framePx`.
+cellApart (refPx, framePx, width, height, cell) =
+    expected = cellInk (refPx, width, height, cell)
+    actual = cellInk (framePx, width, height, cell)
+    match expected.hasInk
+        false => match actual.hasInk
+            false => 0.0
+            true => inf
+        true => match actual.hasInk
+            false => inf
+            true => max (abs (expected.x - actual.x), abs (expected.y - actual.y))
+
+// The farthest the ink of any glyph cell sits from the reference, in device pixels.
+worstOffset (refPx, framePx, width, height, cells) =
+    foldList (cells, 0.0, \(worst, cell) => max (worst, cellApart (refPx, framePx, width, height, cell)))
+
+nthStr (items, i) = match listGet (items, i)
+    Success s => s
+    Error _ => ""
+
+nthInt (items, i) = match listGet (items, i)
+    Success n => n
+    Error _ => 0
+
+parseNonNegList (tokens, acc) = match tokens
+    [] => Success(value = acc)
+    [tok, ...rest] => match parseInt tok
+        Error _ => Error(message = "bad int")
+        Success n => match n >= 0
+            true => parseNonNegList (rest, listConcat (acc, [n]))
+            false => Error(message = "negative edge")
+
+parseCellLine (path, line) =
+    parts = words line
+    match listLength parts == 4
+        false => Error(message = "${path}: \"${line}\" is not a glyph cell (${listLength parts} numbers)")
+        true => match parseNonNegList (parts, [])
+            Error _ => Error(message = "${path}: \"${line}\" is not a glyph cell")
+            Success ns => Success(value = Cell(left = nthInt (ns, 0), top = nthInt (ns, 1), right = nthInt (ns, 2), bottom = nthInt (ns, 3)))
+
+parseCellLines (path, rawLines, acc) = match rawLines
+    [] => Success(value = acc)
+    [line, ...rest] => match trim line == ""
+        true => parseCellLines (path, rest, acc)
+        false => match parseCellLine (path, line)
+            Error msg => Error(message = msg)
+            Success cell => parseCellLines (path, rest, listConcat (acc, [cell]))
+
+// Parses `<frame.png>.glyphs` (one `left top right bottom` per line).
+parseCells (path, text) = match trim text == ""
+    true => Success(value = [])
+    false => parseCellLines (path, lines text, [])

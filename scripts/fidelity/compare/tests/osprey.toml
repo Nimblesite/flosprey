@@ -1,0 +1,9 @@
+# [FLUTTER-RENDERER-FIDELITY] E2E and math test suite for scripts/fidelity/compare (GC and ARC).
+[project]
+name = "fidelity_compare_tests"
+source_roots = ["../src/score.ospml", "../src/glyphs.ospml", "../src/png.ospml", "."]
+default_namespace = "compare"
+entry = "main.ospml"
+
+[modules]
+allow_wildcard_imports = false

@@ -1,0 +1,9 @@
+# [FLUTTER-RENDERER-FIDELITY] CIEDE2000 & glyph-ink comparer in Osprey over FerroUI's C ABI (zero Rust).
+[project]
+name = "fidelity_compare"
+source_roots = ["src"]
+default_namespace = "compare"
+entry = "src/main.ospml"
+
+[modules]
+allow_wildcard_imports = false

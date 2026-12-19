@@ -1,0 +1,139 @@
+// [FLUTTER-RENDERER-FIDELITY] CIEDE2000 colour difference and difference-image pixel shading.
+namespace compare
+
+(** A colour in CIE L*a*b* (D65) space. *)
+type Lab =
+    l : float
+    a : float
+    b : float
+
+type ChromaHue =
+    chroma : float
+    hue : float
+
+type HuePair =
+    delta : float
+    mean : float
+
+pi = 3.14159265358979323846
+degToRad = pi / 180.0
+radToDeg = 180.0 / pi
+pow25To7 = 6103515625.0
+
+// Unpacks one byte channel from packed 0xRRGGBBAA given its byte divisor (16777216, 65536, 256, 1).
+channel (rgba, div) = match div
+    1 => bitAnd (rgba, 255)
+    256 => bitAnd (intDiv (rgba, 256), 255)
+    65536 => bitAnd (intDiv (rgba, 65536), 255)
+    _ => bitAnd (intDiv (rgba, 16777216), 255)
+
+// Packs four 0..255 channels into 0xRRGGBBAA.
+packRgba (r, g, b, a) =
+    satAdd (satAdd (satMul (r, 16777216), satMul (g, 65536)), satAdd (satMul (b, 256), a))
+
+// The linear light of an sRGB channel composited over white at `alpha`.
+compositeChannel (rgba, div, alpha) =
+    value = toFloat (channel (rgba, div)) / 255.0
+    lin = match value <= 0.04045
+        true => value / 12.92
+        false => pow ((value + 0.055) / 1.055, 2.4)
+    lin * alpha + (1.0 - alpha)
+
+// CIE L*a*b*'s companding curve of a relative tristimulus value.
+labCurve value = match value > 216.0 / 24389.0
+    true => pow (value, 1.0 / 3.0)
+    false => (24389.0 / 27.0 * value + 16.0) / 116.0
+
+// CIE L*a*b* (D65) of an sRGB pixel composited on opaque white.
+pixelLab rgba =
+    alpha = toFloat (channel (rgba, 1)) / 255.0
+    r = compositeChannel (rgba, 16777216, alpha)
+    g = compositeChannel (rgba, 65536, alpha)
+    b = compositeChannel (rgba, 256, alpha)
+    across = labCurve ((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047)
+    light = labCurve (0.2126729 * r + 0.7151522 * g + 0.072175 * b)
+    deep = labCurve ((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883)
+    Lab(l = 116.0 * light - 16.0, a = 500.0 * (across - light), b = 200.0 * (light - deep))
+
+// The hue angle of `a`, `b` in degrees, in [0, 360).
+hueAngle (b, a) =
+    angle = atan2 (b, a) * radToDeg
+    match angle < 0.0
+        true => angle + 360.0
+        false => angle
+
+// CIEDE2000's seventh-power chroma weighting factor, in 0..1.
+chromaWeight chroma =
+    c2 = chroma * chroma
+    pow7 = c2 * c2 * c2 * chroma
+    sqrt (pow7 / (pow7 + pow25To7))
+
+// Chroma and hue of `color` after CIEDE2000's rescaling of `a`.
+rescaled (color, meanChroma) =
+    a = color.a * (1.0 + 0.5 * (1.0 - chromaWeight meanChroma))
+    ChromaHue(chroma = hypot (a, color.b), hue = hueAngle (color.b, a))
+
+hueDelta gap = match abs gap <= 180.0
+    true => gap
+    false => match gap > 180.0
+        true => gap - 360.0
+        false => gap + 360.0
+
+hueMean (gap, sum) = match abs gap <= 180.0
+    true => sum * 0.5
+    false => match sum < 360.0
+        true => (sum + 360.0) * 0.5
+        false => (sum - 360.0) * 0.5
+
+// Hue difference and mean hue of two rescaled (chroma, hue) pairs, in degrees.
+hueTerms (first, second) = match first.chroma * second.chroma == 0.0
+    true => HuePair(delta = 0.0, mean = first.hue + second.hue)
+    false =>
+        gap = second.hue - first.hue
+        HuePair(delta = hueDelta gap, mean = hueMean (gap, first.hue + second.hue))
+
+// CIEDE2000's hue weighting T at `meanHue` degrees.
+hueWeight meanHue =
+    t1 = 1.0 - 0.17 * cos ((meanHue - 30.0) * degToRad)
+    t2 = t1 + 0.24 * cos (2.0 * meanHue * degToRad)
+    t3 = t2 + 0.32 * cos ((3.0 * meanHue + 6.0) * degToRad)
+    t3 - 0.20 * cos ((4.0 * meanHue - 63.0) * degToRad)
+
+// CIEDE2000's rotation term R_T for the mean chroma and hue.
+rotation (meanChroma, meanHue) =
+    t = (meanHue - 275.0) / 25.0
+    bump = exp (0.0 - t * t)
+    (0.0 - 2.0) * chromaWeight meanChroma * sin (pi / 3.0 * bump)
+
+// The CIEDE2000 colour difference of two L*a*b* colours.
+ciede2000 (first, second) =
+    meanChroma = (hypot (first.a, first.b) + hypot (second.a, second.b)) * 0.5
+    one = rescaled (first, meanChroma)
+    two = rescaled (second, meanChroma)
+    ht = hueTerms (one, two)
+    deltaH = 2.0 * sqrt (one.chroma * two.chroma) * sin (ht.delta * degToRad * 0.5)
+    meanL = (first.l + second.l) * 0.5
+    meanC = (one.chroma + two.chroma) * 0.5
+    sq = (meanL - 50.0) * (meanL - 50.0)
+    dl = (second.l - first.l) / (1.0 + 0.015 * sq / sqrt (20.0 + sq))
+    dc = (two.chroma - one.chroma) / (1.0 + 0.045 * meanC)
+    dh = deltaH / (1.0 + 0.015 * meanC * hueWeight ht.mean)
+    term = dl * dl + dc * dc + dh * dh + rotation (meanC, ht.mean) * dc * dh
+    match term > 0.0
+        true => sqrt term
+        false => 0.0
+
+// CIEDE2000 between two packed 0xRRGGBBAA pixels, skipping conversion when identical.
+pixelDelta (expected, actual) = match expected == actual
+    true => 0.0
+    false => ciede2000 (pixelLab expected, pixelLab actual)
+
+// A passing pixel in the difference image: faded light grey of `rgba`.
+greyRgba rgba =
+    sum = satAdd (satAdd (channel (rgba, 16777216), channel (rgba, 65536)), channel (rgba, 256))
+    level = intDiv (sum, 3)
+    shade = satAdd (intDiv (satMul (level, 95), 255), 160)
+    packRgba (shade, shade, shade, 255)
+
+// A failing pixel in the difference image: opaque red (0xFF0000FF).
+redRgba = 4278190335

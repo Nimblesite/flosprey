@@ -1,0 +1,96 @@
+// [FLUTTER-RENDERER-FIDELITY] Scores a frame against stock Flutter's and writes the difference image:
+//   compare <reference.png> <frame.png> <difference.png> <tolerance> <least part within> <glyph slack>
+namespace compare
+
+usage = "usage: compare <reference.png> <frame.png> <difference.png> <tolerance> <least part within> <glyph slack>"
+
+padLeft (text, width) = match padStart (text, width, "0")
+    Success padded => padded
+    Error _ => text
+
+// Formats a non-negative finite float with `digits` decimal places (2 or 3).
+formatFixed (value, scale, digits) = match value > 1000000000000000.0
+    true => "inf"
+    false => match floatToInt (round (value * toFloat scale))
+        Error _ => "inf"
+        Success scaled =>
+            whole = intDiv (scaled, scale)
+            frac = satSub (scaled, satMul (whole, scale))
+            "${whole}.${padLeft (toString frac, digits)}"
+
+parseNum text = match parseFloat text
+    Success v => Success(value = v)
+    Error msg => Error(message = "${text} is not a number (${msg})\n${usage}")
+
+comparePair (refImg, frameImg, diffPath, framePath, tolerance, least, slack) =
+    match refImg.width == frameImg.width && refImg.height == frameImg.height
+        false => Error(message = "sizes differ: ${refImg.width}x${refImg.height} and ${frameImg.width}x${frameImg.height}")
+        true => match readFile "${framePath}.glyphs"
+            Error msg => Error(message = "${framePath}.glyphs: ${msg}")
+            Success text => match parseCells ("${framePath}.glyphs", text)
+                Error msg => Error(message = msg)
+                Success cells => scoreAndWrite (refImg, frameImg, diffPath, framePath, tolerance, least, slack, cells)
+
+scoreAndWrite (refImg, frameImg, diffPath, framePath, tolerance, least, slack, cells) =
+    outBuf = allocRgba (refImg.width, refImg.height)
+    stats = scanCompareRows (refImg, frameImg, outBuf, tolerance, 0, PixelStats(passed = 0, worst = 0.0))
+    offset = worstOffset (readPngPixel refImg, readPngPixel frameImg, refImg.width, refImg.height, cells)
+    saved = saveRgbaPng (diffPath, refImg.width, refImg.height, outBuf)
+    _ = cmp_free outBuf
+    match saved
+        Error msg => Error(message = msg)
+        Success _ => reportResult (framePath, refImg, stats, cells, offset, tolerance, least, slack)
+
+reportResult (framePath, refImg, stats, cells, offset, tolerance, least, slack) =
+    pixels = max (satMul (refImg.width, refImg.height), 1)
+    within = toFloat stats.passed / toFloat pixels
+    pct = formatFixed (within * 100.0, 1000, 3)
+    worstStr = formatFixed (stats.worst, 100, 2)
+    offStr = formatFixed (offset, 100, 2)
+    tolStr = formatTol tolerance
+    print "${framePath}: ${pct}% of pixels within dE ${tolStr}, worst dE ${worstStr}; ${listLength cells} glyphs, ink at most ${offStr} px off"
+    Success(value = within >= least && offset <= slack)
+
+formatTol tolerance = match floatToInt tolerance
+    Success n => match toFloat n == tolerance
+        true => toString n
+        false => toString tolerance
+    Error _ => toString tolerance
+
+runCompare (refPath, framePath, diffPath, tolText, leastText, slackText) =
+    match parseNum tolText
+        Error msg => Error(message = msg)
+        Success tolerance => match parseNum leastText
+            Error msg => Error(message = msg)
+            Success least => match parseNum slackText
+                Error msg => Error(message = msg)
+                Success slack => runWithNums (refPath, framePath, diffPath, tolerance, least, slack)
+
+runWithNums (refPath, framePath, diffPath, tolerance, least, slack) =
+    _ = ferro_headless_init (toInt32 0, 0)
+    match openPng refPath
+        Error msg => Error(message = msg)
+        Success refImg => match openPng framePath
+            Error msg =>
+                _ = closePng refImg
+                Error(message = msg)
+            Success frameImg =>
+                outcome = comparePair (refImg, frameImg, diffPath, framePath, tolerance, least, slack)
+                _ = closePng frameImg
+                _ = closePng refImg
+                outcome
+
+runArgs argv = match listLength argv == 6
+    false => Error(message = usage)
+    true => runCompare (nthStr (argv, 0), nthStr (argv, 1), nthStr (argv, 2), nthStr (argv, 3), nthStr (argv, 4), nthStr (argv, 5))
+
+main () = match try (runArgs (args ()))
+    Error fault =>
+        print "compare fault: ${toString fault.kind}"
+        2
+    Success res => match res
+        Error msg =>
+            print msg
+            2
+        Success true => 0
+        Success false => 1
