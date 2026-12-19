@@ -4,6 +4,7 @@ upstream widgets/center_test.dart [gc]            # FLUTTER-DIRECT-PORT: osprey#
 upstream widgets/center_test.dart [arc]           # FLUTTER-DIRECT-PORT: osprey#755, osprey#754
 upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: osprey#755 `this as Animation<double>`
 upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE: osprey#755
+check src/osprey/packages/dart_ui                 # FLUTTER-DIRECT-PORT: osprey#758, osprey#754, osprey#726 (Flutter's verbatim dart:ui)
 check src/osprey/packages/flutter                 # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/flutter/tests           # osprey#687, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
 check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]

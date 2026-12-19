@@ -41,6 +41,7 @@ const PACKAGE_CHECKS = [
   { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests/widgets', path: 'packages/flutter/test/widgets' },
   { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests', path: 'packages/flutter', only: ['LICENSE'] },
   { upstream: FLUTTER, mode: 'files', local: 'flutter', path: '', only: ['AUTHORS'] },
+  { upstream: FLUTTER, mode: 'tree', local: 'dart_ui/lib', path: 'engine/src/flutter/lib/ui', keep: (path) => dart(path) && !path.includes('/') },
   { upstream: FLUTTER, mode: 'files', local: 'flutter_test', path: '', only: ['AUTHORS'] },
   ...upstreamPackage('go_router', GO_ROUTER, 'packages/go_router'),
   ...upstreamPackage('url_launcher', URL_LAUNCHER, 'packages/url_launcher/url_launcher'),

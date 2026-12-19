@@ -1,0 +1,11 @@
+[project]
+name = "dart_ui"
+source_roots = ["lib"]
+dart_sources = ["lib/annotations.dart", "lib/channel_buffers.dart", "lib/compositing.dart", "lib/geometry.dart", "lib/hooks.dart", "lib/isolate_name_server.dart", "lib/key.dart", "lib/lerp.dart", "lib/math.dart", "lib/natives.dart", "lib/painting.dart", "lib/platform_dispatcher.dart", "lib/platform_isolate.dart", "lib/plugins.dart", "lib/pointer.dart", "lib/semantics.dart", "lib/text.dart", "lib/ui.dart", "lib/window.dart"]
+default_namespace = "dart_ui"
+
+[package]
+name = "@osprey/dart-ui"
+license = "MIT AND BSD-3-Clause"
+summary = "Flutter's dart:ui library, unchanged, for the direct port of Flutter onto FerroUI"
+keywords = ["dart", "flutter", "ui"]

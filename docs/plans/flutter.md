@@ -39,7 +39,8 @@ The four example apps (`counter`, `calculator`, `stopwatch`, `todo`) and three p
 
 Apps run on the vendored, unedited `packages/flutter/lib`: Flutter's own widgets, element tree, render objects, `GestureBinding` and `SchedulerBinding`. Taps arrive as `dart:ui` `PointerDataPacket`s, so no tap code is written here. The Dart flavor ignores `dart:*` imports, so a project cannot yet supply `dart:ui` ([osprey#757](https://github.com/Nimblesite/osprey/issues/757)). The hand-written `src/*.dart` goes as each piece runs verbatim. Osprey 0.46.1 stops `make _upstream-suites SUITE=widgets/center_test.dart` at `animation.dart:347` ([osprey#755](https://github.com/Nimblesite/osprey/issues/755)) and `animations.dart:678` ([osprey#754](https://github.com/Nimblesite/osprey/issues/754)).
 
-- [ ] [FLUTTER-DIRECT-PORT] `dart:ui` over FerroUI and ProGPU: `PlatformDispatcher` (frames, pointer packets, metrics), `Canvas`, `Picture`, `SceneBuilder`, `Paragraph`. Check: the unchanged `widgets/center_test.dart` passes under GC and ARC.
+- [x] [FLUTTER-DIRECT-PORT] Vendor Flutter's `dart:ui` unchanged at the pin: `src/osprey/packages/dart_ui/lib`, checked blob for blob. Its check stops at 126 diagnostics, 107 of them compound field writes ([osprey#758](https://github.com/Nimblesite/osprey/issues/758)).
+- [ ] [FLUTTER-DIRECT-PORT] Implement `dart:ui`'s `@Native` functions over FerroUI and ProGPU: `PlatformDispatcher` (frames, pointer packets, metrics), `Canvas`, `Picture`, `SceneBuilder`, `Paragraph`. Check: the unchanged `widgets/center_test.dart` passes under GC and ARC.
 - [ ] [FLUTTER-DIRECT-PORT] The counter, demo and Bookstore built on `lib/` with the same `main.dart` as `flutter create`. Check: the gate passes on macOS and iOS, and `src/widgets.dart`, `src/rendering.dart` and `src/gestures.dart` are deleted.
 
 ## Well-known apps [FLUTTER-APPS]
