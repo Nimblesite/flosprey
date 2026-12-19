@@ -62,7 +62,7 @@ write (shown, out) = match ferroui::ferro_headless_render shown > 0 && ferroui::
     true => Success(value = out)
     false => Error(message = "FerroUI did not render ${out}: ${ferroui::ferro_last_error ()}")
 
-draw ask = match flutter_ferroui_text::load ask.fonts
+draw ask = match flutter_ferroui_text::load (ask.fonts, ask.ratio)
     Success fonts =>
         _ = ferroui::ferro_headless_init (0, 0)
         match recordFixture (fonts, ask)

@@ -35,15 +35,17 @@ shaded (argb, thousandths) =
     satAdd (satMul (alpha, 16777216), satSub (argb, satMul (opacity, 16777216)))
 
 // The box shadow `light` casts at `elevation` under a rounded rectangle; a blur radius has sigma 0.288675 * blur + 0.5.
-cast (light, x, y, w, h, radius, elevation, argb) =
+// FerroUI's Skia backend offsets a shadow in device pixels when the window is scaled (wieslawsoltes/FerroUI#2427), so
+// its fall is given in device pixels: `ratio` of them a logical pixel.
+cast (light, ratio, x, y, w, h, radius, elevation, argb) =
     pull = inset (w, h, radius)
     blur = max (0.0, (light.sigma * elevation - 0.5) / 0.288675)
     Cast(x = x + pull, y = y + pull, w = w - 2.0 * pull, h = h - 2.0 * pull, radius = radius - pull,
-         argb = shaded (argb, light.alpha), fall = light.fall * elevation, blur = blur, spread = light.spread * elevation + pull)
+         argb = shaded (argb, light.alpha), fall = light.fall * elevation * ratio, blur = blur, spread = light.spread * elevation + pull)
 
 // [FLUTTER-RENDERER-SHADOW] Flutter's `Canvas.drawShadow` at `elevation`: ambient all round, spot from above.
-shadow (x, y, w, h, radius, elevation, argb) =
-    [cast (ambient, x, y, w, h, radius, elevation, argb), cast (spot, x, y, w, h, radius, elevation, argb)]
+shadow (ratio, x, y, w, h, radius, elevation, argb) =
+    [cast (ambient, ratio, x, y, w, h, radius, elevation, argb), cast (spot, ratio, x, y, w, h, radius, elevation, argb)]
 
 // A rounded rectangle's border, drawn inside its bounds as `BorderSide.strokeAlignInside` does.
 stroke (x, y, w, h, radius, width, argb) = match width <= 0.0 || intDiv (argb, 16777216) == 0
@@ -55,7 +57,7 @@ stroke (x, y, w, h, radius, width, argb) = match width <= 0.0 || intDiv (argb, 1
 recordShape (fonts, shape) = match shape
     flutter_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
     flutter_ferroui_shapes::StrokeShape x y w h radius width argb => stroke (x, y, w, h, radius, width, argb)
-    flutter_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (x, y, w, h, radius, elevation, argb)
+    flutter_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (fonts.ratio, x, y, w, h, radius, elevation, argb)
     flutter_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
     flutter_ferroui_shapes::TextShape run x y size argb => glyphs (flutter_ferroui_text::glyphs (fonts, run, x, y, size, argb))
 

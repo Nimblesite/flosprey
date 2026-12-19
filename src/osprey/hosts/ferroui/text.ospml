@@ -7,8 +7,9 @@ import flutter_ferroui_fonts
 import flutter_ferroui_shapes
 import flutter::Painting
 
-// The Material fonts a host serves: their folder and each file's metrics per unit of size.
-type Fonts = Fonts(folder : string, metrics : Map<string, flutter_ferroui_fonts::Metrics>)
+// The Material fonts a host serves (their folder and each file's metrics per unit of size) and the device pixels per
+// logical pixel it renders at.
+type Fonts = Fonts(folder : string, metrics : Map<string, flutter_ferroui_fonts::Metrics>, ratio : float)
 
 // A layout placed at its left edge, and the layouts of a run with the top of their line.
 type Placed = Placed(layout : int, x : float)
@@ -20,10 +21,10 @@ addMetrics (folder, loaded, name) = match loaded
         Error message => Error(message = message)
     Error message => Error(message = message)
 
-// Serves the Material fonts in `folder` and reads their metrics, or the first failure.
-load folder = match flutter_ferroui_fonts::register folder
+// Serves the Material fonts in `folder` and reads their metrics, for a host at `ratio`, or the first failure.
+load (folder, ratio) = match flutter_ferroui_fonts::register folder
     Success _ => match foldList (flutter_ferroui_fonts::files, Success(value = {}), \(loaded, name) => addMetrics (folder, loaded, name))
-        Success metrics => Success(value = Fonts(folder = folder, metrics = metrics))
+        Success metrics => Success(value = Fonts(folder = folder, metrics = metrics, ratio = ratio))
         Error message => Error(message = message)
     Error message => Error(message = message)
 
