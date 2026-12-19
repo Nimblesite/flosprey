@@ -3,27 +3,31 @@
   "projects": {
     "flutter": {
       "path": "src/osprey/packages/flutter/src",
-      "threshold": 37.5
+      "threshold": 46.1
     },
     "flutter_calculator": {
       "path": "src/osprey/examples/flutter_calculator/src",
-      "threshold": 57.8
+      "threshold": 61.6
     },
     "flutter_counter": {
       "path": "src/osprey/examples/flutter_counter/src",
-      "threshold": 59.0
+      "threshold": 75.7
     },
     "flutter_stopwatch": {
       "path": "src/osprey/examples/flutter_stopwatch/src",
-      "threshold": 64.8
+      "threshold": 69.5
     },
     "flutter_todo": {
       "path": "src/osprey/examples/flutter_todo/src",
-      "threshold": 52.0
+      "threshold": 60.2
     },
     "go_router": {
       "path": "src/osprey/packages/go_router/src",
       "threshold": 91.8
+    },
+    "material_color_utilities": {
+      "path": "src/osprey/packages/material_color_utilities/src",
+      "threshold": 77.8
     },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",
@@ -31,6 +35,10 @@
     }
   },
   "exempt": {
+    "dart_ui": {
+      "path": "src/osprey/packages/dart_ui/lib",
+      "reason": "FLUTTER-DIRECT-PORT: Flutter's verbatim dart:ui does not compile yet (osprey#758)"
+    },
     "flutter_test": {
       "path": "src/osprey/packages/flutter_test/src",
       "reason": "FLAVOR-DART-STATIC-TYPES: Option==String and field access on any in finders.dart block compilation"

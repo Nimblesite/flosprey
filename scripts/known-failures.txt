@@ -1,18 +1,28 @@
 # Checks that fail on the released compiler, each with the issue that tracks it. scripts/test.py fails when a listed
 # check passes, so delete its line the moment it does: this list only shrinks.
-bookstore [arc]                                   # osprey#662: ARC 'Invalid mutable object handle'
-check bookstore-ios                              # osprey#678: Dart setter assignment in the unchanged app
-upstream widgets/center_test.dart [gc]            # FLAVOR-DART-FLUTTER-TEST-WIDGETS: Dart flavor gaps, docs/plans/flutter.md
-upstream widgets/center_test.dart [arc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS
-upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: `this is Animation<double>`
-upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE
-check src/osprey/packages/flutter                 # osprey#689, osprey#692, osprey#687 [warnings: undocumented-export, unexampled-export, redundant-annotation]
-check src/osprey/packages/flutter/tests           # osprey#687 [warnings: redundant-annotation]
-check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687 [warnings: undocumented-export, unexampled-export, redundant-annotation]
-check src/osprey/packages/window_size             # osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
-check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export]
-check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692 [warnings: undocumented-export, unexampled-export, unused-private]
+upstream widgets/center_test.dart [gc]            # FLUTTER-DIRECT-PORT: osprey#755 (animation.dart:347), osprey#754 (animations.dart:678)
+upstream widgets/center_test.dart [arc]           # FLUTTER-DIRECT-PORT: osprey#755, osprey#754
+upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: osprey#755 `this as Animation<double>`
+upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE: osprey#755
+check src/osprey/packages/dart_ui                 # FLUTTER-DIRECT-PORT: osprey#758, osprey#754, osprey#726 (Flutter's verbatim dart:ui)
+check src/osprey/packages/flutter                 # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
+check src/osprey/packages/flutter/tests           # osprey#687, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
+check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
+check src/osprey/packages/window_size             # osprey#689, osprey#692, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
+check src/osprey/packages/material_color_utilities # osprey#716, osprey#692, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
+check src/osprey/packages/material_color_utilities/tests # osprey#708, osprey#715, osprey#744, osprey#746, osprey#745 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
+check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export]
+check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-private]
 check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
+check src/osprey/examples/flutter_todo            # osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_calculator      # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_calculator/tests # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_counter         # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_counter/tests   # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_stopwatch       # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_stopwatch/tests # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/examples/flutter_todo/tests      # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
+check src/osprey/packages/go_router/tests         # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
 
 # Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
 upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index

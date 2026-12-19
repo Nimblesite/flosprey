@@ -3,39 +3,49 @@
 namespace frame
 
 import fixture::BookListFixture
+import fixture::ButtonsFixture
+import fixture::CardsFixture
 import fixture::CounterFixture
+import fixture::DemoFixture
 import fixture::DividerFixture
 import fixture::EllipsisFixture
+import fixture::HelloFixture
+import flutter::Gestures
 import flutter::Material
 import flutter::Painting
 import flutter::Rendering
 import flutter_ferroui_sink
 
-extern flutter_host_text_width (text : string) (family : string) (weight : int) (size : float) (spacing : float) -> float
-extern flutter_host_ascent (family : string) (weight : int) (size : float) -> float
-extern flutter_host_descent (family : string) (weight : int) (size : float) -> float
+// The fixture `widget` laid out in the `w` by `h` frame, its text measured by the host's engine.
+laid (widget, w, h) = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), flutter_ferroui_sink::measure)
 
-// The host's text engine, as the port's layout asks for it.
-measure (text, family, weight, size, spacing) = Painting::TextMetrics(
-    width = flutter_host_text_width (text, family, weight, size, spacing),
-    ascent = flutter_host_ascent (family, weight, size),
-    descent = flutter_host_descent (family, weight, size)
-)
+paint (widget, w, h) = flutter_ferroui_sink::emit (Rendering::paintRenderTree (laid (widget, w, h)))
 
-paint (widget, w, h) =
-    root = Material::layoutRootMeasured (widget, Painting::Size(width = w, height = h), measure)
-    flutter_ferroui_sink::emit (Rendering::paintRenderTree root)
+// Taps the `FloatingActionButton` of `widget` `taps` times, then paints the frame the state is left in.
+// The FAB sits at Scaffold's end-float place: 16 from the corner, 56 across, so its centre is 44 in.
+tapped (widget, w, h, taps) = match taps > 0
+    true =>
+        _ = Gestures::tapRenderTree (laid (widget, w, h), w - 44.0, h - 44.0)
+        tapped (widget, w, h, taps - 1)
+    false => paint (widget, w, h)
 
-// One frame at the C boundary: the binding's state is scoped to it, and a fault is a refused frame.
-framed work = try (Material::RootBinding_scope work) ?: -1
+// One frame at the C boundary: the binding's and the stateful fixtures' state is scoped to it, and a
+// fault is a refused frame.
+framed work = flutter_ferroui_sink::boundary (\() => Material::RootBinding_scope (\() => DemoFixture::MyHomePageState_scope work))
 
-// What `draw` makes of the fixture the host names, or -1 for a name no fixture has.
-shown (name, draw) = match name
+// What `draw` makes of the fixture the host names, or `tap` with its FAB taps, or -1 for a name no fixture has.
+shown (name, draw, tap) = match name
     "booklist" => draw (BookListFixture::buildBookList ())
     "counter" => draw (CounterFixture::buildCounter ())
     "ellipsis" => draw (EllipsisFixture::buildEllipsis ())
     "divider" => draw (DividerFixture::buildDivider ())
+    "hello" => draw (HelloFixture::buildHello ())
+    "demo" => draw (DemoFixture::buildDemo ())
+    "demo-1" => tap (DemoFixture::buildDemo (), 1)
+    "demo-2" => tap (DemoFixture::buildDemo (), 2)
+    "cards" => draw (CardsFixture::buildCards ())
+    "buttons" => draw (ButtonsFixture::buildButtons ())
     _ => -1
 
 // One fixture at the C boundary: the commands drawn, or -1 when the frame is refused.
-fixture (name : string, w, h) = framed (\() => shown (name, \(built) => paint (built, w, h)))
+fixture (name : string, w, h) = framed (\() => shown (name, \(built) => paint (built, w, h), \(built, taps) => tapped (built, w, h, taps)))

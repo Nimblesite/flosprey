@@ -1,72 +1,37 @@
 #!/usr/bin/env bash
-# Builds a Dart-flavor Flutter Osprey app for iOS Simulator, links it into
-# Osprey Native's SwiftUI iOS host (OspreyViewHostIOS), installs the bundle
-# on an iPhone simulator, and launches it live. [FLAVOR-DART-FLUTTER]
+# [FLUTTER-RENDERER-HOST] Builds a Dart-flavor Flutter example app for the iOS simulator, links it into the pure-Rust
+# FerroUI ProGPU host's `ios` bin (`src/toolchain/hosts/ferroui`, FerroUI.iOS + Metal via wgpu, zero Skia), bundles it
+# with the Material fonts, then installs and launches it on a booted iPhone simulator.
+# OSPREY_IOS_SMOKE_TAPS=<n> taps the FAB n times and prints each frame's texts from the app's console.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-compiler=${OSPREY_BIN:-$("$repo/scripts/osprey-compiler.sh")}
+host="$repo/src/toolchain/hosts/ferroui"
+name=$(basename "${OSPREY_FLUTTER_APP:-flutter_counter}")
+title=${OSPREY_IOS_TITLE:-"Flutter ${name#flutter_}"}
+bundle_id="org.ospreylang.flutter${name#flutter_}"
+triple=aarch64-apple-ios-sim
+out="$repo/target/ios/$name"
+fonts=$("$repo/scripts/flutter-ferroui-app.sh" ios-sim "$out")
+[ "${BUILD_ONLY:-0}" = "1" ] && exit 0
+[ -n "$fonts" ] || { echo "no Material fonts: set OSPREY_FLUTTER_FONTS or put flutter on PATH" >&2; exit 1; }
 
-app=${OSPREY_FLUTTER_APP:-"$repo/src/osprey/examples/flutter_counter"}
-case "$app" in /*) ;; *) app="$repo/$app" ;; esac
-name=${OSPREY_IOS_NAME:-FlutterCounter}
-identifier=${OSPREY_IOS_ID:-org.ospreylang.fluttercounter}
-host=${OSPREY_NATIVE_SWIFT_HOST:-"$HOME/.cache/osprey-native/workspace/src/toolchain/hosts/swift"}
-[[ -d "$host" ]] || { echo "Osprey Native Swift host not found at $host" >&2; exit 1; }
+export CARGO_TARGET_DIR="$repo/target/ferroui-host"
+(cd "$host" && OSPREY_FLUTTER_APP="$out/app.a" SDKROOT="$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+    cargo build --release --target "$triple" --features ios-view --bin ios)
+bundle=$(FERROUI_IOS_WORKSPACE="$host" "$repo/target/ferroui/scripts/ios/bundle.sh" --no-build \
+    --package osprey-flutter-ferroui --bin ios --target "$triple" --profile release \
+    --name "$title" --bundle-id "$bundle_id" --out "$out" | tail -n 1)
+cp "$fonts"/Roboto-*.ttf "$fonts"/MaterialIcons-Regular.otf "$bundle/"
+codesign --force --sign - --timestamp=none "$bundle" >&2
 
-# The C headers the Swift host includes come with Osprey Native's workspace, beside the host.
-runtime=${OSPREY_RUNTIME_HEADERS:-"$host/../../compiler/runtime"}
-[[ -f "$runtime/native_bridge.h" ]] || { echo "native_bridge.h not found in $runtime: set OSPREY_RUNTIME_HEADERS" >&2; exit 1; }
-build="$host/build/ios-sim"
-archive="$build/app"
-mkdir -p "$archive"
-
-"$compiler" build "$app" --target=ios-sim --memory=arc --quiet --no-warnings \
-    -o "$archive/libOspreyApp.a"
-cp "$archive/libOspreyApp.h" "$host/Sources/OspreyViewApp/include/libOspreyApp.h"
-cp "$runtime/native_bridge.h" "$runtime/native_abi.h" "$host/Sources/OspreyViewApp/include/"
-
-sdk_path="$(xcrun --sdk iphonesimulator --show-sdk-path)"
-cd "$host"
-export OSPREY_APP_ARCHIVE="$archive"
-xcrun swift build --configuration release --triple arm64-apple-ios18.0-simulator \
-    --sdk "$sdk_path" --product OspreyViewHostIOS --scratch-path "$build/swift"
-binary="$(xcrun swift build --configuration release --triple arm64-apple-ios18.0-simulator \
-    --sdk "$sdk_path" --product OspreyViewHostIOS --scratch-path "$build/swift" --show-bin-path)/OspreyViewHostIOS"
-
-bundle="$build/$name.app"
-rm -rf "$bundle"
-mkdir -p "$bundle"
-cp -p "$binary" "$bundle/OspreyViewHostIOS"
-cat >"$bundle/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key><string>OspreyViewHostIOS</string>
-    <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleVersion</key><string>1</string>
-    <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>MinimumOSVersion</key><string>18.0</string>
-    <key>LSRequiresIPhoneOS</key><true/>
-    <key>UILaunchScreen</key><dict/>
-    <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
-    <key>UISupportedInterfaceOrientations</key>
-    <array>
-        <string>UIInterfaceOrientationPortrait</string>
-        <string>UIInterfaceOrientationLandscapeLeft</string>
-        <string>UIInterfaceOrientationLandscapeRight</string>
-    </array>
-    <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-</dict>
-</plist>
-PLIST
-plutil -insert CFBundleIdentifier -string "$identifier" "$bundle/Info.plist"
-plutil -insert CFBundleName -string "$name" "$bundle/Info.plist"
-codesign --force --sign - "$bundle" >/dev/null
-
-device=$(bash "$repo/scripts/mobile/ios-simulator.sh" --app)
-xcrun simctl terminate "$device" "$identifier" 2>/dev/null || true
+device=$("$repo/scripts/mobile/ios-simulator.sh" --app)
 xcrun simctl install "$device" "$bundle"
-xcrun simctl launch "$device" "$identifier"
-echo "Deployed $name ($identifier) to iOS Simulator $device"
+taps=${OSPREY_IOS_SMOKE_TAPS:-}
+if [ -z "$taps" ]; then
+    exec xcrun simctl launch --terminate-running-process "$device" "$bundle_id" "$@"
+fi
+# The app reports a step every 0.7 s after 1.5 s and keeps running; the console closes after the last.
+SIMCTL_CHILD_OSPREY_IOS_SMOKE_TAPS="$taps" \
+    timeout "$((3 + taps))" xcrun simctl launch --console-pty --terminate-running-process "$device" "$bundle_id" "$@" ||
+    [ $? -eq 124 ]

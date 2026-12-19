@@ -10,11 +10,10 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = ROOT / "src/osprey/packages"
 EXAMPLES = ROOT / "src/osprey/examples"
 HOLDER = "NIMBLESITE PTY LTD, Australia"
-LAID = {"graphics", "json", "native"}
 
 
 def owned_packages() -> list[Path]:
-    return sorted(path.parent for path in PACKAGES.glob("*/osprey.toml") if path.parent.name not in LAID)
+    return sorted(path.parent for path in PACKAGES.glob("*/osprey.toml"))
 
 
 def check_package(root: Path) -> list[str]:

@@ -1,4 +1,5 @@
 //! [FLUTTER-RENDERER-FIDELITY] How far each glyph's ink sits from where stock Flutter put it.
+#![expect(clippy::float_arithmetic, reason = "the centre of ink is a weighted mean in real numbers")]
 
 use crate::score::Image;
 use std::path::Path;
@@ -6,16 +7,18 @@ use std::path::Path;
 /// A glyph's cell in device pixels: left, top, right and bottom, the last two exclusive.
 pub type Cell = [u32; 4];
 
+/// The byte offset of the pixel at `x`, `y`, or `None` when it overflows.
+fn offset(image: &Image, x: u32, y: u32) -> Option<usize> {
+    let row = usize::try_from(y).ok()?.checked_mul(usize::try_from(image.width).ok()?)?;
+    row.checked_add(usize::try_from(x).ok()?)?.checked_mul(4)
+}
+
 /// How far the pixel at `x`, `y` is from the colour `ground`: the largest difference of a channel.
 fn distance(image: &Image, x: u32, y: u32, ground: [u8; 3]) -> u8 {
-    let at = (y as usize * image.width as usize + x as usize) * 4;
-    let far = |channel: usize| {
-        image
-            .rgba
-            .get(at + channel)
-            .map_or(0, |&level| level.abs_diff(ground[channel]))
-    };
-    far(0).max(far(1)).max(far(2))
+    let pixel = offset(image, x, y).and_then(|at| image.rgba.get(at..at.checked_add(3)?));
+    pixel.map_or(0, |levels| {
+        levels.iter().zip(ground).map(|(&level, base)| level.abs_diff(base)).fold(0, u8::max)
+    })
 }
 
 /// The centre of the ink in `cell`: the mean place of its pixels, each weighed by how far its colour is from
@@ -23,16 +26,16 @@ fn distance(image: &Image, x: u32, y: u32, ground: [u8; 3]) -> u8 {
 /// cell with nothing drawn in it.
 fn ink(image: &Image, [left, top, right, bottom]: Cell) -> Option<(f64, f64)> {
     let (right, bottom) = (right.min(image.width), bottom.min(image.height));
-    let corner = (top as usize * image.width as usize + left as usize) * 4;
-    let ground: [u8; 3] = image.rgba.get(corner..corner + 3)?.try_into().ok()?;
+    let corner = offset(image, left, top)?;
+    let ground: [u8; 3] = image.rgba.get(corner..corner.checked_add(3)?)?.try_into().ok()?;
     let points = (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y)));
     let (mut weight, mut across, mut down, mut farthest) = (0.0, 0.0, 0.0, 0);
     for (x, y) in points {
         let far = distance(image, x, y, ground);
         farthest = farthest.max(far);
         weight += f64::from(far);
-        across += f64::from(far) * f64::from(x);
-        down += f64::from(far) * f64::from(y);
+        across = f64::from(far).mul_add(f64::from(x), across);
+        down = f64::from(far).mul_add(f64::from(y), down);
     }
     (farthest >= 32).then(|| (across / weight, down / weight))
 }
@@ -63,8 +66,9 @@ pub fn read_cells(path: &Path) -> Result<Vec<Cell>, String> {
             .split_whitespace()
             .filter_map(|edge| edge.parse().ok())
             .collect();
-        Cell::try_from(edges)
-            .map_err(|_| format!("{}: {line:?} is not a glyph cell", path.display()))
+        Cell::try_from(edges).map_err(|edges| {
+            format!("{}: {line:?} is not a glyph cell ({} numbers)", path.display(), edges.len())
+        })
     };
     text.lines().map(cell).collect()
 }
@@ -87,15 +91,12 @@ mod tests {
 
     /// A white 12 by 8 image with a black block of 3 by 4 whose left top corner is at `x`, 2.
     fn block(x: usize) -> Image {
-        let mut rgba = vec![255; 12 * 8 * 4];
-        for (row, column) in (2..6).flat_map(|row| (x..x + 3).map(move |column| (row, column))) {
-            rgba[(row * 12 + column) * 4..][..3].fill(0);
-        }
-        Image {
-            width: 12,
-            height: 8,
-            rgba,
-        }
+        let inked = |row: usize, column: usize| (2..6).contains(&row) && (x..x.saturating_add(3)).contains(&column);
+        let rgba = (0..8)
+            .flat_map(|row| (0..12).map(move |column| (row, column)))
+            .flat_map(|(row, column)| if inked(row, column) { [0, 0, 0, 255] } else { [255; 4] })
+            .collect();
+        Image { width: 12, height: 8, rgba }
     }
 
     #[test]

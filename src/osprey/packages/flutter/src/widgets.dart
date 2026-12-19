@@ -4,6 +4,12 @@
 // osprey: namespace=flutter
 // osprey: module=Widgets
 
+import 'package:material_color_utilities/dynamic_color_lib.dart'; // osprey#734: `getArgb` needs its class's library
+import 'package:material_color_utilities/dynamic_scheme_lib.dart';
+import 'package:material_color_utilities/hct_lib.dart';
+import 'package:material_color_utilities/material_dynamic_colors_lib.dart';
+import 'package:material_color_utilities/scheme_tonal_spot_lib.dart';
+
 import 'foundation.dart';
 import 'painting.dart';
 
@@ -19,28 +25,49 @@ class ColorScheme {
   final int onPrimary;
   final int primaryContainer;
   final int onPrimaryContainer;
+  final int secondaryContainer;
+  final int onSecondaryContainer;
   final int surface;
   final int onSurface;
   final int onSurfaceVariant;
   final int surfaceContainerLow;
   final int surfaceContainerHighest;
   final int shadow;
+  final int outline;
   final int outlineVariant;
+  final int inversePrimary;
   final bool isDark;
   const ColorScheme({
     this.primary = 0xFF6750A4,
     this.onPrimary = 0xFFFFFFFF,
     this.primaryContainer = 0xFFEADDFF,
     this.onPrimaryContainer = 0xFF4F378B,
+    this.secondaryContainer = 0xFFE8DEF8,
+    this.onSecondaryContainer = 0xFF4A4458,
     this.surface = 0xFFFEF7FF,
     this.onSurface = 0xFF1D1B20,
     this.onSurfaceVariant = 0xFF49454F,
     this.surfaceContainerLow = 0xFFF7F2FA,
     this.surfaceContainerHighest = 0xFFE6E0E9,
     this.shadow = 0xFF000000,
+    this.outline = 0xFF79747E,
     this.outlineVariant = 0xFFCAC4D0,
+    this.inversePrimary = 0xFFD0BCFF,
     this.isDark = false,
   });
+  /// Generate a [ColorScheme] derived from the given `seedColor`: the tonal-spot
+  /// dynamic scheme of `material_color_utilities`, as Flutter's default
+  /// `DynamicSchemeVariant.tonalSpot` builds it. `schemeTonalSpot` is upstream's
+  /// `SchemeTonalSpot` subclass as a function (osprey#706, osprey#736).
+  factory ColorScheme.fromSeed({
+    required int seedColor,
+    Brightness brightness = Brightness.light,
+    double contrastLevel = 0.0,
+  }) => _seededOrBaseline(attempt(() => _colorSchemeOf(schemeTonalSpot(
+    sourceColorHct: Hct.fromInt(seedColor),
+    isDark: brightness == Brightness.dark,
+    contrastLevel: contrastLevel,
+  ))));
   /// Creates the default Material 3 light color scheme.
   factory ColorScheme.light() => const ColorScheme();
   /// Creates the default Material 3 dark color scheme.
@@ -49,16 +76,49 @@ class ColorScheme {
     onPrimary: 0xFF381E72,
     primaryContainer: 0xFF4F378B,
     onPrimaryContainer: 0xFFEADDFF,
+    secondaryContainer: 0xFF4A4458,
+    onSecondaryContainer: 0xFFE8DEF8,
     surface: 0xFF141218,
     onSurface: 0xFFE6E0E9,
     onSurfaceVariant: 0xFFCAC4D0,
     surfaceContainerLow: 0xFF1D1B20,
     surfaceContainerHighest: 0xFF36343B,
     shadow: 0xFF000000,
+    outline: 0xFF938F99,
     outlineVariant: 0xFF49454F,
+    inversePrimary: 0xFF6750A4,
     isDark: true,
   );
 }
+
+/// The seeded scheme; the color math's arithmetic is checked in Osprey
+/// ([FLAVOR-DART-ARITH]) where Dart's never fails, so a fault falls back to the
+/// Material 3 baseline. Its list indexing performs `DartThrow`, which each host
+/// handles (osprey#747: a Dart `catch` does not discharge it).
+ColorScheme _seededOrBaseline(Result<ColorScheme, ArithFault> seeded) => switch (seeded) {
+  Success(value: final scheme) => scheme,
+  _ => const ColorScheme(),
+};
+
+/// The [ColorScheme] roles of a dynamic `scheme`.
+ColorScheme _colorSchemeOf(DynamicScheme scheme) => ColorScheme(
+  primary: MaterialDynamicColors.primary.getArgb(scheme),
+  onPrimary: MaterialDynamicColors.onPrimary.getArgb(scheme),
+  primaryContainer: MaterialDynamicColors.primaryContainer.getArgb(scheme),
+  onPrimaryContainer: MaterialDynamicColors.onPrimaryContainer.getArgb(scheme),
+  secondaryContainer: MaterialDynamicColors.secondaryContainer.getArgb(scheme),
+  onSecondaryContainer: MaterialDynamicColors.onSecondaryContainer.getArgb(scheme),
+  surface: MaterialDynamicColors.surface.getArgb(scheme),
+  onSurface: MaterialDynamicColors.onSurface.getArgb(scheme),
+  onSurfaceVariant: MaterialDynamicColors.onSurfaceVariant.getArgb(scheme),
+  surfaceContainerLow: MaterialDynamicColors.surfaceContainerLow.getArgb(scheme),
+  surfaceContainerHighest: MaterialDynamicColors.surfaceContainerHighest.getArgb(scheme),
+  shadow: MaterialDynamicColors.shadow.getArgb(scheme),
+  outline: MaterialDynamicColors.outline.getArgb(scheme),
+  outlineVariant: MaterialDynamicColors.outlineVariant.getArgb(scheme),
+  inversePrimary: MaterialDynamicColors.inversePrimary.getArgb(scheme),
+  isDark: scheme.isDark,
+);
 
 /// Material typography scale, ported from
 /// `packages/flutter/lib/src/material/text_theme.dart`.
@@ -84,11 +144,13 @@ class TextTheme {
 /// Visual theme propagated through `BuildContext`, matching Flutter's `ThemeData`.
 class ThemeData {
   final ColorScheme colorScheme;
+  final Color? colorSchemeSeed;
   final TextTheme textTheme;
   final bool useMaterial3;
   final double defaultFontSize;
   const ThemeData({
     this.colorScheme = const ColorScheme(),
+    this.colorSchemeSeed,
     this.textTheme = const TextTheme(),
     this.useMaterial3 = true,
     this.defaultFontSize = 14.0,
@@ -1047,6 +1109,9 @@ class Material extends Widget {
 }
 
 /// A Material Design card, matching Flutter's `Card` (elevated, filled, outlined).
+///
+/// The unnamed constructor takes [variant] as a parameter: its initializer list would be dropped
+/// (osprey#722, still open for a subclass in a library).
 class Card extends Widget {
   final int? color;
   final int? shadowColor;
@@ -1055,8 +1120,13 @@ class Card extends Widget {
   final ShapeBorder? shape;
   final EdgeInsets? margin;
   final Clip? clipBehavior;
+
+  /// Flutter's private `_variant`: 'elevated', 'filled' or 'outlined'. Public so rendering
+  /// can lay each variant out.
   final String variant;
   final Widget? child;
+
+  /// Creates a Material Design card.
   const Card({
     this.color,
     this.shadowColor,
@@ -1065,54 +1135,34 @@ class Card extends Widget {
     this.shape,
     this.margin,
     this.clipBehavior,
-    this.variant = 'elevated',
     this.child,
+    this.variant = 'elevated',
   });
-  /// Creates a filled Material 3 `Card`.
-  static Widget filled({
-    int? color,
-    int? shadowColor,
-    int? surfaceTintColor,
-    double? elevation,
-    ShapeBorder? shape,
-    EdgeInsets? margin,
-    Clip? clipBehavior,
-    Widget? child,
-  }) => _cardVariant('filled', color, shadowColor, surfaceTintColor, elevation, shape, margin, clipBehavior, child);
-  /// Creates an outlined Material 3 `Card`.
-  static Widget outlined({
-    int? color,
-    int? shadowColor,
-    int? surfaceTintColor,
-    double? elevation,
-    ShapeBorder? shape,
-    EdgeInsets? margin,
-    Clip? clipBehavior,
-    Widget? child,
-  }) => _cardVariant('outlined', color, shadowColor, surfaceTintColor, elevation, shape, margin, clipBehavior, child);
-}
 
-Widget _cardVariant(
-  String variant,
-  int? color,
-  int? shadowColor,
-  int? surfaceTintColor,
-  double? elevation,
-  ShapeBorder? shape,
-  EdgeInsets? margin,
-  Clip? clipBehavior,
-  Widget? child,
-) => Card(
-  color: color,
-  shadowColor: shadowColor,
-  surfaceTintColor: surfaceTintColor,
-  elevation: elevation ?? 0.0,
-  shape: shape,
-  margin: margin,
-  clipBehavior: clipBehavior,
-  variant: variant,
-  child: child,
-);
+  /// Create a filled variant of Card.
+  const Card.filled({
+    this.color,
+    this.shadowColor,
+    this.surfaceTintColor,
+    this.elevation,
+    this.shape,
+    this.margin,
+    this.clipBehavior,
+    this.child,
+  }) : variant = 'filled';
+
+  /// Create an outlined variant of Card.
+  const Card.outlined({
+    this.color,
+    this.shadowColor,
+    this.surfaceTintColor,
+    this.elevation,
+    this.shape,
+    this.margin,
+    this.clipBehavior,
+    this.child,
+  }) : variant = 'outlined';
+}
 
 /// A thin horizontal line with padding, matching Flutter's `Divider`.
 class Divider extends Widget {
@@ -1192,7 +1242,14 @@ class CupertinoButton extends Widget {
 class FilledButton extends Widget {
   final VoidCallback? onPressed;
   final Widget? child;
-  const FilledButton({required this.onPressed, required this.child});
+
+  /// Flutter's private `_variant`, set by `FilledButton.tonal`. Here a named parameter of the
+  /// unnamed constructor: an initializer list on either constructor fails the callback's
+  /// field-effect check (osprey#752).
+  final bool tonal;
+
+  /// Create a FilledButton.
+  const FilledButton({required this.onPressed, required this.child, this.tonal = false});
 }
 
 /// A Material Design outlined button, matching Flutter's `OutlinedButton`.
@@ -1612,7 +1669,19 @@ abstract class SingleTickerProviderStateMixin {
 /// `packages/flutter/lib/src/material/tab_controller.dart`.
 class TabController extends ChangeNotifier {
   final int length;
-  final int index;
+  final int _index;
+  final int _previousIndex;
 
-  const TabController({int initialIndex = 0, required this.length}) : index = initialIndex;
+  /// The ticker provider that drives tab animations.
+  final Object vsync;
+
+  TabController({int initialIndex = 0, required this.length, required this.vsync})
+    : _index = initialIndex,
+      _previousIndex = initialIndex;
+
+  /// The index of the currently selected tab.
+  int get index => _index;
+
+  /// The index of the previously selected tab.
+  int get previousIndex => _previousIndex;
 }

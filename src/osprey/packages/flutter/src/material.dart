@@ -9,6 +9,7 @@ import 'gestures.dart';
 import 'painting.dart';
 import 'widgets.dart';
 import 'rendering.dart';
+import 'text_engine.dart';
 
 /// Barrel exports matching `packages/flutter/lib/material.dart`.
 export 'foundation.dart';
@@ -16,6 +17,7 @@ export 'gestures.dart';
 export 'painting.dart';
 export 'widgets.dart';
 export 'rendering.dart';
+export 'text_engine.dart';
 
 /// Material application lifecycle and mounted session ([FLAVOR-DART-FLUTTER-MATERIAL]).
 
@@ -62,9 +64,9 @@ class RootBinding extends ChangeNotifier {
   /// uses it, so the callbacks it carries stay tracked.
   void drawFrame(Widget app) {
     if (pointerDown) {
-      final _ = tapRenderTree(layoutRoot(app, surface), pointer.dx, pointer.dy);
+      final _ = tapRenderTree(layoutRootMeasured(app, surface, measureText), pointer.dx, pointer.dy);
     }
-    frame = paintRenderTree(layoutRoot(app, surface));
+    frame = paintRenderTree(layoutRootMeasured(app, surface, measureText));
   }
 }
 

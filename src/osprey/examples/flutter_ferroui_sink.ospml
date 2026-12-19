@@ -2,23 +2,76 @@
 // commands to FerroUI's ProGPU host (`src/toolchain/hosts/ferroui`).
 namespace flutter_ferroui_sink
 
+import flutter_display_list
+import flutter::Material
+import flutter::Painting
 import flutter::Rendering
+import flutter::TextEngine
+import dart_core::Errors
 
 extern flutter_host_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (argb : int) -> int
+extern flutter_host_stroke_rect (x : float) (y : float) (w : float) (h : float) (radius : float) (width : float) (argb : int) -> int
 extern flutter_host_shadow (x : float) (y : float) (w : float) (h : float) (radius : float) (elevation : float) (argb : int) -> int
 extern flutter_host_oval (x : float) (y : float) (w : float) (h : float) (argb : int) -> int
 extern flutter_host_text (text : string) (glyph : int) (family : string) (weight : int) (spacing : float) (x : float) (baseline : float) (size : float) (argb : int) -> int
+extern flutter_host_text_width (text : string) (family : string) (weight : int) (size : float) (spacing : float) -> float ![]
+extern flutter_host_ascent (family : string) (weight : int) (size : float) -> float ![]
+extern flutter_host_descent (family : string) (weight : int) (size : float) -> float ![]
+
+// The host's text engine, as the port's layout asks for it ([FLUTTER-RENDERER-TEXT]).
+measure (text, family, weight, size, spacing) = Painting::TextMetrics(
+    width = flutter_host_text_width (text, family, weight, size, spacing),
+    ascent = flutter_host_ascent (family, weight, size),
+    descent = flutter_host_descent (family, weight, size)
+)
 
 // The number of commands the host drew, or -1 when it refused one: the host answers 1 for each it draws.
 drawn results = match foldList (results, 0, \(sum, status) => satAdd (sum, status)) == length results
     true => length results
     false => -1
 
+// The host's drawing of a rounded rect with one measure beyond its radius, a stroke width or an elevation. Each
+// command ends in its depth in the frame, which no host draws.
+measuredRect op = \(x, y, width, height, radius, measure, color, _) => op (x, y, width, height, radius, measure, color)
+
 // Sends every command of `ops` to the linked FerroUI host, returning the count drawn or -1 on refusal.
 emit ops = drawn (Rendering::mapDrawOps (
     ops,
     \(x, y, width, height, radius, color, _) => flutter_host_rect (x, y, width, height, radius, color),
-    \(x, y, width, height, radius, elevation, color, _) => flutter_host_shadow (x, y, width, height, radius, elevation, color),
+    measuredRect flutter_host_stroke_rect,
+    measuredRect flutter_host_shadow,
     \(cx, cy, r, color, _) => flutter_host_oval (cx - r, cy - r, r * 2.0, r * 2.0, color),
     \(run, x, y, size, color, _) => flutter_host_text (run.text, run.codePoint, run.fontFamily, run.weight, run.letterSpacing, x, y + run.baseline, size, color)
 ))
+
+// Measures, lays out, dispatches one pointer event, and emits the frame `start` runs the app for.
+renderWith (w, h, tapped, x, y, start) =
+    handle TextEngine::TextMeasure
+        measure q => measure (q.text, q.family, q.weight, q.size, q.spacing)
+    emit (flutter_display_list::ofFrame (w, h, tapped, x, y, start))
+
+// One frame for `app`, as `runApp` shows it.
+renderWidget (w, h, tapped, x, y, app) = renderWith (w, h, tapped, x, y, \() => Material::runApp app)
+
+// One frame of `app` at the C boundary: the commands drawn, or -1 when refused or faulted.
+frameWidget (w, h, tapped, x, y, app) = boundary (\() => renderWidget (w, h, tapped, x, y, app))
+
+// A host whose entry returns between events keeps its app's state in a file-scope cell of its entry source, which
+// only that source's handler arms may write ([FLAVOR-DART-STATE]): a frame asks them to keep what it leaves.
+effect KeepSnap s
+    keepSnap : s => Unit
+
+// One event of a stateful app: `snap` is restored under `scope`, `render` runs, and the state it leaves is kept.
+kept (scope, restore, snapshot, snap, render) =
+    scope (\() =>
+        _ = restore snap
+        drawn = render ()
+        _ = perform KeepSnap.keepSnap (snapshot ())
+        drawn)
+
+// One frame at the C boundary: the commands `render` drew, or -1 when it faulted. Both an `ArithFault`
+// and a Dart `throw` (list indexing in material_color_utilities; osprey#747) refuse the frame.
+boundary render =
+    handle Errors::DartThrow
+        raise _ => -1
+    try (render ()) ?: -1

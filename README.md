@@ -14,11 +14,12 @@
   <a href="docs/plans/flutter.md">Plan</a> ·
   <a href="scripts/known-failures.txt">Known failures</a> ·
   <a href="https://github.com/Nimblesite/osprey">Osprey language</a>
+  <br><sub><i>An independent project by Nimblesite, not affiliated with or endorsed by Google or the Flutter project.</i></sub>
 </p>
 
 <h2>What this is</h2>
 
-<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a>'s ProGPU renderer and scored against stock Flutter's: <code>make _fidelity</code> passes a fixture when at least 99.5% of its pixels are within ΔE 2 and the ink of every glyph is within half a logical pixel (<a href="docs/specs/flutter.md">[FLUTTER-RENDERER]</a>); today's examples still draw through <a href="https://ospreynative.dev/">Osprey Native</a>. This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
+<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a>'s ProGPU renderer and scored against stock Flutter's: <code>make _fidelity</code> passes a fixture when at least 99.5% of its pixels are within ΔE 2 and the ink of every glyph is within half a logical pixel (<a href="docs/specs/flutter.md">[FLUTTER-RENDERER]</a>). This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
 
 <table>
   <tr>
@@ -35,24 +36,25 @@
   <tr><td><a href="src/osprey/packages/flutter">packages/flutter</a></td><td><code>@osprey/flutter</code>: Flutter's framework layers in Dart-flavor Osprey</td></tr>
   <tr><td><a href="src/osprey/packages/flutter_test">packages/flutter_test</a></td><td><code>@osprey/flutter-test</code>: finders, matchers and <code>WidgetTester</code>, plus Flutter's own Material and widget suites</td></tr>
   <tr><td><a href="src/osprey/packages/go_router">go_router</a>, <a href="src/osprey/packages/url_launcher">url_launcher</a>, <a href="src/osprey/packages/window_size">window_size</a></td><td>Ports of <a href="https://github.com/flutter/packages">flutter/packages</a> and <a href="https://github.com/google/flutter-desktop-embedding">flutter-desktop-embedding</a></td></tr>
+  <tr><td><a href="src/osprey/packages/material_color_utilities">material_color_utilities</a></td><td>The HCT colour space and tonal-spot scheme behind <code>ColorScheme.fromSeed</code>, ported from <a href="https://github.com/material-foundation/material-color-utilities">material-color-utilities</a></td></tr>
   <tr><td><code>collection</code>, <code>logging</code>, <code>meta</code>, <code>adaptive_*</code>, the platform interfaces</td><td>Upstream Dart packages, unchanged, each with its licence</td></tr>
   <tr><td><a href="src/osprey/examples">examples</a></td><td>Counter, calculator, stopwatch and to-do apps, and the unchanged <a href="https://github.com/flutter/samples/tree/main/navigation_and_routing">Bookstore</a> sample</td></tr>
 </table>
 
 <h2>Build and test</h2>
 
-<p>Osprey builds use the released compiler at <code>scripts/osprey-version</code>, checked against its SHA-256, and <code>@osprey/native</code>, <code>graphics</code> and <code>json</code> from the registry. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
+<p>Osprey builds use the released compiler at <code>scripts/osprey-version</code>, checked against its SHA-256. You need <code>git-lfs</code>, <code>python3</code>, <code>node</code> and <a href="https://docs.astral.sh/uv/">uv</a>, on macOS (Apple silicon) or Linux (x64).</p>
 
 <table>
   <tr><th>Command</th><th>What it does</th></tr>
-  <tr><td><code>make _setup</code></td><td>Fetches the compiler and the registry packages</td></tr>
+  <tr><td><code>make _setup</code></td><td>Fetches the compiler</td></tr>
   <tr><td><code>make _test</code></td><td>Every suite under GC (with coverage) and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
   <tr><td><code>make _coverage</code></td><td>Gate merged line coverage against <code>scripts/coverage-thresholds.json</code></td></tr>
   <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows and duplication</td></tr>
-  <tr><td><code>make _fidelity</code></td><td>Draw the four fixtures with stock Flutter and Osprey on FerroUI's ProGPU and gate pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
-  <tr><td><code>make counter-macos</code>, <code>make calculator-macos</code>, <code>make stopwatch-macos</code>, <code>make todo-macos</code></td><td>Launch the Osprey examples natively on macOS using FerroUI's ProGPU Metal host</td></tr>
-  <tr><td><code>make counter-ios</code>, <code>make calculator-ios</code>, <code>make stopwatch-ios</code>, <code>make todo-ios</code></td><td>Launch the Osprey examples on the iOS Simulator using Osprey Native's Swift host</td></tr>
-  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/678">osprey#678</a> blocks the Osprey build</td></tr>
+  <tr><td><code>make _fidelity</code></td><td>Draw all ten fixtures (including <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with stock Flutter and Osprey on FerroUI's ProGPU and gate pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
+  <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS using FerroUI's ProGPU Metal host</td></tr>
+  <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator using FerroUI's ProGPU Metal host</td></tr>
+  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/701">osprey#701</a> blocks the Osprey build</td></tr>
   <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>
 
@@ -62,6 +64,13 @@
 
 <p>The <a href="https://github.com/Nimblesite/osprey">Osprey repository</a> maintains the Dart parser, lowering and compiler tests.</p>
 
-<p>Our code: MIT, © NIMBLESITE PTY LTD, Australia. Flutter and the vendored packages: their own licences (BSD-3-Clause, Apache-2.0), credited in each package's <code>NOTICE.md</code> and <code>LICENSE</code>.</p>
+<h2>Licences</h2>
 
-<p>Flutter and the related logo are trademarks of Google LLC. Osprey Flutter is not endorsed by or affiliated with Google LLC; the logo only names the framework this repository ports.</p>
+<p>Code we wrote is MIT, © NIMBLESITE PTY LTD, Australia (<a href="LICENSE">LICENSE</a>). Ported and vendored code stays under its own licence, which governs it and is not replaced by ours:</p>
+
+<ul>
+  <li>Flutter's framework and tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flutter/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flutter/AUTHORS">authors</a>, <a href="src/osprey/packages/flutter/NOTICE.md">notice</a>). Every ported file keeps Flutter's copyright line and states that it was modified.</li>
+  <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, <code>material_color_utilities</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
+</ul>
+
+<p>Flutter and the Flutter logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>

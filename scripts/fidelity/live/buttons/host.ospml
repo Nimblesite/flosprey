@@ -1,0 +1,7 @@
+// [FLUTTER-APP-BUTTONS] FerroUI ProGPU live host for Flutter's Material 3 FilledButton sample (`buttons.dart`).
+namespace flutter_ferroui
+
+import fixture::ButtonsFixture
+import flutter_ferroui_sink
+
+frame (w, h, tapped, x, y) = flutter_ferroui_sink::frameWidget (w, h, tapped, x, y, ButtonsFixture::buildButtons ())

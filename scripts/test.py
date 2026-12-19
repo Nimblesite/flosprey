@@ -100,8 +100,7 @@ def upstream_jobs(compiler: Path) -> list[tuple[str, object]]:
 
 def check_jobs(compiler: Path) -> list[tuple[str, object]]:
     projects = sorted(str(path.parent) for path in tracked("*osprey.toml"))
-    bookstore_ios = ["env", "CHECK_ONLY=1", f"OSPREY_BIN={compiler}", "bash", "scripts/mobile/bookstore-ios.sh"]
-    return [("check bookstore-ios", partial(script, bookstore_ios))] + [(f"check {path}", partial(check, compiler, path)) for path in projects]
+    return [(f"check {path}", partial(check, compiler, path)) for path in projects]
 
 
 def checks(compiler: Path, group: str = "all", coverage_dir: Path | None = None) -> list[tuple[str, object]]:

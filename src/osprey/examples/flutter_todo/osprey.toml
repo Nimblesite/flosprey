@@ -1,9 +1,9 @@
 [project]
 name = "flutter_todo"
-source_roots = ["../flutter_host.ospml", "src", "../flutter_counter/src/host.ospml", "../../packages/flutter/src", "../../packages/native/src", "../../packages/graphics/src", "../../packages/json/src"]
-dart_sources = ["../../packages/flutter/src/foundation.dart", "../../packages/flutter/src/gestures.dart", "../../packages/flutter/src/painting.dart", "../../packages/flutter/src/widgets.dart", "../../packages/flutter/src/rendering.dart", "../../packages/flutter/src/material.dart", "src/todo_app.dart"]
+source_roots = ["../flutter_ferroui_host.ospml", "../flutter_ferroui_sink.ospml", "../flutter_display_list.ospml", "src", "../../packages/flutter/src", "../../packages/material_color_utilities/src"]
+entry = "../flutter_ferroui_host.ospml"
+dart_sources = ["../../packages/flutter/src/foundation.dart", "../../packages/flutter/src/gestures.dart", "../../packages/flutter/src/painting.dart", "../../packages/material_color_utilities/src/math_utils_lib.dart", "../../packages/material_color_utilities/src/color_utils_lib.dart", "../../packages/material_color_utilities/src/viewing_conditions_lib.dart", "../../packages/material_color_utilities/src/cam16_lib.dart", "../../packages/material_color_utilities/src/hct_solver_lib.dart", "../../packages/material_color_utilities/src/hct_lib.dart", "../../packages/material_color_utilities/src/contrast_lib.dart", "../../packages/material_color_utilities/src/tonal_palette_lib.dart", "../../packages/material_color_utilities/src/dislike_analyzer_lib.dart", "../../packages/material_color_utilities/src/variant_lib.dart", "../../packages/material_color_utilities/src/contrast_curve_lib.dart", "../../packages/material_color_utilities/src/dynamic_scheme_lib.dart", "../../packages/material_color_utilities/src/dynamic_color_lib.dart", "../../packages/material_color_utilities/src/tone_delta_pair_lib.dart", "../../packages/material_color_utilities/src/material_dynamic_colors_lib.dart", "../../packages/material_color_utilities/src/scheme_tonal_spot_lib.dart", "../../packages/flutter/src/widgets.dart", "../../packages/flutter/src/rendering.dart", "../../packages/flutter/src/material.dart", "src/todo_app.dart"]
 default_namespace = "app"
-entry = "../flutter_host.ospml"
 
 [modules]
 allow_wildcard_imports = true

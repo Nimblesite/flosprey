@@ -16,18 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 THRESHOLDS = ROOT / "scripts/coverage-thresholds.json"
 DEFAULT_REPORTS = ROOT / "target/coverage"
-LAID = {"graphics", "json", "native"}
 
 
 def owned_projects(root: Path = ROOT) -> dict[str, str]:
     found: dict[str, str] = {}
-    for manifest in sorted((root / "src/osprey/packages").glob("*/osprey.toml")):
-        name = manifest.parent.name
-        if name not in LAID:
-            found[name] = f"src/osprey/packages/{name}/src"
-    for manifest in sorted((root / "src/osprey/examples").glob("flutter_*/osprey.toml")):
-        name = manifest.parent.name
-        found[name] = f"src/osprey/examples/{name}/src"
+    for folder, pattern in (("src/osprey/packages", "*/osprey.toml"), ("src/osprey/examples", "flutter_*/osprey.toml")):
+        for manifest in sorted((root / folder).glob(pattern)):
+            found[manifest.parent.name] = f"{folder}/{manifest.parent.name}/src"
     return found
 
 
@@ -51,9 +46,17 @@ def merge_reports(reports: list[Path]) -> dict[str, dict[str, int]]:
     return merged
 
 
+def code_lines(file_path: str, lines: dict[str, int]) -> list[int]:
+    """Hits of `lines` that hold code: `--coverage-json` also reports blank and comment lines, among them the
+    compiler's own `DartThrow` helpers pinned to a file's first lines (osprey#717)."""
+    source = (ROOT / file_path).read_text(encoding="utf-8").splitlines() if (ROOT / file_path).is_file() else []
+    texts = {line: source[int(line) - 1].strip() if 0 < int(line) <= len(source) else "?" for line in lines}
+    return [hits for line, hits in lines.items() if texts[line] and not texts[line].startswith(("//", "/*", "*", "(*"))]
+
+
 def measure_project(path_prefix: str, merged: dict[str, dict[str, int]]) -> tuple[int, int]:
     prefix = path_prefix.rstrip("/") + "/"
-    counts = [hits for file_path, lines in merged.items() if file_path.startswith(prefix) for hits in lines.values()]
+    counts = [hits for file_path, lines in merged.items() if file_path.startswith(prefix) for hits in code_lines(file_path, lines)]
     return sum(hits > 0 for hits in counts), len(counts)
 
 

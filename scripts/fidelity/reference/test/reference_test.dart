@@ -11,13 +11,27 @@ import '../lib/booklist.dart';
 import '../lib/counter.dart';
 import '../lib/divider.dart';
 import '../lib/ellipsis.dart';
+import '../lib/hello.dart';
+// Unmodified upstream Flutter apps; demo.dart, cards.dart and buttons.dart are their Osprey ports.
+import '../lib/upstream/card_examples.dart' as card_examples;
+import '../lib/upstream/filled_button_sample.dart' as filled_button_sample;
+import '../lib/upstream/flutter_create.dart' as flutter_create;
 
 final double ratio = double.parse(Platform.environment['FIDELITY_RATIO']!);
 final String fonts = Platform.environment['FIDELITY_FONTS']!;
 final String frames = Platform.environment['FIDELITY_FRAMES']!;
 
 /// Each fixture of `fixtures.txt` by name.
-final Map<String, Widget Function()> fixtures = {'divider': buildDivider, 'counter': buildCounter, 'booklist': buildBookList, 'ellipsis': buildEllipsis};
+final Map<String, Widget Function()> fixtures = {
+  'divider': buildDivider,
+  'counter': buildCounter,
+  'booklist': buildBookList,
+  'ellipsis': buildEllipsis,
+  'hello': buildHello,
+  'demo': () => const flutter_create.MyApp(),
+  'cards': () => const card_examples.CardExamplesApp(),
+  'buttons': () => const filled_button_sample.FilledButtonApp(),
+};
 
 Future<void> loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -27,7 +41,7 @@ Future<void> loadFamily(String family, List<String> files) async {
   await loader.load();
 }
 
-void frame(String name, Size size, Widget Function() build) {
+void frame(String name, Size size, Widget Function() build, int taps) {
   testWidgets(name, (tester) async {
     await tester.runAsync(() async {
       await loadFamily('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']);
@@ -35,6 +49,8 @@ void frame(String name, Size size, Widget Function() build) {
     });
     // The test binding draws shadows as black outlines unless told otherwise.
     debugDisableShadows = false;
+    // A release build draws no DEBUG banner; the apps' own code stays verbatim.
+    WidgetsApp.debugAllowBannerOverride = false;
     tester.view.physicalSize = size * ratio;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
@@ -43,6 +59,10 @@ void frame(String name, Size size, Widget Function() build) {
       Directionality(textDirection: TextDirection.ltr, child: RepaintBoundary(key: key, child: build())),
     );
     await tester.pumpAndSettle();
+    for (var tap = 0; tap < taps; tap++) {
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+    }
     final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: ratio);
@@ -57,6 +77,8 @@ void frame(String name, Size size, Widget Function() build) {
 void main() {
   for (final line in File(Platform.environment['FIDELITY_FIXTURES']!).readAsLinesSync()) {
     final [name, width, height] = line.split(' ');
-    frame(name, Size(double.parse(width), double.parse(height)), fixtures[name]!);
+    // `<fixture>-<taps>` is `<fixture>` after `<taps>` taps on its `FloatingActionButton`.
+    final [fixture, ...taps] = name.split('-');
+    frame(name, Size(double.parse(width), double.parse(height)), fixtures[fixture]!, taps.isEmpty ? 0 : int.parse(taps.single));
   }
 }

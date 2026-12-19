@@ -23,6 +23,7 @@ const GO_ROUTER = pkgs('go_router-v16.3.0')
 const URL_LAUNCHER = pkgs('url_launcher-v6.3.3')
 const URL_PLATFORM = pkgs('url_launcher_platform_interface-v2.3.2')
 const PLUGIN_PLATFORM = pkgs('plugin_platform_interface-v2.1.8')
+const MATERIAL_COLOR_UTILITIES = { repo: 'https://github.com/material-foundation/material-color-utilities', ref: '5d4397afe1830b09ff99c1cb3cf901038951282a' }
 const WINDOW_SIZE = { repo: 'https://github.com/google/flutter-desktop-embedding', ref: 'eb3964990cf19629c89ff8cb4a37640c7b3d5601' }
 
 const dart = (path) => path.endsWith('.dart')
@@ -40,11 +41,13 @@ const PACKAGE_CHECKS = [
   { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests/widgets', path: 'packages/flutter/test/widgets' },
   { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests', path: 'packages/flutter', only: ['LICENSE'] },
   { upstream: FLUTTER, mode: 'files', local: 'flutter', path: '', only: ['AUTHORS'] },
+  { upstream: FLUTTER, mode: 'tree', local: 'dart_ui/lib', path: 'engine/src/flutter/lib/ui', keep: (path) => dart(path) && !path.includes('/') },
   { upstream: FLUTTER, mode: 'files', local: 'flutter_test', path: '', only: ['AUTHORS'] },
   ...upstreamPackage('go_router', GO_ROUTER, 'packages/go_router'),
   ...upstreamPackage('url_launcher', URL_LAUNCHER, 'packages/url_launcher/url_launcher'),
   ...upstreamPackage('window_size', WINDOW_SIZE, 'plugins/window_size').map((check) =>
     ({ ...check, only: check.only?.filter((name) => name !== 'AUTHORS') })),
+  { upstream: MATERIAL_COLOR_UTILITIES, mode: 'tree', local: 'material_color_utilities/lib', path: 'dart/lib', keep: any },
   { upstream: URL_PLATFORM, mode: 'files', local: 'url_launcher_platform_interface', path: 'packages/url_launcher/url_launcher_platform_interface',
     osprey: ['NOTICE.md'] },
   { upstream: PLUGIN_PLATFORM, mode: 'files', local: 'plugin_platform_interface', path: 'packages/plugin_platform_interface',

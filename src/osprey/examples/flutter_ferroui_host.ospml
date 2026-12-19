@@ -3,29 +3,15 @@
 // the frame's `DrawOp` display list straight to FerroUI's ProGPU host.
 namespace flutter_ferroui
 
-import flutter::Material
-import flutter::Painting
 import flutter_app::App
 import flutter_ferroui_sink
 
-effect KeepSnap
-    keepSnap : App::AppState_Snapshot => Unit
-
 mut snap = App::AppState_empty ()
 
-_render (w, h, tapped, x, y) =
-    handle KeepSnap
-        keepSnap next => snap := next
-    App::AppState_scope (\() =>
-        _ = App::AppState_restore snap
-        ops = Material::RootBinding_scope (\() =>
-            _ = Material::setSurface (Painting::Size(width = w, height = h))
-            _ = Material::setPointer (tapped, x, y)
-            _ = App::main ()
-            Material::frameOps ())
-        _ = perform KeepSnap.keepSnap (App::AppState_snapshot ())
-        flutter_ferroui_sink::emit ops)
-
 // One frame at the C boundary: returns the number of commands drawn, or -1 if refused or faulted.
-frame (w : float, h : float, tapped : bool, x : float, y : float) =
-    try (_render (w, h, tapped, x, y)) ?: -1
+frame (w, h, tapped, x, y) =
+    flutter_ferroui_sink::boundary (\() =>
+        handle flutter_ferroui_sink::KeepSnap
+            keepSnap next => snap := next
+        flutter_ferroui_sink::kept (App::AppState_scope, App::AppState_restore, App::AppState_snapshot, snap,
+        \() => flutter_ferroui_sink::renderWith (w, h, tapped, x, y, App::main)))

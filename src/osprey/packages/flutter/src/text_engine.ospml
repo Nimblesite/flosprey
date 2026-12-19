@@ -1,0 +1,22 @@
+// [FLUTTER-RENDERER-TEXT] Algebraic effect connecting `@osprey/flutter` layout to the active host's
+// text engine (ProGPU on macOS/iOS, or `estimateTextMetrics` in headless tests).
+namespace flutter
+
+module TextEngine
+    export type TextQuery =
+        text : string
+        family : string
+        weight : int
+        size : float
+        spacing : float
+
+    export effect TextMeasure
+        measure : TextQuery => Painting::TextMetrics
+
+    export measureText (text, family, weight, size, spacing) =
+        perform TextMeasure.measure (TextQuery(text = text, family = family, weight = weight, size = size, spacing = spacing))
+
+    export withEstimatedText body =
+        handle TextMeasure
+            measure q => Painting::estimateTextMetrics (q.text, q.family, q.weight, q.size, q.spacing)
+        body ()
