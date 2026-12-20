@@ -180,7 +180,7 @@ def side(runs: list[Run]) -> Side:
 def score(app: str):
     osprey = f"docs/benchmarks/{app}.osprey.png"
     checked("glyphs", writeFile(f"{osprey}.glyphs", ""))
-    verdict = output("target/ferroui-host/release/compare", [f"docs/benchmarks/{app}.flutter.png", osprey, f"docs/benchmarks/{app}.difference.png", "2", "0", "1.5"])
+    verdict = output("target/bench/compare", [f"docs/benchmarks/{app}.flutter.png", osprey, f"docs/benchmarks/{app}.difference.png", "2", "0", "1.5"])
     checked("glyphs", removeFile(f"{osprey}.glyphs"))
     match indexOf(verdict, ": "):
         case Success(value=at):

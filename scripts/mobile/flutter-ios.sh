@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # [FLUTTER-RENDERER-HOST] Builds a Dart-flavor Flutter example app for the iOS simulator, links it with the native
-# host (src/osprey/hosts/ferroui/native/ios.m) and FerroUI's C ABI library, bundles it with the Material fonts, then
+# host (src/osprey/hosts/ferroui/native, scripts/ferroui-native-host.sh) and FerroUI's C ABI library, bundles it with the Material fonts, then
 # installs and launches it on a booted iPhone simulator.
 # OSPREY_IOS_SMOKE_TAPS=<n> taps the FAB n times and prints each frame's texts from the app's console.
 set -euo pipefail
@@ -12,15 +12,9 @@ bundle_id="org.ospreylang.flutter${name#flutter_}"
 out="$repo/target/ios/$name"
 fonts=$("$repo/scripts/flutter-ferroui-app.sh" ios-sim "$out")
 [ -n "$fonts" ] || { echo "no Material fonts: set OSPREY_FLUTTER_FONTS or put flutter on PATH" >&2; exit 1; }
-capi=$("$repo/scripts/fetch-ferroui-capi.sh" --ios-sim)
-
 bundle="$out/$name.app"
 rm -rf "$bundle" && mkdir -p "$bundle"
-xcrun --sdk iphonesimulator clang -fobjc-arc -O2 -target arm64-apple-ios16.0-simulator \
-    -I "$capi/include" "$repo/src/osprey/hosts/ferroui/native/ios.m" "$out/app.a" "$capi/lib/libferroui_capi.a" \
-    -framework UIKit -framework Foundation -framework QuartzCore -framework Metal -framework CoreText \
-    -framework CoreGraphics -framework CoreFoundation -framework Security -framework SystemConfiguration \
-    -framework IOSurface -framework UniformTypeIdentifiers -framework OpenGLES -framework AudioToolbox -lcompression -lc++ -lz -o "$bundle/$name"
+"$repo/scripts/ferroui-native-host.sh" ios-sim "$out" "$name.app/$name"
 cat > "$bundle/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

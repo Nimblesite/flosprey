@@ -10,7 +10,7 @@ for app in ${BENCH_APPS:-demo cards buttons}; do
     echo "==> $app: the Osprey port in the desktop host"
     BUILD_ONLY=1 OSPREY_FLUTTER_APP="scripts/fidelity/live/$app" OSPREY_FLUTTER_FONTS="$(cat "$out/fonts.txt")" \
         bash scripts/desktop/flutter-macos.sh
-    cp target/ferroui-host/release/desktop "$out/osprey-$app"
+    cp "target/macos/$app/$app" "$out/osprey-$app"
 done
 swiftc -O scripts/bench/window.swift -o "$out/window"
-(cd src/toolchain/hosts/ferroui && cargo build --release --bin compare)
+scripts/fidelity/compare/build.sh "$out/compare" >/dev/null
