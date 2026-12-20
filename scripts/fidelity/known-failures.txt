@@ -1,0 +1,5 @@
+# Fidelity fixtures that fail the gate, each with the issue that tracks it. scripts/fidelity/run.sh fails when a listed
+# fixture passes, so delete its line the moment it does: this list only shrinks.
+booklist  # FerroUI#2428: headless text is unhinted outlines at contrast 0, gamma 1, ~14% lighter than Skia's text (99.26%)
+ellipsis  # FerroUI#2428 (99.12%)
+buttons   # FerroUI#2428 (99.38%)
