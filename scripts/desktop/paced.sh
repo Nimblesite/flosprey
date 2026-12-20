@@ -10,7 +10,7 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 seconds=${PACED_SECONDS:-2} failed=0 max=${PACED_MAX_FPS:-130}
-report=$(mktemp -t paced)
+report=$(mktemp "${TMPDIR:-/tmp}/paced.XXXXXX")
 trap 'rm -f "$report"' EXIT
 
 # Prints "<frames> <fps> <median ms>" of a report's frame lines (O(n log n) via sort -n).
