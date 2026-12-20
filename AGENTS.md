@@ -2,6 +2,8 @@
 
 **Osprey Flutter:** Flutter's framework ported to Osprey's Dart flavor (`@osprey/flutter`, `@osprey/flutter-test`, `go_router`, `url_launcher`, `window_size`), the upstream Dart packages they need, unchanged, four Flutter example apps and the unchanged Bookstore sample. It moved out of [osprey](https://github.com/Nimblesite/osprey), which keeps the Dart flavor itself (frontend, lowering and its tests).
 
+⚠️ RUST BANNED. USE THE [FERROUI C ABI](https://github.com/wieslawsoltes/FerroUI?utm_source=fossshelf.com&utm_medium=referral&utm_campaign=directory&ref=fossshelf). Also see the Osprey Native repo for use of the FerroUI C Abi
+
 ⚠️ **Not affiliated with Flutter or Google.** Never write anything that implies endorsement, sponsorship or affiliation (the Flutter logo may only name the framework); BSD-3-Clause clause 3 forbids using Google's or the Flutter Authors' names to promote this project.
 
 ## 🎯 What this repository promises
@@ -34,6 +36,7 @@
 ## ✍️ Code
 - 🐛 Duplication and dead code are bugs ([deslop](https://deslop.live/docs/for-ai/)). Vendored upstream code is excluded and never edited
 - 📏 Files < 500 LOC, functions < 20 LOC in code we write
+- 🚫🐍 **Python and JavaScript are illegal here.** Scripts and tools are Osprey: Python-flavor Osprey (`# osprey: flavor=python`, [flavors](https://www.ospreylang.dev/docs/flavors/)) or shell. Existing `.py`/`.mjs` files are debt to port, never to extend
 
 ## 🤝 Workflow
 - 🏷️ TMC names = repo + harness + number (`OspreyFlutterClaude1`)

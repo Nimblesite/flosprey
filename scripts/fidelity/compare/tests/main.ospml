@@ -1,0 +1,171 @@
+// [FLUTTER-RENDERER-FIDELITY] E2E tests for CIEDE2000, glyph-ink offsets, cell parsing, and FerroUI C ABI PNG I/O.
+namespace compare
+
+type LabCase =
+    label : string
+    first : Lab
+    second : Lab
+    expected : float
+
+type ParseCase =
+    label : string
+    input : string
+    wantCount : int
+
+assertClose (label, actual, expected, tol) = match abs (actual - expected) < tol
+    true => 0
+    false =>
+        print "FAIL ${label}: got ${actual}, expected ${expected}"
+        1
+
+assertTrue (label, ok) = match ok
+    true => 0
+    false =>
+        print "FAIL ${label}"
+        1
+
+checkLabCase c =
+    d1 = ciede2000 (c.first, c.second)
+    d2 = ciede2000 (c.second, c.first)
+    satAdd (assertClose ("${c.label} fwd", d1, c.expected, 0.0001), assertClose ("${c.label} sym", d1, d2, 0.000000001))
+
+// Sharma, Wu & Dalal CIEDE2000 published test pairs + symmetry + identity.
+testCiede2000 () =
+    cases = [
+        LabCase(label = "p1", first = Lab(l = 50.0, a = 2.6772, b = -79.7751), second = Lab(l = 50.0, a = 0.0, b = -82.7485), expected = 2.0425),
+        LabCase(label = "p2", first = Lab(l = 50.0, a = -1.3802, b = -84.2814), second = Lab(l = 50.0, a = 0.0, b = -82.7485), expected = 1.0),
+        LabCase(label = "p3", first = Lab(l = 50.0, a = 2.5, b = 0.0), second = Lab(l = 50.0, a = 0.0, b = -2.5), expected = 4.3065),
+        LabCase(label = "p4", first = Lab(l = 50.0, a = 2.5, b = 0.0), second = Lab(l = 73.0, a = 25.0, b = -18.0), expected = 27.1492),
+        LabCase(label = "p5", first = Lab(l = 60.2574, a = -34.0099, b = 36.2677), second = Lab(l = 60.4626, a = -34.1751, b = 39.4387), expected = 1.2644),
+        LabCase(label = "p6", first = Lab(l = 2.0776, a = 0.0795, b = -1.135), second = Lab(l = 0.9033, a = -0.0636, b = -0.5514), expected = 0.9082),
+        LabCase(label = "same", first = Lab(l = 50.0, a = 10.0, b = 10.0), second = Lab(l = 50.0, a = 10.0, b = 10.0), expected = 0.0)
+    ]
+    foldList (cases, 0, \(acc, c) => satAdd (acc, checkLabCase c))
+
+// White 12x8 image with a 3x4 black block at (x0, 2).
+blockPx x0 = \(x, y) => match y >= 2 && y < 6 && x >= x0 && x < satAdd (x0, 3)
+    true => packRgba (0, 0, 0, 255)
+    false => packRgba (255, 255, 255, 255)
+
+blankPx (_x, _y) = packRgba (255, 255, 255, 255)
+
+checkShift (shift, cells) =
+    expected = toFloat shift
+    fwd = worstOffset (blockPx 2, blockPx (satAdd (2, shift)), 12, 8, cells)
+    rev = worstOffset (blockPx (satAdd (2, shift)), blockPx 2, 12, 8, cells)
+    satAdd (assertClose ("shift ${shift}", fwd, expected, 0.000000001), assertClose ("shift rev ${shift}", rev, expected, 0.000000001))
+
+testGlyphOffsets () =
+    cells = [Cell(left = 0, top = 0, right = 12, bottom = 8), Cell(left = 0, top = 0, right = 1, bottom = 1)]
+    shifts = foldList ([0, 1, 2, 5], 0, \(acc, s) => satAdd (acc, checkShift (s, cells)))
+    edges = [
+        assertClose ("blank-blank", worstOffset (blankPx, blankPx, 12, 8, cells), 0.0, 0.000000001),
+        assertTrue ("block-blank inf", worstOffset (blockPx 2, blankPx, 12, 8, cells) > 1000000.0),
+        assertTrue ("blank-block inf", worstOffset (blankPx, blockPx 2, 12, 8, cells) > 1000000.0),
+        assertClose ("empty cells", worstOffset (blockPx 2, blockPx 4, 12, 8, []), 0.0, 0.000000001),
+        assertClose ("oob cell", worstOffset (blockPx 2, blockPx 4, 12, 8, [Cell(left = 40, top = 40, right = 50, bottom = 50)]), 0.0, 0.000000001)
+    ]
+    foldList (edges, shifts, \(acc, f) => satAdd (acc, f))
+
+checkParseCase c = match parseCells ("a", c.input)
+    Success xs => assertTrue (c.label, c.wantCount >= 0 && listLength xs == c.wantCount)
+    Error _ => assertTrue (c.label, c.wantCount < 0)
+
+testParseCells () =
+    cases = [
+        ParseCase(label = "empty", input = "", wantCount = 0),
+        ParseCase(label = "two", input = "1 2 10 20\n\n3 4 12 24\n", wantCount = 2),
+        ParseCase(label = "short", input = "1 2 3", wantCount = -1),
+        ParseCase(label = "neg", input = "1 -2 3 4", wantCount = -1)
+    ]
+    foldList (cases, 0, \(acc, c) => satAdd (acc, checkParseCase c))
+
+fillBlockRow (buf, width, x0, x, y) = match x >= width
+    true => 0
+    false =>
+        _ = cmp_put_pixel (buf, width, x, y, (blockPx x0) (x, y))
+        fillBlockRow (buf, width, x0, satAdd (x, 1), y)
+
+fillBlock (buf, width, height, x0, y) = match y >= height
+    true => 0
+    false =>
+        _ = fillBlockRow (buf, width, x0, 0, y)
+        fillBlock (buf, width, height, x0, satAdd (y, 1))
+
+writeTestPng (path, x0) =
+    buf = allocRgba (12, 8)
+    _ = fillBlock (buf, 12, 8, x0, 0)
+    saved = saveRgbaPng (path, 12, 8, buf)
+    _ = cmp_free buf
+    saved
+
+dropFile path = match removeFile path
+    Success _ => 0
+    Error _ => 0
+
+checkSaved (label, res, next) = match res
+    Error msg =>
+        print "FAIL ${label}: ${msg}"
+        1
+    Success _ => next ()
+
+testPngRoundtrip () =
+    _ = ferro_headless_init (toInt32 0, 0)
+    p1 = "/tmp/osprey-flutter-compare-test-1.png"
+    p2 = "/tmp/osprey-flutter-compare-test-2.png"
+    checkSaved ("write p1", writeTestPng (p1, 2), \() => checkSaved ("write p2", writeTestPng (p2, 4), \() => verifyRoundtrip (p1, p2)))
+
+verifyRoundtrip (p1, p2) =
+    res = match openPng p1
+        Error msg =>
+            print "FAIL open p1: ${msg}"
+            1
+        Success img1 => match openPng p2
+            Error msg =>
+                _ = closePng img1
+                print "FAIL open p2: ${msg}"
+                1
+            Success img2 => checkLoadedImages (img1, img2)
+    _ = dropFile p1
+    _ = dropFile p2
+    res
+
+checkLoadedImages (img1, img2) =
+    buf = allocRgba (img1.width, img1.height)
+    stats = scanCompareRows (img1, img2, buf, 2.0, 0, PixelStats(passed = 0, worst = 0.0))
+    off = worstOffset (readPngPixel img1, readPngPixel img2, img1.width, img1.height, [Cell(left = 0, top = 0, right = 12, bottom = 8)])
+    _ = cmp_free buf
+    _ = closePng img2
+    _ = closePng img1
+    checks = [
+        assertTrue ("png dims", img1.width == 12 && img1.height == 8),
+        assertTrue ("png differing pixels", stats.passed == 80 && stats.worst > 90.0),
+        assertClose ("png glyph shift 2", off, 2.0, 0.000000001)
+    ]
+    foldList (checks, 0, \(acc, f) => satAdd (acc, f))
+
+testGreyAndRed () =
+    w = greyRgba (packRgba (255, 255, 255, 255))
+    b = greyRgba (packRgba (0, 0, 0, 255))
+    checks = [
+        assertTrue ("white->grey 255", channel (w, 16777216) == 255 && channel (w, 1) == 255),
+        assertTrue ("black->grey 160", channel (b, 16777216) == 160 && channel (b, 65536) == 160 && channel (b, 256) == 160),
+        assertTrue ("redRgba", channel (redRgba, 16777216) == 255 && channel (redRgba, 65536) == 0 && channel (redRgba, 256) == 0 && channel (redRgba, 1) == 255)
+    ]
+    foldList (checks, 0, \(acc, f) => satAdd (acc, f))
+
+runAll () =
+    totals = [testCiede2000 (), testGlyphOffsets (), testParseCells (), testGreyAndRed (), testPngRoundtrip ()]
+    foldList (totals, 0, \(acc, n) => satAdd (acc, n))
+
+main () =
+    failures = match try (runAll ())
+        Error fault =>
+            print "FAIL fault ${toString fault.kind}"
+            1
+        Success count => count
+    match failures == 0
+        true =>
+            print "compare tests passed"
+            0
+        false => 1

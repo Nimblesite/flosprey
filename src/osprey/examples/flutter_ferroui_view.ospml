@@ -1,0 +1,12 @@
+// [FLUTTER-RENDERER-HOST] FerroUI view of each Dart-flavor Flutter example app: runs its verbatim
+// `void main() { runApp(...); }`, its `AppState` kept between events by the entry (src/osprey/hosts/ferroui/entry.ospml).
+namespace flutter_ferroui_view
+
+import flutter_app::App
+import flutter_ferroui_sink
+
+empty () = App::AppState_empty ()
+
+frame (fonts, snap, w, h, tapped, x, y) = flutter_ferroui_sink::boundary (\() =>
+    flutter_ferroui_sink::kept (App::AppState_scope, App::AppState_restore, App::AppState_snapshot, snap,
+    \() => flutter_ferroui_sink::renderWith (fonts, w, h, tapped, x, y, App::main)))

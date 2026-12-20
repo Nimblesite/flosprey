@@ -19,7 +19,7 @@
 
 <h2>What this is</h2>
 
-<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a>'s ProGPU renderer and scored against stock Flutter's: <code>make _fidelity</code> passes a fixture when at least 99.5% of its pixels are within ΔE 2 and the ink of every glyph is within half a logical pixel (<a href="docs/specs/flutter.md">[FLUTTER-RENDERER]</a>). This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
+<p><b>Flutter apps, compiled by Osprey.</b> Osprey reads Dart 3 as one of its <a href="https://www.ospreylang.dev/docs/flavors/">flavors</a>. This repository ports Flutter's framework layers to that flavor and runs Flutter code with no Dart VM and no Flutter engine: <code>foundation</code>, <code>gestures</code>, <code>painting</code>, <code>rendering</code>, <code>widgets</code> and <code>material</code>. Frames are drawn by <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a> through its C ABI and scored against stock Flutter's: <code>make _fidelity</code> passes a fixture when at least 99.5% of its pixels are within ΔE 2 and the ink of every glyph is within half a logical pixel (<a href="docs/specs/flutter.md">[FLUTTER-RENDERER]</a>). This is early work: the port covers a foundational subset, and <a href="scripts/known-failures.txt">every check that still fails</a> is listed with the issue that tracks it.</p>
 
 <table>
   <tr>
@@ -50,15 +50,18 @@
   <tr><td><code>make _setup</code></td><td>Fetches the compiler</td></tr>
   <tr><td><code>make _test</code></td><td>Every suite under GC (with coverage) and ARC, Bookstore's test, the upstream Flutter suites and every project's check, against the known-failures ledger</td></tr>
   <tr><td><code>make _coverage</code></td><td>Gate merged line coverage against <code>scripts/coverage-thresholds.json</code></td></tr>
-  <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows and duplication</td></tr>
-  <tr><td><code>make _fidelity</code></td><td>Draw all ten fixtures (including <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with stock Flutter and Osprey on FerroUI's ProGPU and gate pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
-  <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS using FerroUI's ProGPU Metal host</td></tr>
-  <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator using FerroUI's ProGPU Metal host</td></tr>
-  <tr><td><code>make bookstore-ios</code></td><td>Launch the unchanged Bookstore app on the iOS Simulator using the Flutter SDK while <a href="https://github.com/Nimblesite/osprey/issues/701">osprey#701</a> blocks the Osprey build</td></tr>
+  <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows, duplication, vsync gate self-test and editor diagnostics</td></tr>
+  <tr><td><code>make _host</code></td><td>Build the native FerroUI C ABI host on macOS (warnings as errors)</td></tr>
+  <tr><td><code>make _fidelity</code></td><td>Draw all ten fixtures (including <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with Osprey over FerroUI's C ABI and score them against <code>make _stock-flutter-fidelity</code>'s reference frames: pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
+  <tr><td><code>make _bench</code></td><td>Run the vsync pacing check and time startup and whole-tree frames of <code>demo</code>, <code>cards</code> and <code>buttons</code> against <code>make _stock-flutter-bench</code> (<a href="docs/benchmarks/README.md">results</a>)</td></tr>
+  <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS through FerroUI's C ABI</td></tr>
+  <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator through FerroUI's C ABI</td></tr>
   <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>
 
-<p>GitHub CI runs in three cached phases: Phase 1 builds/caches the verified toolchain and FerroUI ProGPU host and runs static analysis and lints; Phase 2 runs golden suites with coverage, upstream suites, Stock Flutter reference suites and the FerroUI ProGPU fidelity gate in parallel; Phase 3 gates merged line coverage against <code>scripts/coverage-thresholds.json</code>. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
+> ⚠️ **Every Make target runs Osprey, except the four <code>_stock-flutter-*</code> ones.** Those run Google's real Flutter SDK, quarantined in [scripts/stock-flutter/](scripts/stock-flutter/), only to draw and test the reference the port is compared against. Nothing they run is Osprey Flutter.
+
+<p>GitHub CI runs in three cached phases: Phase 1 builds/caches the verified toolchain, FerroUI's C ABI and the native host and runs static analysis and lints; Phase 2 runs golden suites with coverage, upstream suites, Stock Flutter reference suites and the FerroUI fidelity gate on macOS in parallel; Phase 3 gates merged line coverage against <code>scripts/coverage-thresholds.json</code>. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
 
 <h2>Where this came from</h2>
 

@@ -1,0 +1,109 @@
+// [FLUTTER-RENDERER-FIDELITY] PNG loading, saving and pixel scoring over FerroUI's C ABI.
+// @link: ferroui_capi
+// @link: cmp_buf
+namespace compare
+
+extern osprey_ffi_null -> Ptr
+extern ferro_headless_init (theme : int32) (accent : int) -> int32 ![]
+extern ferro_headless_png_read (path : string) (length : int) -> int ![]
+extern ferro_headless_png_write (object : int) (path : string) (length : int) -> int32 ![]
+extern ferro_bitmap_pixel_width (bitmap : int) -> int ![]
+extern ferro_bitmap_pixel_height (bitmap : int) -> int ![]
+extern ferro_bitmap_from_pixels (width : int32) (height : int32) (format : int32) (alpha : int32) (stride : int32) (pixels : Ptr) (length : int) -> int ![]
+extern ferro_buffer_lock (object : int) (access : int32) (buffer : Ptr) -> int ![]
+extern ferro_buffer_field (lock : int) (field : int32) -> int ![]
+extern ferro_buffer_release (lock : int) -> int32 ![]
+extern ferro_release (object : int) -> int32 ![]
+extern ferro_last_error -> string ![]
+
+extern cmp_alloc (bytes : int) -> Ptr ![]
+extern cmp_free (buf : Ptr) -> Unit ![]
+extern cmp_pixel (addr : int) (stride : int) (fmt : int) (alpha : int) (x : int) (y : int) -> int ![]
+extern cmp_put_pixel (buf : Ptr) (width : int) (x : int) (y : int) (rgba : int) -> Unit ![]
+
+type LockedPng =
+    bitmap : int
+    lock : int
+    addr : int
+    stride : int
+    fmt : int
+    alpha : int
+    width : int
+    height : int
+
+type PixelStats =
+    passed : int
+    worst : float
+
+ferroOrErr (path, obj, onOk) = match obj == 0
+    true => Error(message = "${path}: ${ferro_last_error ()}")
+    false => onOk obj
+
+allocRgba (width, height) = cmp_alloc (satMul (satMul (width, height), 4))
+
+pixelAt (img, x, y) = cmp_pixel (img.addr, img.stride, img.fmt, img.alpha, x, y)
+
+readPngPixel img = \(x, y) => pixelAt (img, x, y)
+
+openPng path = ferroOrErr (path, ferro_headless_png_read (path, -1), \bmp => lockPng (path, bmp))
+
+lockPng (path, bmp) =
+    lock = ferro_buffer_lock (bmp, toInt32 1, osprey_ffi_null ())
+    match lock <= 0
+        true =>
+            _ = ferro_release bmp
+            Error(message = "${path}: ${ferro_last_error ()}")
+        false => makeLockedPng (bmp, lock)
+
+makeLockedPng (bmp, lock) =
+    Success(value = LockedPng(
+        bitmap = bmp,
+        lock = lock,
+        addr = ferro_buffer_field (lock, toInt32 1),
+        stride = ferro_buffer_field (lock, toInt32 2),
+        fmt = ferro_buffer_field (lock, toInt32 5),
+        alpha = ferro_buffer_field (lock, toInt32 6),
+        width = ferro_bitmap_pixel_width bmp,
+        height = ferro_bitmap_pixel_height bmp
+    ))
+
+closePng img =
+    _ = ferro_buffer_release img.lock
+    _ = ferro_release img.bitmap
+    0
+
+diffPixel (ok, expected) = match ok
+    true => greyRgba expected
+    false => redRgba
+
+scanCompareRow (refImg, frameImg, outBuf, tolerance, x, y, stats) = match x >= refImg.width
+    true => stats
+    false =>
+        expected = pixelAt (refImg, x, y)
+        delta = pixelDelta (expected, pixelAt (frameImg, x, y))
+        ok = delta <= tolerance
+        _ = cmp_put_pixel (outBuf, refImg.width, x, y, diffPixel (ok, expected))
+        nextPassed = match ok
+            true => satAdd (stats.passed, 1)
+            false => stats.passed
+        next = PixelStats(passed = nextPassed, worst = max (stats.worst, delta))
+        scanCompareRow (refImg, frameImg, outBuf, tolerance, satAdd (x, 1), y, next)
+
+scanCompareRows (refImg, frameImg, outBuf, tolerance, y, stats) = match y >= refImg.height
+    true => stats
+    false =>
+        row = scanCompareRow (refImg, frameImg, outBuf, tolerance, 0, y, stats)
+        scanCompareRows (refImg, frameImg, outBuf, tolerance, satAdd (y, 1), row)
+
+saveRgbaPng (path, width, height, buf) =
+    stride = satMul (width, 4)
+    total = satMul (stride, height)
+    bmp = ferro_bitmap_from_pixels (toInt32 width, toInt32 height, toInt32 2, toInt32 2, toInt32 stride, buf, total)
+    ferroOrErr (path, bmp, \obj => writeBmp (path, obj))
+
+writeBmp (path, bmp) =
+    rc = toInt (ferro_headless_png_write (bmp, path, -1))
+    _ = ferro_release bmp
+    match rc == 0
+        true => Success(value = 0)
+        false => Error(message = "${path}: ${ferro_last_error ()}")

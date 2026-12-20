@@ -1,0 +1,74 @@
+// [FLUTTER-RENDERER-HOST] What an app entry exports to the native FerroUI host (src/osprey/hosts/ferroui/native):
+// `start` serves the Material fonts, `frame` records one frame (never inside a C callback: a C callback runs only
+// code that terminates, and a Flutter frame is not known to; osprey#797), `render` replays the kept frame in the
+// view's render callback, `topColour` is the colour under the status bar and `smoke` drives a smoke run. Only an
+// entry source may keep state between calls ([FLAVOR-DART-STATE]), so each entry keeps the served fonts and the kept
+// frame in its own cells and these helpers take them.
+namespace flutter_ferroui_app
+
+import flutter_ferroui_paint
+import flutter_ferroui_shapes
+import flutter_ferroui_sink
+import flutter_ferroui_text
+
+effect KeepFonts
+    keepFonts : flutter_ferroui_text::Fonts => Unit
+
+// No fonts served yet, and no frame recorded yet.
+unserved () = flutter_ferroui_text::Fonts(folder = "", metrics = {}, ratio = 1.0)
+unrecorded () = flutter_ferroui_sink::Recorded(ops = [], shapes = [])
+
+// Serves the Material fonts in `folder` for a host at `ratio` device pixels a logical pixel, asking the entry to
+// keep them: 0, or -1 when they cannot be served (the reason on standard output).
+start (folder, ratio) = match try (flutter_ferroui_text::load (folder, ratio))
+    Success loaded => served loaded
+    Error fault => refused "${fault}"
+
+served loaded = match loaded
+    Success fonts =>
+        _ = perform KeepFonts.keepFonts fonts
+        0
+    Error message => refused message
+
+refused message =
+    print "fonts: ${message}"
+    -1
+
+// The frame `next` that replaces `kept`, whose text layouts are released.
+replaced (kept, next) =
+    _ = flutter_ferroui_paint::release kept.ops
+    next
+
+// Replays `kept` into the drawing context of a render callback: the commands drawn.
+render (context, kept) = flutter_ferroui_paint::replay (context, kept.ops)
+
+// The colour of the last full-width surface at the top of `kept`, `width` wide (an app bar), which the host paints
+// under the status bar as Flutter's `AppBar` extends under it; white when there is none.
+topColour (kept, width) = foldList (kept.shapes, 4294967295, \(found, shape) => topmost (found, shape, width))
+
+topmost (found, shape, width) = match shape
+    flutter_ferroui_shapes::RectShape x y w _ _ argb => match x <= 0.0 && y <= 0.0 && x + w >= width
+        true => argb
+        false => found
+    _ => found
+
+// Step `step` of a smoke run of `taps` taps: reports the texts of `kept`, and then whether to tap again.
+smokeReport (kept, step, taps) =
+    print "smoke step ${toString step}: ${foldList (kept.shapes, "", \(text, shape) => "${text}${shapeText shape}")}"
+    step < taps
+
+shapeText shape = match shape
+    flutter_ferroui_shapes::TextShape run _ _ _ _ => "[${flutter_ferroui_text::shown run}]"
+    _ => ""
+
+// The centre of the last raised surface of `kept` (a floating action button), where a smoke run taps.
+fabX kept = foldList (kept.shapes, -1.0, \(found, shape) => raisedX (found, shape))
+fabY kept = foldList (kept.shapes, -1.0, \(found, shape) => raisedY (found, shape))
+
+raisedX (found, shape) = match shape
+    flutter_ferroui_shapes::ShadowShape x _ w _ _ _ _ => x + w / 2.0
+    _ => found
+
+raisedY (found, shape) = match shape
+    flutter_ferroui_shapes::ShadowShape _ y _ h _ _ _ => y + h / 2.0
+    _ => found

@@ -1,0 +1,9 @@
+// [FLUTTER-APP-CARDS] FerroUI view of Flutter's Material 3 Card variants sample (`cards.dart`) (src/osprey/hosts/ferroui/entry.ospml): stateless, so its state is 0.
+namespace flutter_ferroui_view
+
+import fixture::CardsFixture
+import flutter_ferroui_sink
+
+empty () = 0
+
+frame (fonts, snap, w, h, tapped, x, y) = flutter_ferroui_sink::frameWidget (fonts, w, h, tapped, x, y, CardsFixture::buildCards ())

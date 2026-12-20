@@ -1,0 +1,21 @@
+// [FLUTTER-RENDERER-FIDELITY] The calls of FerroUI's C ABI that draw a frame headless (docs/c-abi.md of FerroUI,
+// section 37): a window whose one control replays the recorded frame in its render callback. A native host makes
+// these calls itself, so an app built for one leaves them out (a callback is not an app library's C type).
+namespace ferroui_headless
+
+extern ferro_headless_init (theme : int32) (accent : int) -> int32
+extern ferro_headless_resize (window : int) (width : float) (height : float) (scale : float) -> int32
+extern ferro_headless_render (window : int) -> int
+extern ferro_headless_png_write (object : int) (path : string) (length : int) -> int32
+extern ferro_create (typeId : int) -> int
+extern ferro_show (window : int) -> int32
+extern ferro_set_handle (object : int) (property : int) (value : int) -> int32
+extern ferro_class_register (name : string) (length : int) (base : int32) -> int
+extern ferro_class_on_render (classId : int) (callback : (Ptr, int, int) -> int32) -> int32
+
+// The type and property IDs of FerroUI's API model (`bindings/osprey/full/abi.osp` of FerroUI).
+windowTypeId = 532
+contentPropertyId = 192
+
+// `FERRO_BASE_CONTROL` of `ferroui.h`.
+baseControl = 1

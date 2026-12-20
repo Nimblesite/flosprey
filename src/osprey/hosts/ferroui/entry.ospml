@@ -1,0 +1,35 @@
+// [FLUTTER-RENDERER-HOST] The one entry of every FerroUI app: the exports the native host calls (native/host.h).
+// The compiler allows `mut` cells only in the entry source, written only in its handler arms, so the served fonts,
+// the kept frame and the app's state live here; each app's `flutter_ferroui_view` draws its frame.
+namespace flutter_ferroui
+
+import flutter_ferroui_app
+import flutter_ferroui_sink
+import flutter_ferroui_view
+
+mut served = flutter_ferroui_app::unserved ()
+mut kept = flutter_ferroui_app::unrecorded ()
+mut snap = flutter_ferroui_view::empty ()
+
+// One frame at the C boundary: the number of commands drawn, or -1 if refused or faulted.
+frame (w, h, tapped, x, y) =
+    handle flutter_ferroui_sink::KeepOps
+        keepOps next => kept := flutter_ferroui_app::replaced (kept, next)
+    handle flutter_ferroui_sink::KeepSnap
+        keepSnap next => snap := next
+    flutter_ferroui_view::frame (served, snap, w, h, tapped, x, y)
+
+start (folder, ratio) =
+    handle flutter_ferroui_app::KeepFonts
+        keepFonts next => served := next
+    flutter_ferroui_app::start (folder, ratio)
+
+render context = flutter_ferroui_app::render (context, kept)
+
+topColour width = flutter_ferroui_app::topColour (kept, width)
+
+// Smoke step `step` of `taps`: reports the frame's texts, then taps its floating action button unless it is the last.
+smoke : (float, float, int, int) -> int
+smoke (w, h, step, taps) = match flutter_ferroui_app::smokeReport (kept, step, taps)
+    true => frame (w, h, true, flutter_ferroui_app::fabX kept, flutter_ferroui_app::fabY kept)
+    false => 0
