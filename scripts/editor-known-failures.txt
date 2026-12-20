@@ -1,5 +1,5 @@
 # Files whose editor diagnostics fail on the released compiler's LSP, each with the issue that tracks it.
-# scripts/check-editor.py fails when a listed file has no errors, so delete its line the moment it clears: this list only shrinks.
+# scripts/check-editor.sh fails when a listed file has no errors, so delete its line the moment it clears: this list only shrinks.
 scripts/stock-flutter/bench-project/lib/main.dart                             # osprey#766: LSP checks stock Dart pubspec package not owned by osprey.toml
 scripts/stock-flutter/fidelity-project/lib/upstream/card_examples.dart        # osprey#766
 scripts/stock-flutter/fidelity-project/lib/upstream/filled_button_sample.dart # osprey#766
