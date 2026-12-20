@@ -18,7 +18,7 @@ case "$platform" in
     macos)
         capi=$("$repo/scripts/fetch-ferroui-capi.sh")
         sdk=macosx target=arm64-apple-macos13.0 shell=macos.m
-        library=(-L "$capi/lib" -lferroui_capi -Wl,-rpath,"$capi/lib" -framework AppKit) ;;
+        library=(-L "$capi/lib" -lferroui_capi -Xlinker -rpath -Xlinker "$capi/lib" -framework AppKit) ;;
     *) echo "usage: $0 <ios-sim|macos> <out dir> <executable>" >&2; exit 2 ;;
 esac
 

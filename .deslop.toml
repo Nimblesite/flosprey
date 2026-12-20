@@ -3,8 +3,9 @@
 # 2026-12-18: deslop 0.53.2 measured 6.3% (466 of 7,447 lines) after sharing one host, one pure journey driver,
 #   _layoutAxisDivider, _sizedNode, _finishOp, _cardVariant, and _checkEq/_checkPair.
 # 2026-12-19: 3.4% (146 of 4,322 lines) once direct ports of Flutter's libraries and apps are excluded; ceiling 3%.
+# 2026-12-20: 2.1% (89 of 4,160 lines) with the Rust host gone and one FerroUI entry for every app; ceiling 2.5%.
 [threshold]
-max_duplication_percent = 3.0
+max_duplication_percent = 2.5
 
 # Upstream code is kept byte-identical (or, in material_color_utilities/src, upstream's files with each
 # change marked by its osprey issue) and never deduplicated; registry copies are not ours.

@@ -1,18 +1,23 @@
-// [FLUTTER-APP-CARDS] FerroUI live host (C ABI) for Flutter's Material 3 Card variants sample (`cards.dart`).
+// [FLUTTER-RENDERER-HOST] The one entry of every FerroUI app: the exports the native host calls (native/host.h).
+// The compiler allows `mut` cells only in the entry source, written only in its handler arms, so the served fonts,
+// the kept frame and the app's state live here; each app's `flutter_ferroui_view` draws its frame.
 namespace flutter_ferroui
 
-import fixture::CardsFixture
 import flutter_ferroui_app
 import flutter_ferroui_sink
+import flutter_ferroui_view
 
+mut served = flutter_ferroui_app::unserved ()
+mut kept = flutter_ferroui_app::unrecorded ()
+mut snap = flutter_ferroui_view::empty ()
+
+// One frame at the C boundary: the number of commands drawn, or -1 if refused or faulted.
 frame (w, h, tapped, x, y) =
     handle flutter_ferroui_sink::KeepOps
         keepOps next => kept := flutter_ferroui_app::replaced (kept, next)
-    flutter_ferroui_sink::frameWidget (served, w, h, tapped, x, y, CardsFixture::buildCards ())
-
-// The served fonts and the kept frame the native host's calls share (src/osprey/hosts/ferroui/app.ospml).
-mut served = flutter_ferroui_app::unserved ()
-mut kept = flutter_ferroui_app::unrecorded ()
+    handle flutter_ferroui_sink::KeepSnap
+        keepSnap next => snap := next
+    flutter_ferroui_view::frame (served, snap, w, h, tapped, x, y)
 
 start (folder, ratio) =
     handle flutter_ferroui_app::KeepFonts
