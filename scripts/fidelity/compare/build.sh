@@ -11,10 +11,8 @@ out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
 compiler=${OSPREY_BIN:-$("$repo/scripts/osprey-compiler.sh")}
 if [ -n "${FERROUI_CAPI_PREFIX:-}" ]; then
     prefix=$FERROUI_CAPI_PREFIX
-elif [ -x "$repo/scripts/fetch-ferroui-capi.sh" ]; then
-    prefix=$("$repo/scripts/fetch-ferroui-capi.sh")
 else
-    prefix=$("$repo/scripts/ferroui.sh")
+    prefix=$("$repo/scripts/fetch-ferroui-capi.sh")
 fi
 build_dir=$(dirname "$out")/.compare-build
 mkdir -p "$build_dir"

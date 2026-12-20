@@ -25,7 +25,7 @@ stopwatch-macos:
 ## todo-macos: Run To-Do on macOS with FerroUI's C ABI.
 todo-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
+	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
 
 ## demo-macos: Run flutter create's counter app on macOS with FerroUI's C ABI.
 demo-macos:
@@ -34,7 +34,7 @@ cards-macos:
 ## buttons-macos: Run Flutter's FilledButton sample on macOS with FerroUI's C ABI.
 buttons-macos:
 $(_MACOS_APPS): %-macos: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
+	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
 
 ## counter-ios: Run Counter on the iOS Simulator with FerroUI's C ABI.
 counter-ios:
@@ -69,10 +69,9 @@ _setup:
 _lint: _setup
 	scripts/lint.sh
 
-## _host: Fetch pinned FerroUI, lint the Rust ProGPU host with clippy, and run its unit tests.
-_host:
-	scripts/ferroui.sh >/dev/null
-	(cd src/toolchain/hosts/ferroui && cargo clippy --release --all-targets -- -D warnings && cargo test --release --lib)
+## _host: Build the native FerroUI host (C ABI) with the counter app for macOS, warnings as errors.
+_host: _setup
+	BUILD_ONLY=1 bash scripts/desktop/flutter-macos.sh
 
 ## _test: Suites under GC (with coverage) and ARC and project checks, against scripts/known-failures.txt. ONLY="go_router" narrows it.
 _test: _setup
@@ -85,7 +84,7 @@ _coverage:
 ## _ci: Run lint, FerroUI host checks, the Osprey test matrix with coverage, and the coverage ratchet gate locally.
 _ci: _lint _host _test _coverage
 
-## _fidelity: Draw each fixture with Osprey+FerroUI ProGPU and score it against _stock-flutter-fidelity's frames (CIEDE2000).
+## _fidelity: Draw each fixture with Osprey over FerroUI's C ABI and score it against _stock-flutter-fidelity's frames (CIEDE2000).
 _fidelity: _setup
 	scripts/fidelity/run.sh
 

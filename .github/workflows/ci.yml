@@ -3,8 +3,8 @@ name: CI
 # Osprey Flutter builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
 
 # Three distinct phases with caching:
-#   Phase 1: build (cache verified compiler + packages per OS, FerroUI ProGPU host on Linux) || analyze (lint, vendored upstreams, deslop, static checks)
-#   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore + host unit tests), test-upstream (50 vendored suites), test-reference (⚠️ stock Flutter SDK, quarantined in scripts/stock-flutter/), test-fidelity (FerroUI ProGPU vs Stock Flutter)
+#   Phase 1: build (cache verified compiler + packages per OS, FerroUI C ABI and native host on macOS) || analyze (lint, vendored upstreams, deslop, static checks)
+#   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore), test-upstream (50 vendored suites), test-reference (⚠️ stock Flutter SDK, quarantined in scripts/stock-flutter/), test-fidelity (FerroUI C ABI vs Stock Flutter, macOS)
 #   Phase 3: coverage (merged line coverage ratchet against scripts/coverage-thresholds.json; runs no tests)
 # `CI` is the one required check and depends on every job across all phases.
 on:
@@ -42,31 +42,21 @@ jobs:
           path: |
             ~/.cache/osprey-flutter
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
-      - name: Cache pinned FerroUI source and ProGPU host build on Linux
-        if: runner.os == 'Linux'
+      - &capi-cache
+        name: Cache FerroUI's C ABI library on macOS
+        if: runner.os == 'macOS'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            target/ferroui
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            target/ferroui-host
-          key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'scripts/ferroui.patch', 'scripts/progpu.patch', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
-          restore-keys: |
-            ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'src/toolchain/hosts/ferroui/Cargo.lock') }}-
-            ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version') }}-
-            ferroui-host-${{ runner.os }}-
+          path: ~/.cache/osprey/ferroui-capi
+          key: ferroui-capi-${{ runner.os }}-${{ hashFiles('scripts/ferroui-capi-version', 'scripts/fetch-ferroui-capi.sh') }}
       - name: Fetch and verify compiler and registry packages
         run: make _setup
       - name: Warm deslop binary cache on Linux
         if: runner.os == 'Linux'
         run: scripts/install-deslop.sh target/bin
-      - name: Fetch pinned FerroUI, build ProGPU host and lint with clippy on Linux
-        if: runner.os == 'Linux'
-        run: |
-          scripts/ferroui.sh >/dev/null
-          (cd src/toolchain/hosts/ferroui && cargo build --release --lib --bin compare && cargo test --release --lib --no-run && cargo clippy --release --all-targets -- -D warnings)
+      - name: Build FerroUI's C ABI library and the native host on macOS
+        if: runner.os == 'macOS'
+        run: make _host
 
   analyze:
     name: "Phase 1: Analyze"
@@ -111,24 +101,9 @@ jobs:
             ~/.cache/osprey-flutter
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
           fail-on-cache-miss: true
-      - name: Restore cached FerroUI source and ProGPU host build on Linux
-        if: runner.os == 'Linux'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            target/ferroui
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            target/ferroui-host
-          key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'scripts/ferroui.patch', 'scripts/progpu.patch', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
-          fail-on-cache-miss: true
       - name: timeout on macOS
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
-      - name: Run FerroUI ProGPU host unit tests on cached Linux build
-        if: runner.os == 'Linux'
-        run: (cd src/toolchain/hosts/ferroui && cargo test --release --lib)
       - name: Run golden suites (with coverage on Linux) and Bookstore under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group suites --workers 4 ${{ runner.os == 'Linux' && '--coverage-dir target/coverage' || '' }}
       - name: Upload coverage reports
@@ -242,32 +217,20 @@ jobs:
           if-no-files-found: error
 
   test-fidelity:
-    name: "Phase 2: Fidelity Gate (FerroUI ProGPU)"
+    name: "Phase 2: Fidelity Gate (FerroUI C ABI)"
     needs: [build, test-fidelity-reference]
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - *checkout
       - *toolchain-restore
-      - name: Restore cached FerroUI source and ProGPU host build on Linux
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            target/ferroui
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            target/ferroui-host
-          key: ferroui-host-${{ runner.os }}-${{ hashFiles('scripts/ferroui-version', 'scripts/ferroui.patch', 'scripts/progpu.patch', 'src/toolchain/hosts/ferroui/Cargo.lock', 'src/toolchain/hosts/ferroui/Cargo.toml', 'src/toolchain/hosts/ferroui/build.rs', 'src/toolchain/hosts/ferroui/src/**/*.rs') }}
-          fail-on-cache-miss: true
+      - *capi-cache
       - name: Download Stock Flutter reference frames and Material fonts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fidelity-reference
           path: target/fidelity
-      - name: Install Vulkan software adapter (lavapipe) and llvm-ar for headless ProGPU
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers llvm
-      - name: Score FerroUI ProGPU frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
+      - name: Score FerroUI C ABI frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
         run: FIDELITY_FONTS="$PWD/target/fidelity/fonts" scripts/fidelity/run.sh
       - name: Upload fidelity frames and difference images on failure
         if: failure()
