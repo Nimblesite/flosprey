@@ -55,7 +55,7 @@ taps=${OSPREY_IOS_SMOKE_TAPS:-}
 if [ -z "$taps" ]; then
     exec xcrun simctl launch --terminate-running-process "$device" "$bundle_id" "$@"
 fi
-# The app reports a step every 0.7 s after 1.5 s and keeps running; the console closes after the last.
+# The app reports a step 0.7 s after the last one's frame (the first after 1.5 s) and keeps running; the console closes after.
 SIMCTL_CHILD_OSPREY_IOS_SMOKE_TAPS="$taps" \
-    timeout "$((3 + taps))" xcrun simctl launch --console-pty --terminate-running-process "$device" "$bundle_id" "$@" ||
+    timeout "$((6 + 2 * taps))" xcrun simctl launch --console-pty --terminate-running-process "$device" "$bundle_id" "$@" ||
     [ $? -eq 124 ]
