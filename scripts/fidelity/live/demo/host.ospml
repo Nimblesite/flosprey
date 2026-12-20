@@ -1,14 +1,36 @@
-// [FLUTTER-APP-DEMO] FerroUI ProGPU live host for `flutter create`'s counter app (`demo.dart`).
+// [FLUTTER-APP-DEMO] FerroUI live host (C ABI) for `flutter create`'s counter app (`demo.dart`).
 namespace flutter_ferroui
 
 import fixture::DemoFixture
+import flutter_ferroui_app
 import flutter_ferroui_sink
 
 mut snap = DemoFixture::MyHomePageState_empty ()
 
 frame (w, h, tapped, x, y) =
+    handle flutter_ferroui_sink::KeepOps
+        keepOps next => kept := flutter_ferroui_app::replaced (kept, next)
     flutter_ferroui_sink::boundary (\() =>
         handle flutter_ferroui_sink::KeepSnap
             keepSnap next => snap := next
         flutter_ferroui_sink::kept (DemoFixture::MyHomePageState_scope, DemoFixture::MyHomePageState_restore, DemoFixture::MyHomePageState_snapshot, snap,
-        \() => flutter_ferroui_sink::renderWidget (w, h, tapped, x, y, DemoFixture::buildDemo ())))
+        \() => flutter_ferroui_sink::renderWidget (served, w, h, tapped, x, y, DemoFixture::buildDemo ())))
+
+// The served fonts and the kept frame the native host's calls share (src/osprey/hosts/ferroui/app.ospml).
+mut served = flutter_ferroui_app::unserved ()
+mut kept = flutter_ferroui_app::unrecorded ()
+
+start (folder, ratio) =
+    handle flutter_ferroui_app::KeepFonts
+        keepFonts next => served := next
+    flutter_ferroui_app::start (folder, ratio)
+
+render context = flutter_ferroui_app::render (context, kept)
+
+topColour width = flutter_ferroui_app::topColour (kept, width)
+
+// Smoke step `step` of `taps`: reports the frame's texts, then taps its floating action button unless it is the last.
+smoke : (float, float, int, int) -> int
+smoke (w, h, step, taps) = match flutter_ferroui_app::smokeReport (kept, step, taps)
+    true => frame (w, h, true, flutter_ferroui_app::fabX kept, flutter_ferroui_app::fabY kept)
+    false => 0

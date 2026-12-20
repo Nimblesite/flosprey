@@ -8,6 +8,7 @@
 namespace frame_main
 
 import ferroui
+import ferroui_headless
 import flutter_ferroui_cells
 import flutter_ferroui_paint
 import flutter_ferroui_sink
@@ -49,22 +50,22 @@ recordFixture (fonts, ask) =
 
 // A window whose one view replays the kept frame, laid out at the fixture's size and scale.
 window ask =
-    view = ferroui::ferro_class_register ("FlutterView", 11, toInt32 ferroui::baseControl)
-    _ = ferroui::ferro_class_on_render (view, render)
-    shown = ferroui::ferro_create ferroui::windowTypeId
-    _ = ferroui::ferro_set_handle (shown, ferroui::contentPropertyId, ferroui::ferro_create view)
-    _ = ferroui::ferro_show shown
-    _ = ferroui::ferro_headless_resize (shown, ask.width, ask.height, ask.ratio)
+    view = ferroui_headless::ferro_class_register ("FlutterView", 11, toInt32 ferroui_headless::baseControl)
+    _ = ferroui_headless::ferro_class_on_render (view, render)
+    shown = ferroui_headless::ferro_create ferroui_headless::windowTypeId
+    _ = ferroui_headless::ferro_set_handle (shown, ferroui_headless::contentPropertyId, ferroui_headless::ferro_create view)
+    _ = ferroui_headless::ferro_show shown
+    _ = ferroui_headless::ferro_headless_resize (shown, ask.width, ask.height, ask.ratio)
     shown
 
 // Renders the window and writes its PNG.
-write (shown, out) = match ferroui::ferro_headless_render shown > 0 && ferroui::ferro_headless_png_write (shown, out, length out) == 0
+write (shown, out) = match ferroui_headless::ferro_headless_render shown > 0 && ferroui_headless::ferro_headless_png_write (shown, out, length out) == 0
     true => Success(value = out)
     false => Error(message = "FerroUI did not render ${out}: ${ferroui::ferro_last_error ()}")
 
 draw ask = match flutter_ferroui_text::load (ask.fonts, ask.ratio)
     Success fonts =>
-        _ = ferroui::ferro_headless_init (0, 0)
+        _ = ferroui_headless::ferro_headless_init (0, 0)
         match recordFixture (fonts, ask)
             Success drawn => written (fonts, ask, drawn)
             Error message => Error(message = message)

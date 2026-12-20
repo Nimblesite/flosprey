@@ -16,42 +16,42 @@ _IOS_APPS = demo-ios cards-ios buttons-ios
 # ⚠️ Every target here runs Osprey, except the `_stock-flutter-*` ones at the end: those run Google's real
 # Flutter SDK, quarantined in scripts/stock-flutter/, to draw the reference Osprey is compared against [STOCK-FLUTTER-QUARANTINE].
 
-## counter-macos: Run Counter on macOS with FerroUI's ProGPU renderer.
+## counter-macos: Run Counter on macOS with FerroUI's C ABI.
 counter-macos:
-## calculator-macos: Run Calculator on macOS with FerroUI's ProGPU renderer.
+## calculator-macos: Run Calculator on macOS with FerroUI's C ABI.
 calculator-macos:
-## stopwatch-macos: Run Stopwatch on macOS with FerroUI's ProGPU renderer.
+## stopwatch-macos: Run Stopwatch on macOS with FerroUI's C ABI.
 stopwatch-macos:
-## todo-macos: Run To-Do on macOS with FerroUI's ProGPU renderer.
+## todo-macos: Run To-Do on macOS with FerroUI's C ABI.
 todo-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
 
-## demo-macos: Run flutter create's counter app on macOS with FerroUI's ProGPU renderer.
+## demo-macos: Run flutter create's counter app on macOS with FerroUI's C ABI.
 demo-macos:
-## cards-macos: Run Flutter's Card variants sample on macOS with FerroUI's ProGPU renderer.
+## cards-macos: Run Flutter's Card variants sample on macOS with FerroUI's C ABI.
 cards-macos:
-## buttons-macos: Run Flutter's FilledButton sample on macOS with FerroUI's ProGPU renderer.
+## buttons-macos: Run Flutter's FilledButton sample on macOS with FerroUI's C ABI.
 buttons-macos:
 $(_MACOS_APPS): %-macos: _setup
 	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI ProGPU)" bash scripts/desktop/flutter-macos.sh
 
-## counter-ios: Run Counter on the iOS Simulator with FerroUI's ProGPU renderer.
+## counter-ios: Run Counter on the iOS Simulator with FerroUI's C ABI.
 counter-ios:
-## calculator-ios: Run Calculator on the iOS Simulator with FerroUI's ProGPU renderer.
+## calculator-ios: Run Calculator on the iOS Simulator with FerroUI's C ABI.
 calculator-ios:
-## stopwatch-ios: Run Stopwatch on the iOS Simulator with FerroUI's ProGPU renderer.
+## stopwatch-ios: Run Stopwatch on the iOS Simulator with FerroUI's C ABI.
 stopwatch-ios:
-## todo-ios: Run To-Do on the iOS Simulator with FerroUI's ProGPU renderer.
+## todo-ios: Run To-Do on the iOS Simulator with FerroUI's C ABI.
 todo-ios:
 $(_IOS_EXAMPLES): %-ios: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
 
-## demo-ios: Run flutter create's counter app on the iOS Simulator with FerroUI's ProGPU renderer.
+## demo-ios: Run flutter create's counter app on the iOS Simulator with FerroUI's C ABI.
 demo-ios:
-## cards-ios: Run Flutter's Card variants sample on the iOS Simulator with FerroUI's ProGPU renderer.
+## cards-ios: Run Flutter's Card variants sample on the iOS Simulator with FerroUI's C ABI.
 cards-ios:
-## buttons-ios: Run Flutter's FilledButton sample on the iOS Simulator with FerroUI's ProGPU renderer.
+## buttons-ios: Run Flutter's FilledButton sample on the iOS Simulator with FerroUI's C ABI.
 buttons-ios:
 $(_IOS_APPS): %-ios: _setup
 	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh

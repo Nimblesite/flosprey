@@ -3,17 +3,6 @@
 // a recorded frame with them, and C callbacks run only code that terminates.
 namespace ferroui
 
-extern ferro_headless_init (theme : int32) (accent : int) -> int32
-extern ferro_headless_resize (window : int) (width : float) (height : float) (scale : float) -> int32
-extern ferro_headless_render (window : int) -> int
-extern ferro_headless_png_write (object : int) (path : string) (length : int) -> int32
-extern ferro_create (typeId : int) -> int
-extern ferro_show (window : int) -> int32
-extern ferro_set_handle (object : int) (property : int) (value : int) -> int32
-extern ferro_set_i64 (object : int) (property : int) (value : int) -> int32
-extern ferro_class_register (name : string) (length : int) (base : int32) -> int
-extern ferro_class_on_render (classId : int) (callback : (Ptr, int, int) -> int32) -> int32
-extern ferro_property_register (owner : int) (name : string) (length : int) (kind : int32) (defaultNumber : float) (defaultText : string) (flags : int) -> int
 extern ferro_last_error -> string
 
 extern ferro_draw_brush (argb : int) -> int ![]
@@ -32,15 +21,6 @@ extern CFURLCreateFromFileSystemRepresentation (allocator : Ptr) (path : string)
 extern CTFontManagerRegisterFontsForURL (url : Ptr) (scope : int) (errors : Ptr) -> bool
 extern CFRelease (object : Ptr)
 extern osprey_ffi_null -> Ptr
-
-// The type and property IDs of FerroUI's API model (`bindings/osprey/full/abi.osp` of FerroUI).
-windowTypeId = 532
-contentPropertyId = 192
-
-// `FERRO_BASE_CONTROL`, `FERRO_SIGNAL_I64` and `FERRO_PROPERTY_AFFECTS_RENDER` of `ferroui.h`.
-baseControl = 1
-signalI64 = 1
-affectsRender = 4
 
 // `kCTFontManagerScopeProcess`: the fonts serve this process only.
 scopeProcess = 1

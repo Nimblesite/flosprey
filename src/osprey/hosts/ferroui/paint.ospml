@@ -81,3 +81,12 @@ counted (context, drawn, op) = match draw (context, op) == 0
     false => drawn
 
 replay (context, ops) = foldList (ops, 0, \(drawn, op) => counted (context, drawn, op))
+
+// Releases the text layouts `ops` hold, once a newer frame replaces them: how many.
+release ops = foldList (ops, 0, \(released, op) => releaseOp (released, op))
+
+releaseOp (released, op) = match op
+    Glyphs layout _ _ =>
+        _ = ferroui::ferro_release layout
+        satAdd (released, 1)
+    _ => released
