@@ -7,8 +7,6 @@ import flutter_ferroui_paint
 import flutter_ferroui_shapes
 import flutter_ferroui_text
 import flutter::Material
-import flutter::Painting
-import flutter::Rendering
 import flutter::TextEngine
 import dart_core::Errors
 

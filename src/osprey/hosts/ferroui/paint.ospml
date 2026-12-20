@@ -3,7 +3,6 @@
 namespace flutter_ferroui_paint
 
 import ferroui
-import flutter_ferroui_fonts
 import flutter_ferroui_text
 import flutter_ferroui_shapes
 

@@ -4,7 +4,6 @@ namespace flutter_ferroui_text
 
 import ferroui
 import flutter_ferroui_fonts
-import flutter_ferroui_shapes
 import flutter::Painting
 
 // The Material fonts a host serves (their folder and each file's metrics per unit of size) and the device pixels per
