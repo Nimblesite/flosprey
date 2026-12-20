@@ -55,4 +55,5 @@ echo "==> Host vsync gate self-test [FLUTTER-HOST-VSYNC]"
 scripts/desktop/paced.sh --self-test
 
 echo "==> The editor shows no error in any source this repository owns [CI-EDITOR]"
-python3 scripts/check-editor.py --compiler "$(scripts/osprey-compiler.sh)"
+scripts/check-editor.sh --self-test
+scripts/check-editor.sh --compiler "$(scripts/osprey-compiler.sh)"
