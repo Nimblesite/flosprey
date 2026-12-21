@@ -1,6 +1,6 @@
 # Website capture record
 
-[WEB-DESIGN-SYSTEM] All six screenshots in [screens](screens) came from the Osprey apps on the ci-prep-iphone iOS 27.0 simulator on 21 December 2026. The hero flanks the live WebAssembly port with two of them. The bird outside the gallery is the [Osprey project logo](https://github.com/Nimblesite/osprey/blob/main/src/toolchain/website/src/assets/images/logo.png).
+[WEB-DESIGN-SYSTEM] All six screenshots in [screens](screens) came from the Osprey apps on the ci-prep-iphone iOS 27.0 simulator on 21 December 2026. The hero flanks the live WebAssembly port with two of them. The bird outside the gallery is the [Osprey project logo](https://github.com/Nimblesite/osprey/blob/main/src/toolchain/website/src/assets/images/logo.png); `favicon.ico` and `apple-touch-icon.png` are resizes of it.
 
 ## How to verify the source
 
