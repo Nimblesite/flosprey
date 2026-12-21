@@ -52,7 +52,7 @@
   <tr><td><code>make _coverage</code></td><td>Gate merged line coverage against <code>scripts/coverage-thresholds.json</code></td></tr>
   <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows, duplication, vsync gate self-test and editor diagnostics</td></tr>
   <tr><td><code>make _host</code></td><td>Build the native FerroUI C ABI host on macOS (warnings as errors)</td></tr>
-  <tr><td><code>make _fidelity</code></td><td>Draw all ten fixtures (including <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with Osprey over FerroUI's C ABI and score them against <code>make _stock-flutter-fidelity</code>'s reference frames: pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
+  <tr><td><code>make _fidelity</code></td><td>Draw all eleven fixtures (including Wonderous typography, <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with Osprey over FerroUI's C ABI and score them against <code>make _stock-flutter-fidelity</code>'s reference frames: pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
   <tr><td><code>make _bench</code></td><td>Run the vsync pacing check and time startup and whole-tree frames of <code>demo</code>, <code>cards</code> and <code>buttons</code> against <code>make _stock-flutter-bench</code> (<a href="docs/benchmarks/README.md">results</a>)</td></tr>
   <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>wonderous-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS through FerroUI's C ABI</td></tr>
   <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>wonderous-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator through FerroUI's C ABI</td></tr>
@@ -62,6 +62,14 @@
 > ⚠️ **Every Make target runs Osprey, except the four <code>_stock-flutter-*</code> ones.** Those run Google's real Flutter SDK, quarantined in [scripts/stock-flutter/](scripts/stock-flutter/), only to draw and test the reference the port is compared against. Nothing they run is Osprey Flutter.
 
 <p>GitHub CI runs in three cached phases: Phase 1 builds/caches the verified toolchain, FerroUI's C ABI and the native host and runs static analysis and lints; Phase 2 runs golden suites with coverage, upstream suites, Stock Flutter reference suites and the FerroUI fidelity gate on macOS in parallel; Phase 3 gates merged line coverage against <code>scripts/coverage-thresholds.json</code>. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
+
+<h2>Wonderous</h2>
+
+<p>Run <code>make wonderous-ios</code> on the iOS Simulator or <code>make wonderous-macos</code> on a Mac. Swipe sideways or tap a dot to visit another wonder. Swipe up or tap the prompt to open the cover, then tap the title to read the story. The menu opens the timeline and collection.</p>
+
+<p><img src="docs/assets/wonderous.png" alt="Osprey on the iOS Simulator showing the Great Wall, the Taj Mahal cover and the Colosseum"></p>
+
+<p><a href="docs/assets/wonderous.mp4">Watch the transitions on iOS</a>. This port uses the original illustration layers and typefaces from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app/tree/a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8">gskinner’s Wonderous</a>. The three portrait screens above were matched visually. The typography fixture measures text separately.</p>
 
 <h2>Where this came from</h2>
 
@@ -74,7 +82,7 @@
 <ul>
   <li>Flutter's framework and tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flutter/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flutter/AUTHORS">authors</a>, <a href="src/osprey/packages/flutter/NOTICE.md">notice</a>). Every ported file keeps Flutter's copyright line and states that it was modified.</li>
   <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, <code>material_color_utilities</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
-  <li><code>flutter_wonderous</code>: inspired by <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; see <a href="src/osprey/examples/flutter_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
+  <li><code>flutter_wonderous</code> ports selected screens from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; see <a href="src/osprey/examples/flutter_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
 </ul>
 
 <p>Flutter and the Flutter logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>

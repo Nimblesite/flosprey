@@ -9,10 +9,10 @@ Modeled on Flutter's layered architecture with `RootBinding`, `StatelessWidget`/
 | File | Layer | Contents |
 | --- | --- | --- |
 | `src/foundation.dart` | Foundation | `Key`, `ChangeNotifier`, `DiagnosticLevel`, immutable state helpers |
-| `src/painting.dart` | Painting | `Color`, `Colors`, `Offset`, `Size`, `Rect`, `EdgeInsets`, `FontWeight`, `TextAlign`, `TextOverflow`, `TextStyle`, `BoxDecoration`, `Border`, `BorderRadius`, `Alignment`, `MainAxisAlignment`, `CrossAxisAlignment`, `Axis`, `StackFit`, `FlexFit`, `BoxConstraints` |
+| `src/painting.dart` | Painting | `Color`, `Colors`, `Offset`, `Size`, `Rect`, `EdgeInsets`, `FontWeight`, `TextAlign`, `TextOverflow`, `TextStyle`, `BoxDecoration`, `LinearGradient` (evenly spaced colours), `Border`, `BorderRadius`, `Alignment`, `MainAxisAlignment`, `CrossAxisAlignment`, `Axis`, `StackFit`, `FlexFit`, `BoxConstraints` |
 | `src/gestures.dart` | Gestures | `tapRenderTree` hit-test and callback dispatch for buttons, `ListTile`, `GestureDetector`, and `BottomNavigationBar` |
-| `src/widgets.dart` | Widgets | `BuildContext`, `StatelessWidget`, `StatefulWidget`, `State`, `IconData`, `Icons`, `ThemeData`, `ColorScheme.fromSeed`, `TabController`, Material & layout widgets |
-| `src/rendering.dart` | Rendering | `DrawOp` canvas commands, `RenderNode`, box/flex/`Stack`/`Positioned`/wrapped-text layout engine (`layoutWidget`), `paintRenderTree`, `mapDrawOps` |
+| `src/widgets.dart` | Widgets | `BuildContext`, `StatelessWidget`, `StatefulWidget`, `State`, `IconData`, `Icons`, `ThemeData`, `ColorScheme.fromSeed`, `Image.asset` (bundled images sized to the widget with animated opacity), `TabController`, Material & layout widgets |
+| `src/rendering.dart` | Rendering | `DrawOp` canvas commands including `DrawImage` and `DrawGradient`, `RenderNode`, box/flex/`Stack`/`Positioned`/wrapped-text layout engine (`layoutWidget`), `paintRenderTree`, `mapDrawOps` |
 | `src/material.dart` | Material | `RootBinding`, `runApp`, `layoutRootMeasured`, barrel re-exports matching `package:flutter/material.dart` |
 | `src/text_engine.ospml` | Text Engine | Host text measurement effect bridge (`TextMeasure`, `withEstimatedText`) |
 | `tests/main.dart` | E2E Suite | Widget layout, tap dispatch, ellipsis, Material 3 seeded schemes, `FilledButton.tonal`, `Card` variants, and `TabController` tests |
