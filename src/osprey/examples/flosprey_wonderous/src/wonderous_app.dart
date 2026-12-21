@@ -19,6 +19,7 @@ import "wonderous_saved_collection.dart";
 import "wonderous_catalog.dart";
 import "wonderous_index_entry.dart";
 import "wonderous_search.dart";
+import "wonderous_intro.dart";
 
 /// [FLUTTER-APP-WONDEROUS] A Dart-flavor port from gskinner's Wonderous.
 class WonderousApp extends StatefulWidget {
@@ -29,6 +30,7 @@ class WonderousApp extends StatefulWidget {
 }
 
 class AppState extends State<WonderousApp> {
+  IntroFlow intro = const IntroFlow(-1, -1, -1);
   int wonderIndex = 0;
   bool inDetails = false;
   int tabIndex = 0;
@@ -153,18 +155,9 @@ class AppState extends State<WonderousApp> {
     if (menu) return wonderMenu(w, size, _top(size), _elapsed(),
       homeScreen(w.id, w.bgColor, size.width, size.height, 1500.0, 1500.0), _menuAction);
     final elapsed = _elapsed();
-    final progress = easeOut(unit(elapsed / 600.0));
-    final t = cover ? progress : (returning ? 1.0 - progress : 0.0);
     if (!cover && !returning) return _interactiveHome(w, size, elapsed);
-    return Stack(fit: StackFit.expand, children: [
-      if (returning) _interactiveHome(w, size, 1500.0),
-      if (cover) WonderIllustration(w, size.width, size.height, 1500.0, 0.0, 0.0, t).build(),
-      if (returning && t > 0.0) EditorialCover(w, size, t, 1500.0).build(),
-      if (cover) ...[
-        GestureDetector(onTap: () => openDetails(0), child: EditorialCover(w, size, t, elapsed).build()),
-        placed(16.0, _top(size), 48.0, 48.0, _roundCircle(1)), wonderCoverTabs(size, _detailTabAction),
-      ],
-    ]);
+    return wonderCoverTransition(w, size, _top(size), cover, elapsed, _roundCircle(1), _detailTabAction,
+      () => _interactiveHome(w, size, 1500.0));
   }
 
   void selectWonder(int idx) => setState(() {
@@ -485,14 +478,21 @@ class AppState extends State<WonderousApp> {
   Widget build(BuildContext _context) {
     if (!collectionLoaded) {
       collectionDirectory = collectionFolder();
+      intro = loadIntro(collectionDirectory);
       discovered = loadCollection(collectionDirectory, false);
       explored = loadCollection(collectionDirectory, true);
       collectionLoaded = true;
     }
-    _searchKeyboard();
-    _motion();
-    final wonder = wonderAt(wonderIndex);
-    return MaterialApp(title: "Wonderous", theme: ThemeData.dark(), home: _screen(wonder, MediaQuery.sizeOf(_context)));
+    final size = MediaQuery.sizeOf(_context);
+    if (intro.visible) {
+      intro = intro.gesture();
+    } else {
+      _searchKeyboard();
+      _motion();
+    }
+    final home = intro.visible ? intro.build(size, () => setState(() { intro = intro.next(collectionDirectory); }),
+      () => setState(() { intro = intro.step(-1); })) : _screen(wonderAt(wonderIndex), size);
+    return MaterialApp(title: "Wonderous", theme: ThemeData.dark(), home: home);
   }
 }
 

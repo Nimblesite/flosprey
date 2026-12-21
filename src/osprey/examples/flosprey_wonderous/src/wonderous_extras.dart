@@ -214,3 +214,18 @@ Widget wonderBackCircle() => Container(
   decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(24.0)),
   child: Text('↑', style: wonderStyle(25.0, AppColors.offWhite)),
 );
+
+Widget wonderCoverTransition(WonderData wonder, Size size, double top, bool cover, double elapsed, Widget back,
+    Widget Function(int, Widget) tab, Widget Function() underlay) {
+  final progress = easeOut(unit(elapsed / 600.0));
+  final t = cover ? progress : 1.0 - progress;
+  return Stack(fit: StackFit.expand, children: [
+    if (!cover) underlay(),
+    if (!cover && t > 0.0) EditorialCover(wonder, size, t, 1500.0).build(),
+    if (cover) ...[
+      WonderIllustration(wonder, size.width, size.height, 1500.0, 0.0, 0.0, t).build(),
+      tab(0, EditorialCover(wonder, size, t, elapsed).build()),
+      placed(16.0, top, 48.0, 48.0, back), wonderCoverTabs(size, tab),
+    ],
+  ]);
+}

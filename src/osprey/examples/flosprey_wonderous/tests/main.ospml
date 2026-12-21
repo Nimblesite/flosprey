@@ -163,8 +163,27 @@ checkSaved () = flutter_tap_tests::runJourney ("Wonderous collection after relau
     flutter_tap_tests::Asset "assets/images/met/543896.jpg" "restored museum image",
 ])
 
+introArt name = flutter_tap_tests::Asset "assets/native/intro/intro-${name}.jpg" "pinned introduction photo"
+
+onboarding () = flutter_tap_tests::runJourney ("Wonderous native onboarding", [
+    flutter_tap_tests::Expect ["Journey to the past", "Swipe left to continue"] ["Pyramids"] "fresh launch",
+    introArt "camel",
+    flutter_tap_tests::Swipe -145.0 0.0,
+    flutter_tap_tests::Expect ["Explore places"] ["Journey to the past"] "swipe to Petra",
+    introArt "petra",
+    flutter_tap_tests::Swipe 145.0 0.0,
+    introArt "camel",
+    flutter_tap_tests::Swipe -145.0 0.0,
+    flutter_tap_tests::Swipe -145.0 0.0,
+    flutter_tap_tests::Expect ["Discover artifacts"] ["Swipe left to continue"] "last page",
+    introArt "statue",
+    flutter_tap_tests::Swipe -145.0 0.0,
+    introArt "statue",
+    flutter_tap_tests::TapAt 345.0 804.0 "enter Wonderous",
+    flutter_tap_tests::Asset pyramidArt "reached the Giza home",
+])
+
 main () =
-    failures = journey ()
     match args ()
-        ["--check-saved"] => satAdd (failures, checkSaved ())
-        _ => failures
+        ["--check-saved"] => satAdd (onboarding (), satAdd (journey (), checkSaved ()))
+        _ => journey ()
