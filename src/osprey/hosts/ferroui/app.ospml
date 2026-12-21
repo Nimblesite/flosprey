@@ -58,7 +58,7 @@ refused message =
     print "fonts: ${message}"
     -1
 
-// Binds the FlutterView control onto FerroUI view `view` with class ID `cls` and registers `Generation`.
+// Binds the FlospreyView control onto FerroUI view `view` with class ID `cls` and registers `Generation`.
 attach (cur, view, cls) =
     prop = ferroui::ferro_property_register (cls, "Generation", -1, toInt32 ferroui::signalI64, 0.0, ferroui::osprey_ffi_null (), ferroui::affectsRender)
     ctrl = ferroui::ferro_create cls

@@ -1,7 +1,7 @@
 // [FLUTTER-RENDERER-HOST] The one entry of every FerroUI app: the exports the thin native shell calls (native/host.h).
 // The compiler allows `mut` cells only in the entry source, written only in its handler arms, so the served fonts,
 // kept frame, app state and host viewport/benchmark state live here; each app's `flosprey_ferroui_view` draws its frame.
-namespace flutter_ferroui
+namespace flosprey_ferroui
 
 import flosprey_ferroui_app
 import flosprey_ferroui_paint

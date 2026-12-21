@@ -51,7 +51,7 @@ bool host_start(const char *folder, double ratio) {
 }
 
 void host_show(FerroHandle view) {
-    int64_t cls = ferro_class_register("FlutterView", -1, FERRO_BASE_CONTROL);
+    int64_t cls = ferro_class_register("FlospreyView", -1, FERRO_BASE_CONTROL);
     ferro_class_on_render(cls, render);
     ferro_class_on_pointer(cls, pointer);
     osprey_flosprey_ferroui_attach(view, cls);

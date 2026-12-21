@@ -1,6 +1,6 @@
 // [FLUTTER-WASM-HOST] Entry point for WebAssembly browser builds (`--target=wasm32 --memory=arc`). Exports
 // `osprey_web_dispatch(payload)` and keeps the Dart app's `AppState` between browser frames.
-namespace flutter_wasm
+namespace flosprey_wasm
 
 import flosprey_wasm_view
 

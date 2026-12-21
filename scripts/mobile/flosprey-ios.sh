@@ -40,7 +40,7 @@ $edge
   <key>UIApplicationSupportsMultipleScenes</key><false/>
   <key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
     <key>UISceneConfigurationName</key><string>Default</string>
-    <key>UISceneDelegateClassName</key><string>FlutterSceneDelegate</string>
+    <key>UISceneDelegateClassName</key><string>FlospreySceneDelegate</string>
   </dict></array></dict>
 </dict>
 </dict></plist>

@@ -9,9 +9,9 @@
 | | Finding | Rule | Fix |
 |---|---|---|---|
 | 🔴 | The calculator, counter, stopwatch and to-do screenshots showed app bars titled "Flutter Calculator (Osprey Dart)" and so on. The iOS back label also read "◀ Flutter wonderous" and similar. | The mark may not be part of our product names ([brand](https://docs.flutter.dev/brand)) | Renamed the app titles, iOS display names and bundle IDs in b741ac3. Verified all 13 screenshots and both recordings against the renamed builds in 56828fe. See [the capture record](../../src/website/captures.md). |
-| 🔴 | `index.html` was titled "Porting the Flutter™ framework to Osprey". | The mark may not be the primary element of a page or its title | Now titled "Framework port for Osprey · From widgets to native code" |
+| 🔴 | `index.html` was titled "Porting the Flutter™ framework to Osprey". | The mark may not be the primary element of a page or its title | Now titled "Flosprey" |
 | 🔴 | The README header hotlinked the Flutter logo from docs.flutter.dev, beside the Osprey logo and linked to flutter.dev. | The logo may not be used with our name, linked to other logos or made primary ([flutter.dev/brand](https://flutter.dev/brand)) | Logo removed |
-| 🔴 | The README hero combined both marks in one name, used the framework name twice as a possessive and had a navy-to-blue gradient close to Flutter Navy and Blue. | Product names, possessives, trade dress | Hero now reads "Framework port for Osprey", with "the Flutter™ framework" in the site palette |
+| 🔴 | The README hero combined both marks in one name, used the framework name twice as a possessive and had a navy-to-blue gradient close to Flutter Navy and Blue. | Product names, possessives, trade dress | Hero now reads "Flosprey", with "the Flutter™ framework" in the site palette |
 | 🔴 | The README notice was not the required text and had no ™. | ™ and the standard notice at the first use | Standard notice and ™ added at the first mention |
 | 🔴 | The README used six possessives and two combined names. | Adjective only, no possessive, no Google+Flutter unit | Rewritten ("the Flutter framework's layers", "the stock Flutter SDK") |
 | ✅ | Website pages carry the standard notice and ™ at the first mention. Credits link MIT, OFL and BSD. Every app image and video is an Osprey capture, recorded in [captures.md](../../src/website/captures.md) and checked by hash. There is no Flutter logo or Dash. The Wonderous screenshots and both videos show no Flutter-named UI. | | |
@@ -34,13 +34,12 @@
 | ✅ | **BSD-3-Clause:** every ported file keeps `Copyright 2014 The Flutter Authors` (2013 for the engine) and marks its changes. Each package that carries Flutter code ships `LICENSES/` with the BSD text and `PATENT_GRANT`, plus a `NOTICE.md`. Vendored `lib/` trees are byte-identical (`verify-vendored-upstreams.mjs`). | |
 | ✅ | **Third party:** `material_color_utilities` and `window_size` (Apache-2.0) keep their licence and NOTICE. The Wonderous code and art keep gskinner's MIT notice in [NOTICE.md](../../src/osprey/examples/flosprey_wonderous/NOTICE.md), without upstream's "in partnership with the Flutter team" claim. [OFL.txt](../../src/osprey/examples/flosprey_wonderous/assets/fonts/OFL.txt) covers all eight bundled fonts with their Reserved Font Names. Roboto and Material Icons (Apache-2.0) are copied from the local SDK at build time and never committed. | |
 | ✅ | The upstream logo widget is present in the vendored tests. No app, page or capture renders it. | |
-| 🟠 | No binaries are distributed: `release.yml` publishes release notes only. If an app is ever shipped (a release asset or a store build), its bundle must include the BSD, MIT, OFL and Apache-2.0 texts. | Rule recorded in the skill |
+| ✅ | The Wonderous WebAssembly demo is distributed with the project and upstream licence texts, attribution, and patent grant in the website credits. | See [credits](../../src/website/credits.html). |
 
-## Decisions for the owner
+## Flosprey rebrand
 
-These are not changed: each one is outward-facing or hard to reverse.
-
-1. 🟠 **Repository name `osprey-flutter`.** It builds the mark into our project's name, which the brand guidelines forbid. Recommendation: rename the GitHub repository to a name without the mark. GitHub redirects the old URLs.
-2. 🟠 **Registry packages `@osprey/flosprey` and `@osprey/flosprey-test`.** They mirror the upstream package `flutter`, so `package:flutter/...` imports resolve unchanged. That is a technical, nominative use, but it is still a published name containing the mark. Recommendation: keep it while API compatibility needs it, and say so in each package README.
-3. 🟡 **Internal identifiers** (`flosprey_calculator` folders, `flutter_ferroui_*` namespaces, `FlutterSceneDelegate`) are never shown to users. Recommendation: leave them.
-4. 🟠 **Benchmark screenshots** in `docs/benchmarks/` are frames rendered by the stock Flutter SDK, and the README links to them. The website rule in `AGENTS.md` bans such images on the website, but these are evidence for a comparison method in docs. Recommendation: keep them out of `src/website/`, as now.
+| Finding | Change |
+|---|---|
+| The former project name used the upstream mark in the repository and package names. | The repository and website use **Flosprey**. The owned manifests use `@osprey/flosprey` and `@osprey/flosprey-test`. |
+| The port must compile code written for upstream public APIs. | The port retains upstream API names, including `package:flutter/…` and `package:flutter_test/…`. The vendored libraries, tests, assets, fonts and upstream licence texts moved without byte changes. |
+| Comparison fixtures include images rendered by the stock SDK. | The benchmark evidence remains in repository documentation. The website screenshot and video checks allow only the recorded Osprey captures. |

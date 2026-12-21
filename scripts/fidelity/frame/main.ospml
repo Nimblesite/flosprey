@@ -58,7 +58,7 @@ recordFixture (fonts, ask) =
 
 // A window whose one view replays the kept frame, laid out at the fixture's size and scale.
 window ask =
-    view = ferroui_headless::ferro_class_register ("FlutterView", 11, toInt32 ferroui_headless::baseControl)
+    view = ferroui_headless::ferro_class_register ("FlospreyView", 11, toInt32 ferroui_headless::baseControl)
     _ = ferroui_headless::ferro_class_on_render (view, render)
     shown = ferroui::ferro_create ferroui_headless::windowTypeId
     _ = ferroui::ferro_set_handle (shown, ferroui_headless::contentPropertyId, ferroui::ferro_create view)

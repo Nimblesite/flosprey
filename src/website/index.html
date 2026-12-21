@@ -48,7 +48,7 @@
         <p class="lead">Explore all eight landmarks in our port of gskinner’s travel app. Run the WebAssembly build directly in your browser or inspect iOS Simulator captures below.</p>
         <a class="link" href="wonderous.html">Try live in WebAssembly <span aria-hidden="true">→</span></a>
         <a class="link" href="#apps">Watch recordings <span aria-hidden="true">↓</span></a>
-        <a class="link" href="https://github.com/Nimblesite/flosprey/tree/wonderous-upstream/src/osprey/examples/flosprey_wonderous">View the source <span aria-hidden="true">↗</span></a>
+        <a class="link" href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_wonderous">View the source <span aria-hidden="true">↗</span></a>
         <p class="credit">Artwork © 2022 gskinner.com · <a href="credits.html#wonderous">MIT licence</a></p>
       </div>
       <fieldset class="gallery">
@@ -112,10 +112,10 @@
       </figure>
     </div>
     <div class="samples">
-      <a href="https://github.com/Nimblesite/flosprey/tree/wonderous-upstream/src/osprey/examples/flosprey_calculator"><img loading="lazy" src="screens/calculator.png" alt="Number pad and arithmetic operators below a zero display">Calculator <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/Nimblesite/flosprey/tree/wonderous-upstream/src/osprey/examples/flosprey_counter"><img loading="lazy" src="screens/counter.png" alt="Initial count with decrement, reset and theme controls">Counter <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/Nimblesite/flosprey/tree/wonderous-upstream/src/osprey/examples/flosprey_stopwatch"><img loading="lazy" src="screens/stopwatch.png" alt="Stopped timer with start, lap and reset controls">Stopwatch <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/Nimblesite/flosprey/tree/wonderous-upstream/src/osprey/examples/flosprey_todo"><img loading="lazy" src="screens/todo.png" alt="Three tasks with active and completed filters">To-do <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_calculator"><img loading="lazy" src="screens/calculator.png" alt="Number pad and arithmetic operators below a zero display">Calculator <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_counter"><img loading="lazy" src="screens/counter.png" alt="Initial count with decrement, reset and theme controls">Counter <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_stopwatch"><img loading="lazy" src="screens/stopwatch.png" alt="Stopped timer with start, lap and reset controls">Stopwatch <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_todo"><img loading="lazy" src="screens/todo.png" alt="Three tasks with active and completed filters">To-do <span aria-hidden="true">↗</span></a>
     </div>
   </section>
   <section class="flavors" id="flavors" aria-labelledby="flavor-heading">
@@ -242,8 +242,8 @@ __all__ = [<i>"tally"</i>]
         <p>Dart declares a real <code>StatefulWidget</code> whose <code>setState</code> rebuilds it. TypeScript, Python, ML and default Osprey have no classes yet, so each describes its tally as data: a first count, a pure function from count to label, and a pure step for each button. <a href="flavors/ui.dart">The shared Ui module</a> turns that into one <code>StatefulWidget</code> that holds the count and calls <code>setState</code> with the step of the button tapped. Steps use <code>satAdd</code> because Osprey arithmetic is overflow-checked, and a widget callback may not fail.</p>
         <p>The <a href="flavors/main.ospml">example project</a> mounts each tally with <a href="flavors/tally_test.dart">a small test driver</a>, taps <b>+1</b> three times and then <b>Reset</b> where they are painted, and checks the text after each tap. Breaking any flavor’s step or label fails its own line, and breaking the shared widget fails all four.</p>
         <details><summary>What has been ported?</summary>
-          <p>The <a href="https://github.com/Nimblesite/flosprey/tree/wonderous-upstream/src/osprey/packages/flosprey">@osprey/flosprey package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. The port draws frames through the <a href="https://ferroui.com">FerroUI</a> C API.</p>
-          <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/flosprey/blob/wonderous-upstream/docs/specs/flosprey.md">port specification</a> and <a href="https://github.com/Nimblesite/flosprey/blob/wonderous-upstream/scripts/known-failures.txt">known failures</a> before migrating an app.</p>
+          <p>The <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/packages/flosprey">@osprey/flosprey package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. The port draws frames through the <a href="https://ferroui.com">FerroUI</a> C API.</p>
+          <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/specs/flosprey.md">port specification</a> and <a href="https://github.com/Nimblesite/flosprey/blob/main/scripts/known-failures.txt">known failures</a> before migrating an app.</p>
         </details>
       </div>
     </div>
@@ -259,7 +259,7 @@ __all__ = [<i>"tally"</i>]
       <div class="bar">Terminal <span>Shell</span></div>
       <pre tabindex="0"><code>git clone -b wonderous-upstream \
   https://github.com/Nimblesite/flosprey.git
-cd osprey-flutter
+cd flosprey
 git lfs pull
 
 <span># Run on macOS</span>
