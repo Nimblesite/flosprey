@@ -80,14 +80,14 @@ class WonderData {
 }
 
 List<WonderPalette> _palettes() => const [
-  WonderPalette(0xFF16184D, 0xFF444B9B, 0xFF282D74),
-  WonderPalette(0xFF642828, 0xFF9C463B, 0xFF7D3434),
-  WonderPalette(0xFF444B9B, 0xFFC26D53, 0xFF565EB3),
-  WonderPalette(0xFF1C4D46, 0xFFD99A5B, 0xFF28665D),
-  WonderPalette(0xFF164F2A, 0xFFE28743, 0xFF21693A),
-  WonderPalette(0xFF0B4161, 0xFF56947A, 0xFF145980),
-  WonderPalette(0xFFC96454, 0xFFF2DFD3, 0xFFD97B6C),
-  WonderPalette(0xFF1E1B18, 0xFF7FA89E, 0xFF2F3B39),
+  WonderPalette(0xFF16184D, 0xFF444B9B, 0xFF444B9B),
+  WonderPalette(0xFF642828, 0xFF688750, 0xFF90AC77),
+  WonderPalette(0xFF444B9B, 0xFF1B1A65, 0xFF1B1A65),
+  WonderPalette(0xFF1E736D, 0xFF4AA39D, 0xFF2EAEA5),
+  WonderPalette(0xFF164F2A, 0xFFE2CFBB, 0xFFE2CFBB),
+  WonderPalette(0xFF0E4064, 0xFFC1D9D1, 0xFFC1D9D1),
+  WonderPalette(0xFFC96454, 0xFF642828, 0xFF642828),
+  WonderPalette(0xFF1C4D46, 0xFFED7967, 0xFFED7967),
 ];
 
 List<String> _wonderRows() => const [
@@ -207,7 +207,7 @@ int _intField(List<String> cols, int idx) => switch (parseInt(_field(cols, idx))
 
 WonderPalette _paletteAt(int id) => switch (listGet(_palettes(), id)) {
   Success(value: final p) => p,
-  Error(message: _) => const WonderPalette(0xFF16184D, 0xFF444B9B, 0xFF282D74),
+  Error(message: _) => const WonderPalette(0xFF16184D, 0xFF444B9B, 0xFF444B9B),
 };
 
 WonderData _parseWonder(String row) {

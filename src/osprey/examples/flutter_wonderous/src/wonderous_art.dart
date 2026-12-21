@@ -5,142 +5,225 @@
 import 'package:flutter/material.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
-import 'wonderous_widgets.dart';
 
-/// Positioned rounded rectangle building block for architectural monument art.
-Widget _block(double left, double top, double w, double h, int color, {double radius = 0.0}) =>
-    Positioned(
-      left: left, top: top,
-      child: Container(width: w, height: h, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius))),
-    );
-
-/// Celestial sun/moon disc positioned inside the hero arch frame.
-Widget _orb(double left, double top, double size, int color) =>
-    _block(left, top, size, size, color, radius: size * 0.5);
-
-/// Horizon ground strip tucked cleanly inside the rounded hero frame.
-Widget _ground(double top, double h, int color) => _block(4.0, top, 288.0, h, color, radius: 22.0);
-
-/// Stepped pyramid tiers shared by Giza and Chichen Itza.
-List<Widget> _tiers(double left, double top, double width, double stepX, double stepY, List<int> colors) =>
-    _tierLoop(left, top, width, stepX, stepY, colors, 0, []);
-
-List<Widget> _tierLoop(double left, double top, double width, double stepX, double stepY, List<int> colors, int idx, List<Widget> acc) {
-  return switch (listGet(colors, idx)) {
-    Error(message: _) => acc,
-    Success(value: final c) => _tierLoop(
-      left + stepX, top - stepY, width - stepX * 2.0, stepX, stepY, colors, satAdd(idx, 1),
-      listAppend(acc, _block(left, top, width, stepY + 2.0, c, radius: 3.0)),
-    ),
-  };
-}
-
-List<Widget> _gizaLayers(int fg) => listConcat([
-  _orb(190.0, 34.0, 62.0, 0xFFF4D7A8),
-  _ground(208.0, 60.0, 0xFF23266B),
-  _block(182.0, 168.0, 88.0, 44.0, fg, radius: 3.0),
-  _block(196.0, 144.0, 60.0, 26.0, fg, radius: 3.0),
-], listAppend(
-  _tiers(48.0, 182.0, 172.0, 22.0, 28.0, [AppColors.accent1, AppColors.accent1, 0xFFE9A572, 0xFFF0BC8E]),
-  _block(127.0, 78.0, 14.0, 22.0, AppColors.offWhite, radius: 4.0),
-));
-
-List<Widget> _greatWallLayers(int fg) => [
-  _orb(42.0, 36.0, 56.0, 0xFFF2C99D),
-  _ground(186.0, 82.0, 0xFF471B1B),
-  _block(16.0, 156.0, 126.0, 34.0, fg, radius: 14.0),
-  _block(150.0, 148.0, 134.0, 42.0, fg, radius: 16.0),
-  _block(24.0, 174.0, 248.0, 26.0, AppColors.accent2, radius: 4.0),
-  _block(112.0, 96.0, 72.0, 98.0, AppColors.offWhite, radius: 4.0),
-  _block(104.0, 88.0, 88.0, 14.0, AppColors.accent1, radius: 3.0),
-  _block(136.0, 146.0, 24.0, 48.0, 0xFF471B1B, radius: 12.0),
-  _block(122.0, 112.0, 14.0, 18.0, 0xFF471B1B, radius: 6.0),
-  _block(160.0, 112.0, 14.0, 18.0, 0xFF471B1B, radius: 6.0),
-];
-
-List<Widget> _petraLayers(int fg) => [
-  _orb(194.0, 32.0, 52.0, 0xFFF7D5B0),
-  _block(4.0, 74.0, 50.0, 194.0, 0xFF333878, radius: 22.0),
-  _block(242.0, 74.0, 50.0, 194.0, 0xFF333878, radius: 22.0),
-  _ground(214.0, 54.0, 0xFF333878),
-  _block(68.0, 82.0, 160.0, 142.0, fg, radius: 4.0),
-  _block(122.0, 56.0, 52.0, 32.0, AppColors.accent1, radius: 16.0),
-  _block(82.0, 100.0, 132.0, 12.0, AppColors.offWhite, radius: 2.0),
-  _block(84.0, 118.0, 16.0, 98.0, 0xFFE39A7E, radius: 2.0),
-  _block(116.0, 118.0, 16.0, 98.0, 0xFFE39A7E, radius: 2.0),
-  _block(164.0, 118.0, 16.0, 98.0, 0xFFE39A7E, radius: 2.0),
-  _block(196.0, 118.0, 16.0, 98.0, 0xFFE39A7E, radius: 2.0),
-  _block(136.0, 162.0, 24.0, 56.0, AppColors.black, radius: 12.0),
-];
-
-List<Widget> _arches(double top, double h) =>
-    mapList([60.0, 104.0, 148.0, 192.0], (x) => _block(x, top, 24.0, h, 0xFF133833, radius: 12.0));
-
-List<Widget> _colosseumLayers(int fg) => listConcat([
-  _orb(204.0, 32.0, 52.0, 0xFFF5DFB8),
-  _ground(210.0, 58.0, 0xFF133833),
-  _block(42.0, 124.0, 212.0, 92.0, fg, radius: 8.0),
-  _block(42.0, 92.0, 136.0, 36.0, 0xFFE5B176, radius: 6.0),
-], listConcat(_arches(140.0, 30.0), _arches(180.0, 36.0)));
-
-List<Widget> _chichenLayers(int fg) => listConcat([
-  _orb(46.0, 34.0, 54.0, 0xFFF7D59C),
-  _ground(208.0, 60.0, 0xFF0E381D),
-], listConcat(
-  _tiers(42.0, 184.0, 212.0, 20.0, 28.0, [fg, 0xFFE69956, 0xFFECAB6F, AppColors.offWhite]),
-  [_block(118.0, 76.0, 60.0, 28.0, AppColors.offWhite, radius: 4.0), _block(134.0, 86.0, 28.0, 126.0, 0xFFBF6D34, radius: 2.0)],
-));
-
-List<Widget> _machuLayers(int fg) => [
-  _orb(196.0, 34.0, 52.0, 0xFFEAF6F2),
-  _block(18.0, 98.0, 118.0, 150.0, 0xFF1E5D63, radius: 48.0),
-  _block(136.0, 74.0, 138.0, 174.0, fg, radius: 56.0),
-  _ground(188.0, 80.0, 0xFF082D42),
-  _block(38.0, 166.0, 220.0, 14.0, 0xFF7CB89E, radius: 4.0),
-  _block(56.0, 186.0, 184.0, 14.0, 0xFF66A388, radius: 4.0),
-  _block(74.0, 206.0, 148.0, 14.0, 0xFF4F8C73, radius: 4.0),
-  _block(96.0, 134.0, 44.0, 32.0, AppColors.offWhite, radius: 3.0),
-  _block(152.0, 124.0, 48.0, 42.0, AppColors.accent2, radius: 3.0),
-];
-
-List<Widget> _tajLayers(int fg) => [
-  _orb(44.0, 32.0, 52.0, 0xFFFFE5CC),
-  _ground(212.0, 56.0, 0xFF9C473A),
-  _block(116.0, 222.0, 64.0, 36.0, 0xFFE39E8F, radius: 4.0),
-  _block(48.0, 198.0, 200.0, 18.0, fg, radius: 3.0),
-  _block(88.0, 132.0, 120.0, 68.0, fg, radius: 4.0),
-  _block(112.0, 76.0, 72.0, 68.0, AppColors.offWhite, radius: 36.0),
-  _block(144.0, 58.0, 8.0, 22.0, AppColors.accent1, radius: 4.0),
-  _block(128.0, 150.0, 40.0, 50.0, 0xFFC96454, radius: 20.0),
-  _block(56.0, 102.0, 14.0, 96.0, fg, radius: 4.0),
-  _block(226.0, 102.0, 14.0, 96.0, fg, radius: 4.0),
-];
-
-List<Widget> _redeemerLayers(int fg) => [
-  _orb(106.0, 46.0, 84.0, 0xFF344743),
-  _block(68.0, 178.0, 160.0, 90.0, 0xFF2D3836, radius: 44.0),
-  _block(120.0, 166.0, 56.0, 26.0, fg, radius: 4.0),
-  _block(136.0, 86.0, 24.0, 84.0, AppColors.offWhite, radius: 6.0),
-  _block(74.0, 94.0, 148.0, 18.0, AppColors.offWhite, radius: 9.0),
-  _block(138.0, 66.0, 20.0, 22.0, AppColors.offWhite, radius: 10.0),
-];
-
-List<Widget> _monumentLayers(WonderData w) => switch (w.id) {
-  0 => _gizaLayers(w.fgColor),
-  1 => _greatWallLayers(w.fgColor),
-  2 => _petraLayers(w.fgColor),
-  3 => _colosseumLayers(w.fgColor),
-  4 => _chichenLayers(w.fgColor),
-  5 => _machuLayers(w.fgColor),
-  6 => _tajLayers(w.fgColor),
-  _ => _redeemerLayers(w.fgColor),
+/// [FLUTTER-APP-WONDEROUS] gskinner's 2022 WonderIllustrationBuilder.
+/// Keep the layers independent. The midground follows the page, the plants
+/// respond to vertical pull and the clouds have their own 1500 ms clock.
+String wonderFolder(int id) => switch (id) {
+  0 => 'pyramids',
+  1 => 'great_wall_of_china',
+  2 => 'petra',
+  3 => 'colosseum',
+  4 => 'chichen_itza',
+  5 => 'machu_picchu',
+  6 => 'taj_mahal',
+  _ => 'christ_the_redeemer',
 };
 
-/// Arched architectural monument showcase frame for the active wonder.
-Widget wonderHeroArt(WonderData w) => framedBox(
-  width: 296.0, height: 272.0, bg: w.skyTint, border: AppColors.borderGold, borderWidth: 1.5, radius: 28.0, padH: 0.0, padV: 0.0,
-  child: Stack(
-    fit: StackFit.expand,
-    children: listAppend(_monumentLayers(w), Positioned(left: 78.0, bottom: 14.0, child: eraBadge(w.era, 140.0, 14.0, AppColors.scrimDark, AppColors.offWhite, height: 28.0, padV: 0.0))),
-  ),
-);
+String monument(int id) => switch (id) {
+  1 => 'great-wall',
+  4 => 'chichen',
+  5 => 'machu-picchu',
+  6 => 'taj-mahal',
+  7 => 'redeemer',
+  _ => wonderFolder(id),
+};
+
+double unit(double t) => t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+double easeOut(double t) => 1.0 - (1.0 - t) * (1.0 - t);
+double mix(double a, double b, double t) => a + (b - a) * t;
+int fadeInk(int ink, double t) => satAdd(satSub(ink, 0xFF000000), satMul((255.0 * unit(t)).floor(), 16777216));
+
+Widget placed(double x, double y, double w, double h, Widget child) =>
+    Positioned(left: x, top: y, width: w, height: h, child: child);
+
+Widget bitmap(String path, double x, double y, double w, double h, double opacity) =>
+    placed(x, y, w, h, Image.asset('assets/images/$path', width: w, height: h, opacity: Animation<double>(opacity)));
+
+/// Fit the original portrait composition to the viewport. Coordinates are
+/// logical pixels on the 375 x 812 artboard. Only the anchors move with the
+/// aspect ratio, so the architecture and foliage retain their proportions.
+class WonderIllustration {
+  final WonderData wonder;
+  final double width;
+  final double height;
+  final double elapsed;
+  final double page;
+  final double pull;
+  final double detail;
+  const WonderIllustration(this.wonder, this.width, this.height, this.elapsed, this.page, this.pull, this.detail);
+
+  double _scale() => width < height * .65 ? width / 375.0 : height / 580.0;
+  double _x(double x) => width * .5 + (x - 187.5) * _scale();
+  double _y(double y) => height * y / 812.0;
+  double _intro() => unit(elapsed / 450.0);
+
+  Widget _piece(String name, double x, double y, double w, double h, double alpha) =>
+      bitmap('${wonderFolder(wonder.id)}/3.0x/$name.png', x, y, w, h, alpha);
+
+  Widget _orb(double cx, double cy, double diameter, {bool moon = false, double aspect = 1.0}) {
+    final size = mix(diameter, 193.0, detail) * _scale();
+    final x = _x(mix(cx, 187.5, detail)) - size * .5;
+    final y = _y(mix(cy, 132.0, detail)) - size * aspect * .5 + size * .5 * (1.0 - _intro());
+    return _piece(moon ? 'moon' : 'sun', x, y, size, size * aspect, _intro());
+  }
+
+  Widget _sun() => switch (wonder.id) {
+    0 => _orb(288.0, 137.0, 126.0, moon: true),
+    1 => _orb(93.0, 78.0, 108.0),
+    2 => _orb(145.0, 92.0, 112.0, moon: true),
+    3 => _orb(135.0, 126.0, 203.0),
+    4 => _orb(248.0, 263.0, 200.0, aspect: 1.73),
+    5 => _orb(280.0, 135.0, 125.0),
+    6 => _orb(84.0, 101.0, 190.0),
+    _ => _orb(246.0, 148.0, 192.0),
+  };
+
+  Widget _cloud(double x, double y, double w, double direction) {
+    final offset = direction * 1000.0 * (1.0 - easeOut(unit(elapsed / 1500.0)));
+    return bitmap('_common/2.0x/cloud-white.png', _x(x) + offset, _y(y), w * _scale(), w * .198 * _scale(), .4 + .6 * detail);
+  }
+
+  List<Widget> _clouds() {
+    if (detail > 0.0) {
+      return [_cloud(-74.0, 74.0, 207.0, -1.0), _cloud(234.0, 53.0, 210.0, 1.0),
+        _cloud(8.0, 130.0, 127.0, -1.0), _cloud(245.0, 119.0, 168.0, 1.0)];
+    }
+    return switch (wonder.id) {
+      1 => [_cloud(-99.0, 73.0, 206.0, -1.0), _cloud(97.0, 86.0, 203.0, 1.0)],
+      3 => [_cloud(112.0, 84.0, 281.0, 1.0), _cloud(207.0, 185.0, 261.0, -1.0)],
+      _ => [_cloud(-84.0, 90.0, 242.0, -1.0), _cloud(238.0, 163.0, 205.0, 1.0)],
+    };
+  }
+
+  Widget _building(double cx, double cy, double w, double aspect) {
+    final span = mix(w * _scale() * (1.0 + pull * .01), width * 1.19, detail);
+    final h = span * aspect;
+    final x = mix(_x(cx) + page, width * .5, detail) - span * .5;
+    final y = mix(_y(cy) - h * .5, _y(327.0) - h, detail);
+    return _piece(monument(wonder.id), x, y, span, h, _intro());
+  }
+
+  Widget _landmark() => switch (wonder.id) {
+    0 => _building(187.5, 406.0, 728.0, .498),
+    1 => _building(128.0, 365.0, 675.0, .929),
+    2 => _building(187.5, 350.0, 750.0, .701),
+    3 => _building(187.5, 338.0, 575.0, .675),
+    4 => _building(187.5, 312.0, 975.0, .301),
+    5 => _building(150.0, 396.0, 937.5, .571),
+    6 => _building(187.5, 340.0, 638.0, .6),
+    _ => _building(187.5, 520.0, 896.0, .876),
+  };
+
+  Widget _plant(String name, double x, double y, double w, double h, double zoom, double enter) {
+    final scale = _scale() * (1.0 + pull * .4 * zoom);
+    final dx = enter * (1.0 - easeOut(_intro()));
+    return _piece(name, _x(x + w * .5 + dx) - w * scale * .5, _y(y) - h * (scale - _scale()) * .5,
+      w * scale, h * scale, _intro() * (1.0 - detail));
+  }
+
+  List<Widget> _sides(double lx, double ly, double lw, double lh, double rx, double ry, double rw, double rh) => [
+    _plant('foreground-left', lx, ly, lw, lh, .3, -.2 * lw),
+    _plant('foreground-right', rx, ry, rw, rh, .3, .2 * rw),
+  ];
+
+  List<Widget> _plants() => switch (wonder.id) {
+    0 => [_plant('foreground-back', -38.0, 420.0, 450.0, 178.0, .2, 0.0),
+          _plant('foreground-front', -98.0, 400.0, 570.0, 459.0, .4, -30.0)],
+    1 => _sides(-114.0, 431.0, 404.0, 459.0, 204.0, 352.0, 423.0, 474.0),
+    2 => [..._sides(-105.0, -16.0, 260.0, 851.0, 220.0, -25.0, 270.0, 816.0),
+          _plant('candles', 36.0, 570.0, 304.0, 30.0, .2, 0.0)],
+    3 => _sides(-19.0, 445.0, 235.0, 455.0, 181.0, 485.0, 250.0, 446.0),
+    4 => [..._sides(-170.0, 406.0, 426.0, 406.0, 230.0, 447.0, 278.0, 268.0),
+          _plant('top-left', -127.0, -196.0, 419.0, 446.0, .2, -70.0),
+          _plant('top-right', 139.0, -186.0, 423.0, 528.0, .3, 80.0)],
+    5 => [_plant('foreground-back', -94.0, 479.0, 563.0, 370.0, .05, 0.0),
+          _plant('foreground-front', -263.0, 528.0, 563.0, 474.0, .25, -75.0)],
+    6 => _sides(-127.0, 306.0, 319.0, 487.0, 157.0, 306.0, 364.0, 487.0),
+    _ => _sides(-310.0, 380.0, 562.0, 445.0, 111.0, 475.0, 563.0, 421.0),
+  };
+
+  Widget _texture() {
+    final roller = wonder.id == 1 || wonder.id == 4 ? 2 : 1;
+    final span = height * .8;
+    return bitmap('_common/texture/roller-$roller-white.png', (width - span) * .5, 0.0, span, height, .32 * (1.0 - detail));
+  }
+
+  Widget build() => Stack(fit: StackFit.expand, children: [
+    Container(color: wonder.skyTint),
+    if (detail < 1.0) _texture(),
+    _sun(), ..._clouds(),
+    if (wonder.id == 6 && detail < 1.0)
+      _piece('pool', _x(-131.5) + page, _y(530.0), 638.0 * _scale(), 270.0 * _scale(), _intro() * (1.0 - detail)),
+    _landmark(),
+    if (detail < 1.0) ..._plants(),
+    if (detail < 1.0) ..._gradient(),
+  ]);
+
+  List<Widget> _gradient() => mapList(toList(range(0, 48)), (i) =>
+    placed(0.0, _y(644.0 + toFloat(i) * 3.5), width, _y(3.5) + .15,
+      Container(color: fadeInk(wonder.bgColor, (1.0 - detail) * toFloat(satAdd(i, 1)) / 48.0))));
+}
+
+String _subtitle(int id) => switch (id) {
+  0 => 'THE ANCIENT WONDER', 1 => 'LONGEST STRUCTURE ON EARTH', 2 => 'THE LOST CITY',
+  3 => 'THE ICON OF ROME', 4 => 'THE GREAT MAYAN CITY', 5 => 'CITADEL OF THE INCA',
+  6 => 'A SYMBOL OF LOVE', _ => 'A SYMBOL OF PEACE',
+};
+
+String _region(int id) => switch (id) {
+  0 => 'CAIRO, EGYPT', 1 => 'CHINA', 2 => 'MA’AN, JORDAN', 3 => 'ROME, ITALY',
+  4 => 'YUCATAN, MEXICO', 5 => 'CUSCO REGION, PERU', 6 => 'AGRA, INDIA', _ => 'RIO DE JANEIRO, BRAZIL',
+};
+
+/// _TopIllustration and _TitleText from the original editorial screen.
+/// The hero ends at the colour seam and the two dividers grow after the title.
+class EditorialCover {
+  final WonderData wonder;
+  final Size size;
+  final double t;
+  final double elapsed;
+  const EditorialCover(this.wonder, this.size, this.t, this.elapsed);
+
+  double _y(double y) => size.height * (y / 812.0 + (1.0 - t) * .6);
+
+  Widget _line(double y, double gap) {
+    final half = (size.width - gap) * .5;
+    final span = (half - 24.0) * easeOut(unit((elapsed - 500.0) / 450.0));
+    return Stack(fit: StackFit.expand, children: [
+      placed(half - span, _y(y), span, .8, Container(color: wonder.fgColor)),
+      placed(half + gap, _y(y), span, .8, Container(color: wonder.fgColor)),
+    ]);
+  }
+
+  Widget _text(String label, double y, double px, String family, {double tracking = 0.0, int weight = 400, double alpha = 1.0}) {
+    final scale = size.width / 375.0;
+    final font = px * (scale > 1.2 ? 1.2 : scale);
+    final opacity = alpha * unit((elapsed - 100.0) / 500.0);
+    return placed(0.0, _y(y) - font * .65, size.width, font * 1.3,
+      Center(child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: font, weight: weight, fontFamily: family,
+        color: fadeInk(AppColors.offWhite, opacity), height: 1.0, letterSpacing: tracking))));
+  }
+
+  List<Widget> _title() => switch (wonder.id) {
+    0 => [_text('Pyramids', 443.0, 54.0, 'Yeseva'), _text('of Giza', 506.0, 54.0, 'Yeseva')],
+    1 => [_text('Great Wall', 443.0, 51.0, 'Yeseva'), _text('of China', 506.0, 51.0, 'Yeseva')],
+    4 => [_text('Chichen', 443.0, 58.0, 'Yeseva'), _text('Itza', 506.0, 58.0, 'Yeseva')],
+    5 => [_text('Machu', 443.0, 58.0, 'Yeseva'), _text('Picchu', 506.0, 58.0, 'Yeseva')],
+    6 => [_text('ताजमहल', 477.0, 72.0, 'Tenor', alpha: .11),
+          _text('Taj', 444.0, 64.0, 'Yeseva'), _text('Mahal', 506.0, 64.0, 'Yeseva')],
+    7 => [_text('Christ the', 443.0, 48.0, 'Yeseva'), _text('Redeemer', 506.0, 48.0, 'Yeseva')],
+    _ => [_text(wonder.title, 475.0, 49.0, 'Yeseva')],
+  };
+
+  Widget build() => Stack(fit: StackFit.expand, children: [
+    placed(0.0, _y(326.0), size.width, size.height * .6, Container(color: wonder.bgColor)),
+    _line(376.0, wonder.id == 1 ? 262.0 : size.width * .41),
+    _text(_subtitle(wonder.id), 376.0, 14.0, 'Tenor'),
+    ..._title(),
+    _text(_region(wonder.id), 578.0, 16.0, 'Tenor', tracking: .8),
+    _line(624.0, 64.0),
+    _text('⊕', 624.0, 23.0, 'Roboto'),
+    _text(wonder.id == 6 ? '1632 CE - 1653 CE' : wonder.era, 669.0, 14.0, 'Raleway', tracking: .7, weight: 700),
+  ]);
+}

@@ -27,6 +27,122 @@ class AppState extends State<WonderousApp> {
   bool globalTimeline = false;
   int collectionFilter = 0;
   List<int> discovered = const <int>[];
+  bool menu = false;
+  bool cover = false;
+  int started = -1;
+  double direction = 0.0;
+
+  void _turn(int step) {
+    selectWonder(satAdd(wonderIndex, step));
+    direction = toFloat(step);
+    started = frameTimeMs();
+  }
+
+  void _showCover(bool value) => setState(() {
+    cover = value;
+    menu = false;
+    direction = 0.0;
+    started = frameTimeMs();
+  });
+
+  void _motion() {
+    final delta = dragOffset();
+    if (isDragging() || menu) return;
+    if (delta.dy > 75.0) {
+      if (inDetails) goHome();
+      if (cover) _showCover(false);
+    } else if (cover && delta.dy < -75.0) {
+      openDetails(0);
+    } else if (!cover && !inDetails) {
+      final distance = delta.dx < 0.0 ? -delta.dx : delta.dx;
+      if (delta.dy <= -100.0 && -delta.dy > distance) {
+        _showCover(true);
+      } else if (distance > 45.0) {
+        _turn(delta.dx < 0.0 ? 1 : -1);
+      }
+    }
+  }
+
+  double _elapsed() {
+    final now = frameTimeMs();
+    if (started < 0) started = now;
+    final ms = now == 0 ? 1500.0 : toFloat(satSub(now, started));
+    if (ms < 1500.0 && !isDragging()) scheduleFrame();
+    return ms;
+  }
+
+  Widget _roundButton(bool back, Size size) {
+    final diameter = back ? 48.0 : 56.0;
+    return placed(16.0, size.height > 840.0 ? 60.0 : 46.0, diameter, diameter,
+      GestureDetector(onTap: () => back ? _showCover(false) : setState(() { menu = true; }),
+        child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.greyStrong,
+          borderRadius: BorderRadius.circular(30.0)),
+          child: back ? Text('↑', style: wonderStyle(25.0, AppColors.offWhite))
+            : Image.asset('assets/images/_common/icons/3.0x/icon-menu.png', width: 40.0, height: 40.0))));
+  }
+
+  Widget _dot(int i) {
+    final active = i == wonderIndex;
+    return GestureDetector(onTap: () => _turn(satSub(i, wonderIndex)),
+      child: Container(width: active ? 24.0 : 16.0, height: 38.0, alignment: Alignment.center,
+        child: Container(width: active ? 16.0 : 8.0, height: 8.0,
+          decoration: BoxDecoration(color: active ? AppColors.offWhite : Colors.transparent,
+            border: Border.all(color: AppColors.offWhite, width: 1.0), borderRadius: BorderRadius.circular(4.0)))));
+  }
+
+  Widget _controls(Size size, double pull) => Stack(fit: StackFit.expand, children: [
+    _roundButton(false, size),
+    placed(0.0, size.height * .847 - 19.0, size.width, 38.0,
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final i in [0,1,2,3,4,5,6,7]) _dot(i)])),
+    placed(0.0, size.height * .915 - 28.0 - pull * 32.0, size.width, 56.0,
+      GestureDetector(onTap: () => _showCover(true), child: Center(child: Text('Swipe up to explore',
+        style: TextStyle(fontFamily: 'Raleway', fontSize: 14.0, color: AppColors.offWhite))))),
+  ]);
+
+  Widget _menu(WonderData w) => Container(color: AppColors.black,
+    padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 70.0),
+    child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      _homeTopBar(),
+      Text(w.title, style: TextStyle(fontFamily: 'Yeseva', fontSize: 36.0, color: AppColors.offWhite), textAlign: TextAlign.center),
+      Text(w.era, style: wonderStyle(16.0, AppColors.offWhite)),
+      Text(w.tagline, style: wonderStyle(16.0, AppColors.accent2), softWrap: true, textAlign: TextAlign.center),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        _stepPill('Prev', -1), GestureDetector(onTap: () => openDetails(0),
+          child: wonderPrimaryCtaView('Explore Wonder', Icons.arrow_forward)), _stepPill('Next', 1)]),
+      GestureDetector(onTap: () => setState(() { menu = false; }), child: wonderPillView('Close', false,
+        AppColors.accent1, AppColors.black, AppColors.offWhite)),
+    ]));
+
+  Widget _coverTab(String name, String label, int tab) => Expanded(child: GestureDetector(
+    onTap: () => openDetails(tab), child: Column(mainAxisSize: MainAxisSize.min, spacing: 6.0, children: [
+      Image.asset('assets/images/_common/3.0x/tab-$name.png', width: 24.0, height: 24.0),
+      Text(label, style: TextStyle(fontFamily: 'Raleway', fontSize: 10.0,
+        color: tab == 0 ? AppColors.accent1 : AppColors.black)),
+    ])));
+
+  Widget _coverNav(Size size) => placed(0.0, size.height * .89, size.width, size.height * .11,
+    Container(color: Colors.white, padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 12.0),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _coverTab('editorial-active', 'About', 0), _coverTab('photos', 'Photos', 4),
+        _coverTab('artifacts', 'Artifacts', 1), _coverTab('timeline', 'Timeline', 2),
+      ])));
+
+  Widget _buildHome(WonderData w, Size size) {
+    final elapsed = _elapsed();
+    final pull = isDragging() ? unit(-dragOffset().dy / 150.0) : 0.0;
+    final page = isDragging() ? dragOffset().dx : direction * size.width * (1.0 - easeOut(unit(elapsed / 600.0)));
+    final t = cover ? easeOut(unit(elapsed / 600.0)) : 0.0;
+    return Stack(fit: StackFit.expand, children: [
+      WonderIllustration(w, size.width, size.height, cover ? 1500.0 : elapsed, page, pull, t).build(),
+      if (!cover) _controls(size, pull),
+      if (cover) ...[
+        GestureDetector(onTap: () => openDetails(0), child: EditorialCover(w, size, t, elapsed).build()),
+        _roundButton(true, size), _coverNav(size),
+      ],
+      if (menu) _menu(w),
+    ]);
+  }
+
 
   void selectWonder(int idx) => setState(() {
     wonderIndex = idx < 0 ? 7 : (idx > 7 ? 0 : idx);
@@ -37,10 +153,12 @@ class AppState extends State<WonderousApp> {
 
   void openDetails(int tab) => setState(() {
     inDetails = true;
+    cover = false;
+    menu = false;
     tabIndex = tab;
   });
 
-  void goHome() => setState(() { inDetails = false; });
+  void goHome() => setState(() { inDetails = false; direction = 0.0; started = frameTimeMs(); });
   void setTab(int idx) => setState(() { tabIndex = idx; });
   void pickArtifact(int idx) => setState(() { selectedArtifact = idx; });
   void discoverItem(int id) => setState(() { discovered = markCollectible(discovered, id); });
@@ -99,43 +217,6 @@ class AppState extends State<WonderousApp> {
       ],
     );
   }
-
-  Widget _dot(int idx) => GestureDetector(
-    onTap: () => selectWonder(idx),
-    child: Container(
-      width: idx == wonderIndex ? 24.0 : 8.0, height: 8.0,
-      decoration: BoxDecoration(color: idx == wonderIndex ? AppColors.accent1 : AppColors.dotIdle, borderRadius: BorderRadius.circular(4.0)),
-    ),
-  );
-
-  Widget _homeIdentity(WonderData w) => Column(
-    mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, spacing: 8.0,
-    children: [
-      Text('${w.region} · WONDER ${satAdd(w.id, 1)} OF 8', style: wonderEyebrowStyle(AppColors.accent1)),
-      Text(w.title, style: wonderStyle(26.0, AppColors.offWhite, weight: 700, height: 1.18), textAlign: TextAlign.center),
-      Text(w.tagline, style: wonderStyle(14.0, AppColors.accent2, height: 1.42), softWrap: true, textAlign: TextAlign.center),
-    ],
-  );
-
-  Widget _homeFooter() => Column(
-    mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, spacing: 14.0,
-    children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 8.0, children: [_dot(0), _dot(1), _dot(2), _dot(3), _dot(4), _dot(5), _dot(6), _dot(7)]),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.center,
-        children: [_stepPill('Prev', -1), GestureDetector(onTap: () => openDetails(0), child: wonderPrimaryCtaView('Explore Wonder', Icons.arrow_forward)), _stepPill('Next', 1)],
-      ),
-      Text('8 World Wonders · 24 Artifacts & Collectibles', style: wonderStyle(11.0, AppColors.accent2, weight: 500, letterSpacing: 0.5)),
-    ],
-  );
-
-  Widget _buildHome(WonderData w) => Scaffold(
-    backgroundColor: Color(w.bgColor),
-    body: Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
-      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.center, children: [_homeTopBar(), wonderHeroArt(w), _homeIdentity(w), _homeFooter()]),
-    ),
-  );
 
   Widget _tabShell(int bg, List<Widget> children) => Container(
     color: bg, padding: EdgeInsets.all(16.0),
@@ -223,12 +304,13 @@ class AppState extends State<WonderousApp> {
     0 => _editorialTab(w),
     1 => _artifactsTab(w),
     2 => _timelineTab(w),
+    4 => Center(child: Image.asset('assets/images/${wonderFolder(w.id)}/2.0x/photo-1.jpg', width: 375.0, height: 430.0)),
     _ => _collectionTab(w),
   };
 
   Widget _detailsNavBar() => BottomNavigationBar(
     backgroundColor: AppColors.black, selectedItemColor: AppColors.accent1, unselectedItemColor: AppColors.greyMedium,
-    currentIndex: tabIndex, onTap: (idx) => setTab(idx),
+    currentIndex: tabIndex == 4 ? 0 : tabIndex, onTap: (idx) => setTab(idx),
     items: const [
       BottomNavigationBarItem(icon: Icon(Icons.auto_stories, size: 20.0), label: 'Editorial'),
       BottomNavigationBarItem(icon: Icon(Icons.museum, size: 20.0), label: 'Artifacts'),
@@ -251,8 +333,9 @@ class AppState extends State<WonderousApp> {
 
   @override
   Widget build(BuildContext _context) {
+    _motion();
     final wonder = wonderAt(wonderIndex);
-    return MaterialApp(title: 'Wonderous', theme: ThemeData.dark(), home: inDetails ? _buildDetails(wonder) : _buildHome(wonder));
+    return MaterialApp(title: 'Wonderous', theme: ThemeData.dark(), home: inDetails ? _buildDetails(wonder) : _buildHome(wonder, MediaQuery.sizeOf(_context)));
   }
 }
 
