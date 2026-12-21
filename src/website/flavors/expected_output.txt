@@ -1,0 +1,1 @@
+5/5 returned Center with the expected Text
