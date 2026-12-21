@@ -1,6 +1,7 @@
 // [FLUTTER-RENDERER-HOST] Irreducible Apple GCD + C callback bridge for macos.m and ios.m (osprey#797).
 // All FerroUI setup, viewport state, rendering, safe-area chrome, smoke logic and benchmarking run in Osprey.
 #include "host.h"
+#include <TargetConditionals.h>
 #include <dispatch/dispatch.h>
 #include <mach/mach_time.h>
 #include <sys/resource.h>
@@ -96,8 +97,12 @@ static FerroStatus pointer(__unused void *data, FerroHandle object, int32_t kind
     return 1;
 }
 
-bool host_start(const char *folder, double ratio, const char *home) {
+bool host_start(const char *folder, double ratio, const char *home, const char *language) {
     (void)setenv("FLOSPREY_HOST_HOME", home, 0);
+    if (language) (void)setenv("FLOSPREY_HOST_LANGUAGE", language, 0);
+#if TARGET_OS_IOS
+    (void)setenv("FLOSPREY_HOST_HAN_FONT", "PingFang SC", 0);
+#endif
     return ensure_osprey() && osprey_flosprey_ferroui_start(folder, ratio) == 0;
 }
 

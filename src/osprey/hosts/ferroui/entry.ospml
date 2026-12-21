@@ -36,6 +36,7 @@ setHost next =
 
 drawNow (tapped, x, y) = dispatch (tapped, x, y, 0.0, 0.0, false, "", "")
 
+drag : (float, float, float, float, int) -> int
 drag (x, y, dx, dy, moving) = dispatch (false, x, y, dx, dy, moving == 1, "", "")
 
 keyboard (text, key) = dispatch (false, 0.0, 0.0, 0.0, 0.0, false, text, key)

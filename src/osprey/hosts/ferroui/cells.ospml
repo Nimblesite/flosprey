@@ -12,8 +12,9 @@ edge (logical, ratio) = floatToInt (round (max (0.0, logical * ratio))) ?: 0
 
 // The cells of one run of text with its baseline at `y`.
 runCells (fonts, ratio, run, x, y, size) =
-    characters = flosprey_ferroui_text::characters (flosprey_ferroui_text::shown run, 0)
-    served = flosprey_ferroui_text::face (fonts, run.family, run.weight)
+    text = flosprey_ferroui_text::shown run
+    characters = flosprey_ferroui_text::characters (text, 0)
+    served = flosprey_ferroui_text::faceFor (fonts, text, run.family, run.weight)
     rise = flosprey_ferroui_text::metrics (served, size)
     baseline = y + run.baseline
     origin = x + run.spacing / 2.0

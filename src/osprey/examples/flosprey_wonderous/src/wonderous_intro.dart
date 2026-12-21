@@ -5,19 +5,20 @@
 import 'package:flutter/material.dart';
 import 'wonderous_art.dart';
 import 'wonderous_colors.dart';
+import 'wonderous_locale.dart';
 
 const String _art = 'assets/native/intro';
-const IntroFlow _finished = IntroFlow(-1, -1, -1);
+IntroFlow _finished() => const IntroFlow(-1, -1, -1);
 String _completionFile(String folder) => '$folder/org.ospreylang.wonderous.onboarding';
 
 IntroFlow loadIntro(String folder) {
-  if (folder == '') return _finished;
+  if (folder == '') return _finished();
   final benchmarking = switch (env('BENCH_OUT')) { Success(value: final path) => path != '', _ => false };
-  if (benchmarking) return _finished;
-  return switch (readFile(_completionFile(folder))) {
-    Success(value: 'complete') => _finished,
-    _ => IntroFlow(0, -1, frameTimeMs()),
+  if (benchmarking) return _finished();
+  final complete = switch (readFile(_completionFile(folder))) {
+    Success(value: final value) => value == 'complete', Error(message: _) => false,
   };
+  return complete ? _finished() : IntroFlow(0, -1, frameTimeMs());
 }
 
 String _title(int page) => switch (page) {
@@ -41,7 +42,8 @@ class IntroFlow {
   final int page;
   final int previous;
   final int since;
-  const IntroFlow(this.page, this.previous, this.since);
+  final bool saveFailed;
+  const IntroFlow(this.page, this.previous, this.since, {this.saveFailed = false});
 
   bool get visible => page >= 0;
 
@@ -59,8 +61,10 @@ class IntroFlow {
 
   IntroFlow next(String folder) {
     if (page < 2) return step(1);
-    final _ = writeFile(_completionFile(folder), 'complete');
-    return _finished;
+    return switch (writeFile(_completionFile(folder), 'complete')) {
+      Success(value: _) => _finished(),
+      Error(message: _) => IntroFlow(page, previous, since, saveFailed: true),
+    };
   }
 
   Widget _image(int index, double span) => Stack(fit: StackFit.expand, children: [
@@ -69,8 +73,9 @@ class IntroFlow {
     Image.asset('$_art/intro-mask-${satAdd(index, 1)}.png', fit: BoxFit.fill, width: span, height: span),
   ]);
 
-  Widget _copy(int index) => Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 8.0, children: [
-    _introText(_title(index), 'Yeseva', 24.0), _introText(_description(index), 'Raleway', 16.0),
+  Widget _copy(int index, bool chinese) => Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 8.0, children: [
+    _introText(wonderCopy(chinese, _title(index)), 'Yeseva', 24.0),
+    _introText(wonderCopy(chinese, _description(index)), 'Raleway', 16.0),
   ]);
 
   Widget _indicator() => Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 8.0, children: [
@@ -79,10 +84,10 @@ class IntroFlow {
         borderRadius: BorderRadius.circular(6.0), border: Border.all(color: AppColors.offWhite))),
   ]);
 
-  Widget _arrow(bool next, VoidCallback act) => GestureDetector(onTap: act, child: Container(
+  Widget _arrow(bool next) => Container(
     alignment: Alignment.center, decoration: BoxDecoration(color: next && page == 2 ? AppColors.accent1 : AppColors.greyStrong,
       borderRadius: BorderRadius.circular(24.0)), child: Icon(next ? Icons.arrow_forward : Icons.arrow_back,
-        color: next && page == 2 ? AppColors.black : AppColors.offWhite)));
+        color: next && page == 2 ? AppColors.black : AppColors.offWhite));
 
   double _progress() {
     final now = frameTimeMs();
@@ -102,29 +107,31 @@ class IntroFlow {
     Opacity(opacity: previous < 0 ? 1.0 : progress, child: _image(page, span)),
   ]);
 
-  Widget _titles(double width, double height, double progress) {
+  Widget _titles(double width, double height, double progress, bool chinese) {
     final direction = page < previous ? -1.0 : 1.0;
     final drag = isDragging() ? dragOffset().dx : 0.0;
     final offset = previous < 0 ? drag : drag + (1.0 - progress) * width * direction;
     return ClipRect(child: Stack(children: [
-      if (previous >= 0 && progress < 1.0) placed(offset - width * direction, 0.0, width, height, _copy(previous)),
-      placed(offset, 0.0, width, height, _copy(page)),
+      if (previous >= 0 && progress < 1.0) placed(offset - width * direction, 0.0, width, height, _copy(previous, chinese)),
+      placed(offset, 0.0, width, height, _copy(page, chinese)),
     ]));
   }
 
-  Widget _navigation(Size size, VoidCallback advance, VoidCallback retreat) {
+  Widget _navigation(Size size, bool chinese, Widget Function(bool, Widget) action) {
     final centered = size.width > 600.0;
     final inset = centered ? (size.width - 600.0) * .5 + 16.0 : 24.0;
     return Stack(children: [
-      if (centered && page > 0) placed(inset, size.height * .5 - 24.0, 48.0, 48.0, _arrow(false, retreat)),
+      if (centered && page > 0) placed(inset, size.height * .5 - 24.0, 48.0, 48.0, action(false, _arrow(false))),
       if (centered || page == 2) placed(size.width - inset - 48.0,
-        centered ? size.height * .5 - 24.0 : size.height - 72.0, 48.0, 48.0, _arrow(true, advance)),
+        centered ? size.height * .5 - 24.0 : size.height - 72.0, 48.0, 48.0, action(true, _arrow(true))),
       if (!centered && page < 2) placed(24.0, size.height - 56.0, size.width - 48.0, 32.0,
-        GestureDetector(onTap: advance, child: Center(child: _introText('Swipe left to continue', 'Raleway', 14.0)))),
+        action(true, Center(child: _introText(wonderCopy(chinese, 'Swipe left to continue'), 'Raleway', 14.0)))),
+      if (saveFailed) placed(24.0, size.height - 52.0, size.width - 104.0, 36.0, Center(child:
+        _introText(wonderCopy(chinese, 'Could not save. Tap to retry.'), 'Raleway', 14.0))),
     ]);
   }
 
-  Widget build(Size size, VoidCallback advance, VoidCallback retreat) {
+  Widget build(Size size, bool chinese, Widget Function(bool, Widget) action) {
     final compact = size.height < 550.0;
     final span = compact ? 150.0 : 250.0;
     final logo = compact ? 96.0 : 126.0;
@@ -136,9 +143,9 @@ class IntroFlow {
       Opacity(opacity: previous < 0 ? progress : 1.0, child: Stack(children: [
         placed(0.0, top, size.width, logo, _heading()),
         placed((size.width - span) * .5, top + logo, span, span, _pictures(span, progress)),
-        placed((size.width - copyWidth) * .5, top + logo + span, copyWidth, copy, _titles(copyWidth, copy, progress)),
+        placed((size.width - copyWidth) * .5, top + logo + span, copyWidth, copy, _titles(copyWidth, copy, progress, chinese)),
         placed(0.0, top + logo + span + copy, size.width, 55.0, _indicator()),
-        _navigation(size, advance, retreat),
+        _navigation(size, chinese, action),
       ])),
     ]);
   }

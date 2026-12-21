@@ -8,6 +8,7 @@ import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
 import 'wonderous_museum.dart';
 import 'wonderous_museum_data.dart';
+import 'wonderous_locale.dart';
 
 Widget _menuLandmark(WonderData item, int current, double span, Widget Function(int, Widget) action) =>
   action(item.id, Container(width: span, height: span, padding: EdgeInsets.all(item.id == current ? 4.0 : 0.0),
@@ -34,7 +35,7 @@ Widget _menuLink(String label, IconData icon) => SizedBox(height: 49.0, child: R
     Text(label, style: TextStyle(fontFamily: 'Raleway', fontSize: 16.0, color: AppColors.offWhite, weight: 700)),
   ]));
 
-Widget wonderMenu(WonderData wonder, Size size, double top, double elapsed, Widget underlay,
+Widget wonderMenu(WonderData wonder, Size size, double top, double elapsed, bool chinese, Widget underlay,
     Widget Function(int, Widget) action) {
   final span = size.width * .2 < 100.0 ? size.width * .2 : 100.0;
   final progress = easeOut(unit(elapsed / 300.0));
@@ -43,22 +44,24 @@ Widget wonderMenu(WonderData wonder, Size size, double top, double elapsed, Widg
     Center(child: Opacity(opacity: progress, child: Transform.scale(scale: .8 + .2 * progress,
       child: Column(mainAxisSize: MainAxisSize.min, spacing: 8.0, children: [
         _menuGrid(wonder.id, span, action), const SizedBox(height: 16.0),
-        action(-2, _menuLink('Explore the timeline', Icons.timeline)),
-        action(-3, _menuLink('View your collection', Icons.collections_bookmark)),
-        action(-4, _menuLink('About this app', Icons.info)),
+        action(-2, _menuLink(wonderCopy(chinese, 'Explore the timeline'), Icons.timeline)),
+        action(-3, _menuLink(wonderCopy(chinese, 'View your collection'), Icons.collections_bookmark)),
+        action(-4, _menuLink(wonderCopy(chinese, 'About this app'), Icons.info)),
       ])))),
     placed(16.0, top, 48.0, 48.0, action(-1, Container(alignment: Alignment.center,
       decoration: BoxDecoration(color: AppColors.black, borderRadius: BorderRadius.circular(24.0)),
       child: Icon(Icons.close, color: AppColors.offWhite)))),
+    placed(size.width - 112.0, top, 96.0, 48.0,
+      action(-5, wonderAction(localeButton(chinese), AppColors.greyStrong, AppColors.offWhite))),
   ]);
 }
 
-Widget wonderAbout(Size size, double top, Widget Function(Widget) back) => Stack(fit: StackFit.expand, children: [
+Widget wonderAbout(Size size, double top, bool chinese, Widget Function(Widget) back) => Stack(fit: StackFit.expand, children: [
   Container(color: AppColors.black),
   placed(24.0, top + 75.0, size.width - 48.0, size.height - top - 75.0, Column(
     mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 22.0, children: [
       Text('Wonderous', style: TextStyle(fontFamily: 'Yeseva', fontSize: 42.0, color: AppColors.offWhite)),
-      Text('A visual showcase of eight wonders of the world.', style: wonderStyle(19.0, AppColors.offWhite)),
+      Text(wonderCopy(chinese, 'A visual showcase of eight wonders of the world.'), style: wonderStyle(19.0, AppColors.offWhite)),
       Text('© 2022 gskinner · MIT', style: wonderStyle(16.0, AppColors.offWhite)),
       Text('Dart-flavor Osprey port by Nimblesite.', style: wonderStyle(16.0, AppColors.offWhite)),
       Text('Open Access artwork from The Metropolitan Museum of Art. Photography from Unsplash.',
@@ -90,7 +93,7 @@ Widget _collectionTile(MuseumObject item, double width, List<String> discovered,
     child: museumImage(item, width - inset * 2.0, 194.0 - inset * 2.0, BoxFit.cover)));
 }
 
-Widget wonderCollection(Size size, double top, double scroll, List<String> discovered, List<String> explored, double elapsed,
+Widget wonderCollection(Size size, double top, double scroll, List<String> discovered, List<String> explored, double elapsed, bool chinese,
     Widget Function(Widget) back, Widget Function(MuseumObject, Widget) open, Widget Function(String, Widget) seek) {
   final count = listLength(discovered);
   final unseen = filterList(discovered, (id) => !collectionContains(explored, id));
@@ -100,9 +103,9 @@ Widget wonderCollection(Size size, double top, double scroll, List<String> disco
   return Stack(fit: StackFit.expand, children: [
     Container(color: AppColors.greyStrong),
     _collectionSections(size, listTop, scroll, width, discovered, unseen, open),
-    museumHeading('Collection', size, top, [museumBack(top, back)]),
-    if (unread > 0) _unseenButton(size.width, top, unseen, seek),
-    _collectionProgress(size, count, elapsed),
+    museumHeading(wonderCopy(chinese, 'Collection'), size, top, [museumBack(top, back, chinese: chinese)]),
+    if (unread > 0) _unseenButton(size.width, top, unseen, chinese, seek),
+    _collectionProgress(size, count, elapsed, chinese),
   ]);
 }
 
@@ -118,41 +121,48 @@ Widget _collectionSections(Size size, double top, double scroll, double width, L
         ])),
     ]))));
 
-Widget _unseenButton(double width, double top, List<String> unseen, Widget Function(String, Widget) seek) {
+Widget _unseenButton(double width, double top, List<String> unseen, bool chinese, Widget Function(String, Widget) seek) {
   final count = listLength(unseen);
+  final label = chinese ? '有 $count 件新文物待探索' : '$count new item${count == 1 ? "" : "s"} to explore';
   return switch (listGet(unseen, 0)) {
     Success(value: final id) => placed(0.0, top + 48.0, width, 40.0,
-      seek(id, wonderAction('$count new item${count == 1 ? "" : "s"} to explore', AppColors.black, AppColors.accent1))),
+      seek(id, wonderAction(label, AppColors.black, AppColors.accent1))),
     Error(message: _) => const SizedBox(),
   };
 }
 
-Widget _collectionProgress(Size size, int count, double elapsed) =>
+Widget _collectionProgress(Size size, int count, double elapsed, bool chinese) =>
     placed(24.0, size.height - 70.0, size.width - 48.0, 54.0, Column(spacing: 12.0, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('${(toFloat(count) * 100.0 / 24.0).round()}% discovered', style: wonderStyle(15.0, AppColors.accent1)),
-        Text('$count of 24', style: wonderStyle(15.0, AppColors.offWhite)),
+        Text(_discoveredPercent(count, chinese), style: wonderStyle(15.0, AppColors.accent1)),
+        Text(chinese ? '$count/24' : '$count of 24', style: wonderStyle(15.0, AppColors.offWhite)),
       ]),
       LinearProgressIndicator(value: easeOut(unit(elapsed / 1500.0)) * toFloat(count) / 24.0,
         minHeight: 5.0, color: AppColors.accent1, backgroundColor: 0x40FFFFFF),
     ]));
 
-Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed, bool saved,
+String _discoveredPercent(int count, bool chinese) {
+  final percent = (toFloat(count) * 100.0 / 24.0).round();
+  return chinese ? '已发现 $percent%' : '$percent% discovered';
+}
+
+Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed, bool saved, bool chinese,
     Widget Function(Widget) back, Widget Function(Widget) collection) {
   final progress = easeOut(unit(elapsed / 700.0));
   return Stack(fit: StackFit.expand, children: [
     Container(color: AppColors.black),
     Center(child: Opacity(opacity: progress, child: Transform.scale(scale: .8 + progress * .2, child: Column(
       mainAxisSize: MainAxisSize.min, spacing: 16.0, children: [
-        Text('Artifact Discovered', style: TextStyle(fontFamily: 'Yeseva', color: AppColors.offWhite, fontSize: 32.0)),
+        Text(wonderCopy(chinese, 'Artifact Discovered'),
+          style: TextStyle(fontFamily: 'Yeseva', color: AppColors.offWhite, fontSize: 32.0)),
         ClipRRect(borderRadius: BorderRadius.circular(90.0),
           child: museumImage(item, 180.0, 230.0, BoxFit.cover)),
         Text(item.title, textAlign: TextAlign.center, style: wonderStyle(22.0, AppColors.offWhite)),
         if (!saved) Text("Discovery saved for this session", style: wonderStyle(14.0, AppColors.accent2)),
       ])))),
     placed(24.0, size.height - 80.0, size.width - 48.0, 48.0,
-      collection(wonderAction('view in my collection', AppColors.offWhite, AppColors.black))),
-    museumBack(top, back),
+      collection(wonderAction(wonderCopy(chinese, 'view in my collection'), AppColors.offWhite, AppColors.black))),
+    museumBack(top, back, chinese: chinese),
   ]);
 }
 
@@ -188,14 +198,14 @@ Widget _coverTab(String name, String label, bool active) => Column(mainAxisSize:
       color: active ? AppColors.accent1 : AppColors.black)),
   ]);
 
-Widget wonderCoverTabs(Size size, Widget Function(int, Widget) action) =>
+Widget wonderCoverTabs(Size size, bool chinese, Widget Function(int, Widget) action) =>
   placed(0.0, size.height * .89, size.width, size.height * .11,
     Container(color: Colors.white, padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 14.0),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: action(0, _coverTab('editorial-active', 'About', true))),
-        Expanded(child: action(4, _coverTab('photos', 'Photos', false))),
-        Expanded(child: action(1, _coverTab('artifacts', 'Artifacts', false))),
-        Expanded(child: action(2, _coverTab('timeline', 'Timeline', false))),
+        Expanded(child: action(0, _coverTab('editorial-active', wonderCopy(chinese, 'About'), true))),
+        Expanded(child: action(4, _coverTab('photos', wonderCopy(chinese, 'Photos'), false))),
+        Expanded(child: action(1, _coverTab('artifacts', wonderCopy(chinese, 'Artifacts'), false))),
+        Expanded(child: action(2, _coverTab('timeline', wonderCopy(chinese, 'Timeline'), false))),
       ])));
 
 Widget wonderDetails(WonderData wonder, Size size, double top, int tab,
@@ -215,7 +225,7 @@ Widget wonderBackCircle() => Container(
   child: Text('↑', style: wonderStyle(25.0, AppColors.offWhite)),
 );
 
-Widget wonderCoverTransition(WonderData wonder, Size size, double top, bool cover, double elapsed, Widget back,
+Widget wonderCoverTransition(WonderData wonder, Size size, double top, bool cover, double elapsed, bool chinese, Widget back,
     Widget Function(int, Widget) tab, Widget Function() underlay) {
   final progress = easeOut(unit(elapsed / 600.0));
   final t = cover ? progress : 1.0 - progress;
@@ -225,7 +235,7 @@ Widget wonderCoverTransition(WonderData wonder, Size size, double top, bool cove
     if (cover) ...[
       WonderIllustration(wonder, size.width, size.height, 1500.0, 0.0, 0.0, t).build(),
       tab(0, EditorialCover(wonder, size, t, elapsed).build()),
-      placed(16.0, top, 48.0, 48.0, back), wonderCoverTabs(size, tab),
+      placed(16.0, top, 48.0, 48.0, back), wonderCoverTabs(size, chinese, tab),
     ],
   ]);
 }

@@ -29,6 +29,22 @@ prime (families, chosen) = foldList (mapValues families, 0, \(count, faces) => s
 // asked at 600 or more is emboldened, as Flutter's engine does.
 face (fonts, family, weight) = asked (flosprey_ferroui_fonts::chosen (fonts.families, family, weight), weight)
 
+// FerroUI's glyph painter needs an explicit CJK face when the requested display font lacks Han glyphs.
+faceFor (fonts, text, family, weight) =
+    served = face (fonts, family, weight)
+    match hasHan (text, 0, length text)
+        false => served
+        true => flosprey_ferroui_fonts::Face(path = "", family = hanFont (), weight = weight,
+            italic = false, metrics = served.metrics)
+
+hanFont () = env "FLOSPREY_HOST_HAN_FONT" ?: "Hiragino Sans GB"
+
+hasHan (text, at, count) = match at < count
+    false => false
+    true => match codePointAt (text, at)
+        Success point => within (point, 11904, 40959) || within (point, 63744, 64255) || within (point, 131072, 205743) || hasHan (text, satAdd (at, 1), count)
+        Error _ => hasHan (text, satAdd (at, 1), count)
+
 asked (served, weight) = flosprey_ferroui_fonts::Face(path = served.path, family = served.family, weight = weight, italic = served.italic, metrics = served.metrics)
 
 // The metrics of `face` scaled to `size`.
@@ -83,7 +99,7 @@ width (text, face, size, spacing) =
 
 // The text layout handler measures with: Flutter's `TextMetrics` of one line.
 measure (fonts, text, family, weight, size, spacing) =
-    served = face (fonts, family, weight)
+    served = faceFor (fonts, text, family, weight)
     rise = metrics (served, size)
     Painting::TextMetrics(width = width (text, served, size, spacing), ascent = rise.ascent, descent = rise.descent)
 
@@ -120,9 +136,10 @@ placedAt (character, served, size, x) = Placed(layout = layout (character, serve
 
 // A run of text with its baseline at `y`, laid out and inked.
 glyphs (fonts, run, x, y, size, argb) =
-    served = face (fonts, run.family, run.weight)
+    text = shown run
+    served = faceFor (fonts, text, run.family, run.weight)
     brush = ferroui::ferro_draw_brush argb
-    Laid(placed = mapList (placed (shown run, run, served, x, size), \(laid) => inked (laid, brush)), top = y + run.baseline - (metrics (served, size)).ascent)
+    Laid(placed = mapList (placed (text, run, served, x, size), \(laid) => inked (laid, brush)), top = y + run.baseline - (metrics (served, size)).ascent)
 
 inked (laid, brush) =
     _ = ferroui::ferro_text_layout_set_brush (laid.layout, brush)

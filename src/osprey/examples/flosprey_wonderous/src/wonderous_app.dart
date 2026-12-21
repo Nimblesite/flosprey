@@ -20,6 +20,7 @@ import "wonderous_catalog.dart";
 import "wonderous_index_entry.dart";
 import "wonderous_search.dart";
 import "wonderous_intro.dart";
+import "wonderous_locale.dart";
 
 /// [FLUTTER-APP-WONDEROUS] A Dart-flavor port from gskinner's Wonderous.
 class WonderousApp extends StatefulWidget {
@@ -31,6 +32,7 @@ class WonderousApp extends StatefulWidget {
 
 class AppState extends State<WonderousApp> {
   IntroFlow intro = const IntroFlow(-1, -1, -1);
+  bool chinese = false;
   int wonderIndex = 0;
   bool inDetails = false;
   int tabIndex = 0;
@@ -151,12 +153,13 @@ class AppState extends State<WonderousApp> {
   }
 
   Widget _buildHome(WonderData w, Size size) {
-    if (about) return wonderAbout(size, _top(size), _aboutBack);
-    if (menu) return wonderMenu(w, size, _top(size), _elapsed(),
+    if (about) return wonderAbout(size, _top(size), chinese,
+      (child) => GestureDetector(onTap: () => setState(() { about = false; }), child: child));
+    if (menu) return wonderMenu(w, size, _top(size), _elapsed(), chinese,
       homeScreen(w.id, w.bgColor, size.width, size.height, 1500.0, 1500.0), _menuAction);
     final elapsed = _elapsed();
     if (!cover && !returning) return _interactiveHome(w, size, elapsed);
-    return wonderCoverTransition(w, size, _top(size), cover, elapsed, _roundCircle(1), _detailTabAction,
+    return wonderCoverTransition(w, size, _top(size), cover, elapsed, chinese, _roundCircle(1), _detailTabAction,
       () => _interactiveHome(w, size, 1500.0));
   }
 
@@ -201,9 +204,8 @@ class AppState extends State<WonderousApp> {
   }
 
   Widget _editorialTab(WonderData w, Size size, double topInset) {
-    final ed = editorialFor(w.id);
     return WonderEditorialScreen(
-      wonder: w, data: ed, size: size, topInset: topInset, scroll: _verticalScroll(),
+      wonder: w, data: editorialFor(w.id, chinese: chinese), size: size, topInset: topInset, scroll: _verticalScroll(), chinese: chinese,
       backButton: _roundCircle(2), collectibleCard: _hiddenItem(w.id, 0, 128.0),
     ).build();
   }
@@ -254,7 +256,7 @@ class AppState extends State<WonderousApp> {
   });
 
   Widget _museumObjectView(MuseumObject item, Size size) => museumObjectScreen(item, size, museumFullscreen,
-    museumFullscreen ? eventScroll : _verticalScroll(), _museumObjectBackAction,
+    museumFullscreen ? eventScroll : _verticalScroll(), chinese, _museumObjectBackAction,
     (child) => GestureDetector(onTap: () => setState(() { museumFullscreen = item.hasImage; }), child: child));
   Widget _museumObjectAction(MuseumObject item, Widget child) =>
     GestureDetector(onTap: () => _openMuseumObject(item), child: child);
@@ -303,7 +305,7 @@ class AppState extends State<WonderousApp> {
     }
     return ArtifactSearch(wonder, size, searchMatches, showSuggestions ? searchDraft : searchQuery,
       bounds.start, bounds.end, showSuggestions || part != 0 ? eventScroll : _verticalScroll(), showSuggestions,
-      progress, (child) => GestureDetector(onTap: () => _browseMuseum(false), child: child),
+      progress, chinese, (child) => GestureDetector(onTap: () => _browseMuseum(false), child: child),
       _searchTerm, _searchControl, _museumObjectAction).build();
   }
   Widget _museumPage(WonderData wonder, Size size, double top) {
@@ -317,7 +319,7 @@ class AppState extends State<WonderousApp> {
     final progress = easeOut(unit(_elapsed() / 300.0));
     final travel = isDragging() ? dragOffset().dx : toFloat(artifactDirection) * 95.0 * (1.0 - progress);
     final items = wonderHighlights(wonder.id);
-    return MuseumCarousel(size, 0.0, items, wrappedPage(selectedArtifact, listLength(items)), travel,
+    return MuseumCarousel(size, 0.0, items, wrappedPage(selectedArtifact, listLength(items)), travel, chinese,
       (step, child) => GestureDetector(onTap: () => _turnArtifact(step), child: child), _museumObjectAction,
       (child) => GestureDetector(onTap: () => _browseMuseum(true), child: child)).build();
   }
@@ -335,7 +337,6 @@ class AppState extends State<WonderousApp> {
   Widget _worldSelect(int i, Widget child) => GestureDetector(onTap: () => setState(() {
     worldScroll = timelineFraction(wonderStart(i)) * timelineHeight;
   }), child: child);
-
   Widget _worldOpen(int i, Widget child) => GestureDetector(onTap: () {
     openDetails(0);
     jumpToWonder(i);
@@ -346,16 +347,11 @@ class AppState extends State<WonderousApp> {
     final scroll = unit(offset / timelineHeight) * timelineHeight;
     if (!isDragging()) worldScroll = scroll;
     final top = _top(size);
-    return Stack(fit: StackFit.expand, children: [
-      Container(color: AppColors.black),
-      placed(0.0, top, size.width, size.height - top,
-        WorldTimeline(w, Size(size.width, size.height - top), scroll, _worldBack, _worldOpen, _worldSelect).build()),
-    ]);
+    return WorldTimeline(w, Size(size.width, size.height - top), scroll, chinese, _worldBack, _worldOpen, _worldSelect).build(top);
   }
 
-  Widget _timelineAction(Widget child) => GestureDetector(onTap: () => _openWorld(false), child: child);
-  Widget _timelineTab(WonderData w, Size size) => wonderHistory(w, size, _elapsed(), _verticalScroll(),
-    _hiddenItem(w.id, 2, 150.0), _timelineAction);
+  Widget _timelineTab(WonderData w, Size size) => wonderHistory(w, size, _elapsed(), _verticalScroll(), chinese,
+    _hiddenItem(w.id, 2, 150.0), (child) => GestureDetector(onTap: () => _openWorld(false), child: child));
   void _openMenu() => setState(() { menu = true; _restart(); });
   void _chooseMenu(int choice) {
     if (choice >= 0) {
@@ -365,12 +361,13 @@ class AppState extends State<WonderousApp> {
       _openWorld(true);
     } else if (choice == -3) {
       _openCollection();
+    } else if (choice == -5) {
+      setState(() { chinese = saveChinese(collectionDirectory, !chinese); });
     } else {
       setState(() { about = choice == -4; menu = about; });
     }
   }
   Widget _menuAction(int mode, Widget child) => GestureDetector(onTap: () => _chooseMenu(mode), child: child);
-  Widget _aboutBack(Widget child) => GestureDetector(onTap: () => setState(() { about = false; }), child: child);
 
   void _openCollection() {
     collectionFrom = inDetails ? tabIndex : -1;
@@ -412,7 +409,8 @@ class AppState extends State<WonderousApp> {
     if (globalTimeline) return _world(w, size);
     if (discovery != "") {
       return switch (listGet(filterList(wonderCollectibles(w.id), (item) => item.id == discovery), 0)) {
-        Success(value: final item) => wonderDiscovery(item, size, _top(size), _elapsed(), discoverySaved, _discoveryBack, _discoveryCollection),
+        Success(value: final item) => wonderDiscovery(item, size, _top(size), _elapsed(), discoverySaved, chinese,
+          _discoveryBack, _discoveryCollection),
         Error(message: _) => const SizedBox(),
       };
     }
@@ -466,7 +464,7 @@ class AppState extends State<WonderousApp> {
   Widget _buildDetails(WonderData w, Size size) {
     if (tabIndex == 3) {
       if (listLength(openObjects) > 0) return _museumPage(w, size, 0.0);
-      return wonderCollection(size, _top(size), _verticalScroll(), discovered, explored, _elapsed(),
+      return wonderCollection(size, _top(size), _verticalScroll(), discovered, explored, _elapsed(), chinese,
         _collectionBack, _museumObjectAction, _seekCollection);
     }
     if (tabIndex == 4 && photoFullscreen) return _photos(w, size);
@@ -479,6 +477,7 @@ class AppState extends State<WonderousApp> {
     if (!collectionLoaded) {
       collectionDirectory = collectionFolder();
       intro = loadIntro(collectionDirectory);
+      chinese = loadChinese(collectionDirectory);
       discovered = loadCollection(collectionDirectory, false);
       explored = loadCollection(collectionDirectory, true);
       collectionLoaded = true;
@@ -490,8 +489,9 @@ class AppState extends State<WonderousApp> {
       _searchKeyboard();
       _motion();
     }
-    final home = intro.visible ? intro.build(size, () => setState(() { intro = intro.next(collectionDirectory); }),
-      () => setState(() { intro = intro.step(-1); })) : _screen(wonderAt(wonderIndex), size);
+    final home = intro.visible ? intro.build(size, chinese, (forward, child) => GestureDetector(
+      onTap: () => setState(() { intro = forward ? intro.next(collectionDirectory) : intro.step(-1); }), child: child))
+      : _screen(wonderAt(wonderIndex), size);
     return MaterialApp(title: "Wonderous", theme: ThemeData.dark(), home: home);
   }
 }

@@ -11,6 +11,7 @@ import 'wonderous_index_entry.dart';
 import 'wonderous_museum.dart';
 import 'wonderous_museum_data.dart';
 import 'wonderous_world.dart';
+import 'wonderous_locale.dart';
 
 Widget _label(String text, double size, int color) =>
   Text(text, style: TextStyle(fontFamily: 'Raleway', fontSize: size, color: color), softWrap: true);
@@ -107,11 +108,12 @@ class ArtifactDateTrack {
     placed(_right, 0.0, _handle, _trackHeight, _grip(true)),
   ]);
 
-  Widget panel(Widget reset, List<ArtifactIndexEntry> results, int wonder, double progress) =>
+  Widget panel(Widget reset, List<ArtifactIndexEntry> results, int wonder, double progress, bool chinese) =>
     placed(0.0, size.height - _panelHeight * progress, size.width, _panelHeight,
     Container(color: AppColors.greyStrong, child: Stack(children: [
       placed(16.0, 12.0, size.width - 32.0, 38.0, Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [_label(yearLabel(start), 14.0, AppColors.offWhite), reset, _label(yearLabel(end), 14.0, AppColors.offWhite)])),
+        children: [_label(wonderYear(chinese, start), 14.0, AppColors.offWhite), reset,
+          _label(wonderYear(chinese, end), 14.0, AppColors.offWhite)])),
       placed(16.0, _panelHeight - 68.0, size.width - 32.0, _trackHeight, _track(results, wonder)),
     ])));
 }
@@ -126,13 +128,14 @@ class ArtifactSearch {
   final double scroll;
   final bool suggestions;
   final double rangeProgress;
+  final bool chinese;
   final Widget Function(Widget) close;
   final Widget Function(String, Widget) select;
   final Widget Function(int, Widget) action;
   final Widget Function(MuseumObject, Widget) open;
 
   const ArtifactSearch(this.wonder, this.size, this.matches, this.query, this.start, this.end, this.scroll,
-    this.suggestions, this.rangeProgress, this.close, this.select, this.action, this.open);
+    this.suggestions, this.rangeProgress, this.chinese, this.close, this.select, this.action, this.open);
 
   Widget _input() => Row(spacing: 8.0, children: [
     Expanded(child: action(0, Container(padding: EdgeInsets.all(10.0),
@@ -141,14 +144,14 @@ class ArtifactSearch {
         border: Border.all(color: suggestions ? AppColors.accent1 : AppColors.offWhite, width: 1.0)),
       child: Row(spacing: 8.0, children: [
         Icon(Icons.search, size: 20.0, color: AppColors.body),
-        Expanded(child: _label(query == '' ? 'Search artifacts' : query, 15.0, AppColors.body)),
+        Expanded(child: _label(query == '' ? wonderCopy(chinese, 'Search artifacts') : query, 15.0, AppColors.body)),
       ])))),
-    if (query != '') select('', wonderAction('Clear', AppColors.greyStrong, AppColors.offWhite)),
+    if (query != '') select('', wonderAction(wonderCopy(chinese, 'Clear'), AppColors.greyStrong, AppColors.offWhite)),
   ]);
 
   Widget _suggestions() => Container(color: AppColors.offWhite, padding: EdgeInsets.all(12.0),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 3.0, children: [
-      _label('SUGGESTIONS', 12.0, AppColors.caption),
+      _label(wonderCopy(chinese, 'SUGGESTIONS'), 12.0, AppColors.caption),
       for (final term in listTake(filterList(catalogSuggestions(wonder.id),
           (term) => startsWith(toLowerCase(term), toLowerCase(query))), 10))
         select(term, Container(padding: EdgeInsets.symmetric(vertical: 8.0),
@@ -164,7 +167,7 @@ class ArtifactSearch {
       spacing: 5.0, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ClipRRect(borderRadius: BorderRadius.circular(8.0), child: artwork),
         Text(item.title, overflow: TextOverflow.ellipsis, style: wonderStyle(14.0, AppColors.offWhite)),
-        _label(yearLabel(entry.year), 12.0, AppColors.accent2),
+        _label(wonderYear(chinese, entry.year), 12.0, AppColors.accent2),
       ])));
   }
 
@@ -191,9 +194,9 @@ class ArtifactSearch {
   Widget _toolbar(List<ArtifactIndexEntry> items) => Column(spacing: 8.0, children: [
     _input(),
     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      _label('${listLength(items)} of ${listLength(matches)} artifacts', 13.0, AppColors.accent1),
+      _label(wonderResults(chinese, listLength(items), listLength(matches)), 13.0, AppColors.accent1),
       action(1, SizedBox(width: 96.0, height: 32.0,
-        child: wonderAction('Timeframe', AppColors.greyStrong, AppColors.offWhite))),
+        child: wonderAction(wonderCopy(chinese, 'Timeframe'), AppColors.greyStrong, AppColors.offWhite))),
     ]),
   ]);
 
@@ -204,11 +207,12 @@ class ArtifactSearch {
       Container(color: AppColors.black),
       if (listLength(items) > 0) _grid(items, top),
       if (listLength(items) == 0) placed(16.0, top, size.width - 32.0, 62.0,
-        Center(child: _label('No artifacts found', 17.0, AppColors.offWhite))),
-      museumHeading('BROWSE ARTIFACTS', size, 0.0, [museumBack(0.0, close)]),
+        Center(child: _label(wonderCopy(chinese, 'No artifacts found'), 17.0, AppColors.offWhite))),
+      museumHeading(wonderCopy(chinese, 'BROWSE ARTIFACTS'), size, 0.0, [museumBack(0.0, close, chinese: chinese)]),
       placed(16.0, 52.0, size.width - 32.0, top - 54.0, _toolbar(items)),
       if (rangeProgress > 0.0) ArtifactDateTrack(size, start, end).panel(
-        action(2, wonderAction('Reset dates', AppColors.black, AppColors.offWhite)), matches, wonder.id, rangeProgress),
+        action(2, wonderAction(wonderCopy(chinese, 'Reset dates'), AppColors.black, AppColors.offWhite)),
+        matches, wonder.id, rangeProgress, chinese),
       if (suggestions) placed(16.0, 94.0, size.width - 32.0, size.height - 94.0,
         Align(alignment: Alignment.topCenter, child: _suggestions())),
     ]);

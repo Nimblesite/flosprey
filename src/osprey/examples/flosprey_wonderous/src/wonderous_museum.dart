@@ -6,11 +6,12 @@ import 'package:flutter/material.dart';
 import 'wonderous_art.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_museum_data.dart';
+import 'wonderous_locale.dart';
 
-Widget museumImage(MuseumObject item, double width, double height, BoxFit fit) =>
+Widget museumImage(MuseumObject item, double width, double height, BoxFit fit, {bool chinese = false}) =>
   item.hasImage ? Image.asset(item.image, width: width, height: height, fit: fit)
     : item.icon == 'catalog' ? Container(height: height, color: AppColors.greyStrong, alignment: Alignment.center,
-        child: Text('Image unavailable', style: wonderStyle(14.0, AppColors.accent2)))
+        child: Text(wonderCopy(chinese, 'Image unavailable'), style: wonderStyle(14.0, AppColors.accent2)))
     : Container(color: AppColors.greyStrong, alignment: Alignment.center,
         child: Image.asset('assets/images/collectibles/3.0x/${item.icon}.png', width: 62.0, height: 62.0));
 
@@ -34,11 +35,12 @@ class MuseumCarousel {
   final List<MuseumObject> objects;
   final int index;
   final double travel;
+  final bool chinese;
   final Widget Function(int, Widget) select;
   final Widget Function(MuseumObject, Widget) open;
   final Widget Function(Widget) browse;
 
-  const MuseumCarousel(this.size, this.top, this.objects, this.index, this.travel, this.select, this.open, this.browse);
+  const MuseumCarousel(this.size, this.top, this.objects, this.index, this.travel, this.chinese, this.select, this.open, this.browse);
 
   Widget _pillImage(MuseumObject item, double width, double height) =>
     Container(padding: EdgeInsets.all(5.0),
@@ -96,8 +98,8 @@ class MuseumCarousel {
         _label(item, size.height * .62),
         placed(0.0, size.height - 102.0, size.width, 38.0, _pager()),
         placed(24.0, size.height - 60.0, size.width - 48.0, 44.0,
-          browse(wonderAction('Browse all artifacts', AppColors.black, AppColors.offWhite))),
-        museumHeading('ARTIFACTS', size, top, [
+          browse(wonderAction(wonderCopy(chinese, 'Browse all artifacts'), AppColors.black, AppColors.offWhite))),
+        museumHeading(wonderCopy(chinese, 'ARTIFACTS'), size, top, [
           placed(size.width - 60.0, top, 44.0, 44.0, browse(
             Container(alignment: Alignment.center, decoration: BoxDecoration(
               color: AppColors.greyStrong, borderRadius: BorderRadius.circular(22.0)),
@@ -108,8 +110,8 @@ class MuseumCarousel {
   }
 }
 
-Widget museumBack(double top, Widget Function(Widget) close) =>
-  placed(12.0, top, 48.0, 44.0, close(wonderAction('Back', AppColors.black, AppColors.offWhite)));
+Widget museumBack(double top, Widget Function(Widget) close, {bool chinese = false}) =>
+  placed(12.0, top, 48.0, 44.0, close(wonderAction(wonderCopy(chinese, 'Back'), AppColors.black, AppColors.offWhite)));
 
 Widget _museumFact(String label, String value) => Column(
   crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, spacing: 4.0, children: [
@@ -117,26 +119,27 @@ Widget _museumFact(String label, String value) => Column(
     Text(value, style: TextStyle(fontFamily: 'Raleway', fontSize: 16.0, color: AppColors.offWhite)),
   ]);
 
-Widget museumObjectScreen(MuseumObject item, Size size, bool fullscreen, double scroll,
+Widget museumObjectScreen(MuseumObject item, Size size, bool fullscreen, double scroll, bool chinese,
     Widget Function(Widget) close, Widget Function(Widget) zoom) => fullscreen
   ? Stack(fit: StackFit.expand, children: [
-      museumImage(item, size.width, size.height, BoxFit.contain), museumBack(0.0, close),
+      museumImage(item, size.width, size.height, BoxFit.contain, chinese: chinese), museumBack(0.0, close, chinese: chinese),
     ])
-  : museumDetails(item, size, 0.0, scroll, close, zoom);
+  : museumDetails(item, size, 0.0, scroll, chinese, close, zoom);
 
-Widget museumDetails(MuseumObject item, Size size, double top, double scroll, Widget Function(Widget) close,
+Widget museumDetails(MuseumObject item, Size size, double top, double scroll, bool chinese, Widget Function(Widget) close,
     Widget Function(Widget) zoom) => Stack(fit: StackFit.expand, children: [
   Container(color: AppColors.black),
   placed(24.0, top + 54.0, size.width - 48.0, size.height - top - 54.0, ClipRect(child:
     Transform.translate(offset: Offset(0.0, -scroll), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, spacing: 18.0, children: [
-        zoom(museumImage(item, size.width - 48.0, size.height * .42, BoxFit.contain)),
+        zoom(museumImage(item, size.width - 48.0, size.height * .42, BoxFit.contain, chinese: chinese)),
         Text(item.title, style: TextStyle(fontFamily: 'Tenor', fontSize: 30.0, color: AppColors.offWhite)),
-        if (item.date != '') _museumFact('Date', item.date),
-        if (item.culture != '') _museumFact('Culture', item.culture),
-        if (item.medium != '') _museumFact('Medium', item.medium),
-        if (item.classification != '') _museumFact('Classification', item.classification),
-        Text('The Metropolitan Museum of Art', style: TextStyle(fontFamily: 'Raleway', fontSize: 13.0, color: AppColors.accent2)),
+        if (item.date != '') _museumFact(wonderCopy(chinese, 'Date'), item.date),
+        if (item.culture != '') _museumFact(wonderCopy(chinese, 'Culture'), item.culture),
+        if (item.medium != '') _museumFact(wonderCopy(chinese, 'Medium'), item.medium),
+        if (item.classification != '') _museumFact(wonderCopy(chinese, 'Classification'), item.classification),
+        Text(wonderCopy(chinese, 'The Metropolitan Museum of Art'),
+          style: TextStyle(fontFamily: 'Raleway', fontSize: 13.0, color: AppColors.accent2)),
       ])))),
-  museumBack(top, close),
+  museumBack(top, close, chinese: chinese),
 ]);
