@@ -38,7 +38,7 @@
   <tr><td><a href="src/osprey/packages/go_router">go_router</a>, <a href="src/osprey/packages/url_launcher">url_launcher</a>, <a href="src/osprey/packages/window_size">window_size</a></td><td>Ports of <a href="https://github.com/flutter/packages">flutter/packages</a> and <a href="https://github.com/google/flutter-desktop-embedding">flutter-desktop-embedding</a></td></tr>
   <tr><td><a href="src/osprey/packages/material_color_utilities">material_color_utilities</a></td><td>The HCT colour space and tonal-spot scheme behind <code>ColorScheme.fromSeed</code>, ported from <a href="https://github.com/material-foundation/material-color-utilities">material-color-utilities</a></td></tr>
   <tr><td><code>collection</code>, <code>logging</code>, <code>meta</code>, <code>adaptive_*</code>, the platform interfaces</td><td>Upstream Dart packages, unchanged, each with its licence</td></tr>
-  <tr><td><a href="src/osprey/examples">examples</a></td><td>Counter, calculator, stopwatch and to-do apps, and the unchanged <a href="https://github.com/flutter/samples/tree/main/navigation_and_routing">Bookstore</a> sample</td></tr>
+  <tr><td><a href="src/osprey/examples">examples</a></td><td>Counter, calculator, stopwatch, to-do and Wonderous apps, and the unchanged <a href="https://github.com/flutter/samples/tree/main/navigation_and_routing">Bookstore</a> sample</td></tr>
 </table>
 
 <h2>Build and test</h2>
@@ -54,8 +54,8 @@
   <tr><td><code>make _host</code></td><td>Build the native FerroUI C ABI host on macOS (warnings as errors)</td></tr>
   <tr><td><code>make _fidelity</code></td><td>Draw all ten fixtures (including <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with Osprey over FerroUI's C ABI and score them against <code>make _stock-flutter-fidelity</code>'s reference frames: pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
   <tr><td><code>make _bench</code></td><td>Run the vsync pacing check and time startup and whole-tree frames of <code>demo</code>, <code>cards</code> and <code>buttons</code> against <code>make _stock-flutter-bench</code> (<a href="docs/benchmarks/README.md">results</a>)</td></tr>
-  <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS through FerroUI's C ABI</td></tr>
-  <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator through FerroUI's C ABI</td></tr>
+  <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>wonderous-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS through FerroUI's C ABI</td></tr>
+  <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>wonderous-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator through FerroUI's C ABI</td></tr>
   <tr><td><code>make _help</code></td><td>Every target</td></tr>
 </table>
 
@@ -74,6 +74,7 @@
 <ul>
   <li>Flutter's framework and tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flutter/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flutter/AUTHORS">authors</a>, <a href="src/osprey/packages/flutter/NOTICE.md">notice</a>). Every ported file keeps Flutter's copyright line and states that it was modified.</li>
   <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, <code>material_color_utilities</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
+  <li><code>flutter_wonderous</code>: inspired by <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; see <a href="src/osprey/examples/flutter_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
 </ul>
 
 <p>Flutter and the Flutter logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>

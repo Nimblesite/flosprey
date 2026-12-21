@@ -20,11 +20,14 @@ addMetrics (folder, loaded, name) = match loaded
         Error message => Error(message = message)
     Error message => Error(message = message)
 
-// Serves the Material fonts in `folder` and reads their metrics, for a host at `ratio`, or the first failure.
+// Serves the Material fonts in `folder`, primes Roboto Medium (500) before Regular or Bold so FerroUI's font cache
+// keeps distinct faces for weights 400, 500, and 700, and reads each file's metrics for a host at `ratio`.
 load (folder, ratio) = match flutter_ferroui_fonts::register folder
-    Success _ => match foldList (flutter_ferroui_fonts::files, Success(value = {}), \(loaded, name) => addMetrics (folder, loaded, name))
-        Success metrics => Success(value = Fonts(folder = folder, metrics = metrics, ratio = ratio))
-        Error message => Error(message = message)
+    Success _ =>
+        _ = widthOf ("x", "Roboto", 500, 14.0)
+        match foldList (flutter_ferroui_fonts::files, Success(value = {}), \(loaded, name) => addMetrics (folder, loaded, name))
+            Success metrics => Success(value = Fonts(folder = folder, metrics = metrics, ratio = ratio))
+            Error message => Error(message = message)
     Error message => Error(message = message)
 
 // The metrics of the face `family` takes at `weight`, scaled to `size`.

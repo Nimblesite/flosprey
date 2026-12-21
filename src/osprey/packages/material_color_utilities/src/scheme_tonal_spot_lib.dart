@@ -17,7 +17,7 @@
 // osprey: namespace=material_color_utilities
 // osprey: module=SchemeTonalSpotLib
 import 'dynamic_scheme_lib.dart';
-import 'hct_lib.dart'; // osprey#706: the function names Hct; upstream's super-parameter does not
+import 'hct_lib.dart';
 import 'variant_lib.dart';
 import 'tonal_palette_lib.dart';
 import 'math_utils_lib.dart';
@@ -26,10 +26,10 @@ import 'math_utils_lib.dart';
 /// [TonalPalette] with a hue related to the source color. The default
 /// Material You theme on Android 12 and 13.
 ///
-/// osprey#706, osprey#736: upstream declares `class SchemeTonalSpot extends DynamicScheme` whose
-/// constructor passes these palettes to `super`. A subclass does not inherit its superclass's fields
-/// here, and a function cannot be named `SchemeTonalSpot`, so this function builds the scheme.
-DynamicScheme schemeTonalSpot({
+/// osprey#706: cross-library `extends DynamicScheme` with `super` parameters does not inherit
+/// superclass fields yet, so this capitalized function preserves the upstream `SchemeTonalSpot(...)`
+/// call site verbatim.
+DynamicScheme SchemeTonalSpot({
   required Hct sourceColorHct,
   required bool isDark,
   required double contrastLevel,

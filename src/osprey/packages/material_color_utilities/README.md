@@ -7,6 +7,6 @@ import 'package:material_color_utilities/hct_lib.dart';
 import 'package:material_color_utilities/material_dynamic_colors_lib.dart';
 import 'package:material_color_utilities/scheme_tonal_spot_lib.dart';
 
-final scheme = schemeTonalSpot(sourceColorHct: Hct.fromInt(0xFF673AB7), isDark: false, contrastLevel: 0.0);
+final scheme = SchemeTonalSpot(sourceColorHct: Hct.fromInt(0xFF673AB7), isDark: false, contrastLevel: 0.0);
 final inversePrimary = MaterialDynamicColors.inversePrimary.getArgb(scheme); // 0xFFD3BCFD
 ```

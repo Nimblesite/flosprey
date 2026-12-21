@@ -18,7 +18,6 @@
 // osprey: module=HctLib
 
 import 'color_utils_lib.dart';
-import 'math_utils_lib.dart'; // osprey#710: for roundToInt
 import 'cam16_lib.dart';
 import 'hct_solver_lib.dart';
 import 'viewing_conditions_lib.dart';
@@ -27,12 +26,10 @@ import 'viewing_conditions_lib.dart';
 /// accurate color measurement system that can also accurately render what
 /// colors will appear as in different lighting environments.
 class Hct {
-  // osprey#704: upstream's four fields are `late`, set by the private constructor's body and by
-  // the `hue`, `chroma` and `tone` setters. Here they are final and set once, by [Hct._].
-  final double _hue;
-  final double _chroma;
-  final double _tone;
-  final int _argb;
+  late double _hue;
+  late double _chroma;
+  late double _tone;
+  late int _argb;
 
   /// 0 <= [hue] < 360; invalid values are corrected.
   /// 0 <= [chroma] <= ?; Informally, colorfulness. The color returned may be
@@ -57,7 +54,7 @@ class Hct {
 
   @override
   String toString() {
-    return 'H${roundToInt(hue).toString()} C${roundToInt(chroma)} T${roundToInt(tone).toString()}'; // osprey#710
+    return 'H${hue.round().toString()} C${chroma.round()} T${tone.round().toString()}';
   }
 
   /// HCT representation of [argb].
@@ -75,28 +72,61 @@ class Hct {
     return _hue;
   }
 
-  // osprey#704: upstream's `set hue` re-solves the color in place; fields are final here.
+  /// 0 <= [newHue] < 360; invalid values are corrected.
+  /// After setting hue, the color is mapped from HCT to the more
+  /// limited sRGB gamut for display. This will change its ARGB/integer
+  /// representation. If the HCT color is outside of the sRGB gamut, chroma
+  /// will decrease until it is inside the gamut.
+  set hue(double newHue) {
+    _argb = HctSolver.solveToInt(newHue, chroma, tone);
+    final cam16 = Cam16.fromInt(_argb);
+    _hue = cam16.hue;
+    _chroma = cam16.chroma;
+    _tone = ColorUtils.lstarFromArgb(_argb);
+  }
 
   double get chroma {
     return _chroma;
   }
 
-  // osprey#704: upstream's `set chroma` re-solves the color in place; fields are final here.
+  /// 0 <= [newChroma] <= ?
+  /// After setting chroma, the color is mapped from HCT to the more
+  /// limited sRGB gamut for display. This will change its ARGB/integer
+  /// representation. If the HCT color is outside of the sRGB gamut, chroma
+  /// will decrease until it is inside the gamut.
+  set chroma(double newChroma) {
+    _argb = HctSolver.solveToInt(hue, newChroma, tone);
+    final cam16 = Cam16.fromInt(_argb);
+    _hue = cam16.hue;
+    _chroma = cam16.chroma;
+    _tone = ColorUtils.lstarFromArgb(_argb);
+  }
 
   /// Lightness. Ranges from 0 to 100.
   double get tone {
     return _tone;
   }
 
-  // osprey#704: upstream's `set tone` re-solves the color in place; fields are final here.
-
-  // osprey#704: upstream's `Hct._(int argb)` assigns the late fields in its body.
-  factory Hct._(int argb) {
-    final cam16 = Cam16.fromInt(argb);
-    return Hct._fields(cam16.hue, cam16.chroma, ColorUtils.lstarFromArgb(argb), argb);
+  /// 0 <= [newTone] <= 100; invalid values are corrected.
+  /// After setting tone, the color is mapped from HCT to the more
+  /// limited sRGB gamut for display. This will change its ARGB/integer
+  /// representation. If the HCT color is outside of the sRGB gamut, chroma
+  /// will decrease until it is inside the gamut.
+  set tone(double newTone) {
+    _argb = HctSolver.solveToInt(hue, chroma, newTone);
+    final cam16 = Cam16.fromInt(_argb);
+    _hue = cam16.hue;
+    _chroma = cam16.chroma;
+    _tone = ColorUtils.lstarFromArgb(_argb);
   }
 
-  Hct._fields(this._hue, this._chroma, this._tone, this._argb);
+  Hct._(int argb) {
+    _argb = argb;
+    final cam16 = Cam16.fromInt(argb);
+    _hue = cam16.hue;
+    _chroma = cam16.chroma;
+    _tone = ColorUtils.lstarFromArgb(_argb);
+  }
 
   /// Translate a color into different [ViewingConditions].
   ///

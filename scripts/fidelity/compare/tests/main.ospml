@@ -83,7 +83,7 @@ testParseCells () =
 fillBlockRow (buf, width, x0, x, y) = match x >= width
     true => 0
     false =>
-        _ = cmp_put_pixel (buf, width, x, y, (blockPx x0) (x, y))
+        _ = putPixel (buf, width, x, y, (blockPx x0) (x, y))
         fillBlockRow (buf, width, x0, satAdd (x, 1), y)
 
 fillBlock (buf, width, height, x0, y) = match y >= height
@@ -96,7 +96,7 @@ writeTestPng (path, x0) =
     buf = allocRgba (12, 8)
     _ = fillBlock (buf, 12, 8, x0, 0)
     saved = saveRgbaPng (path, 12, 8, buf)
-    _ = cmp_free buf
+    _ = freeRgba buf
     saved
 
 dropFile path = match removeFile path
@@ -134,7 +134,7 @@ checkLoadedImages (img1, img2) =
     buf = allocRgba (img1.width, img1.height)
     stats = scanCompareRows (img1, img2, buf, 2.0, 0, PixelStats(passed = 0, worst = 0.0))
     off = worstOffset (readPngPixel img1, readPngPixel img2, img1.width, img1.height, [Cell(left = 0, top = 0, right = 12, bottom = 8)])
-    _ = cmp_free buf
+    _ = freeRgba buf
     _ = closePng img2
     _ = closePng img1
     checks = [

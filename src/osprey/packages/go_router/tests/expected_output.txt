@@ -1,1 +1,1 @@
-joined=/books/popular/book/:bookId filled=/books/popular/book/42 cur=/authors/author/7 book=/books/popular/book/:bookId:1 author=/authors/author/:authorId:7 missing=404 popped=/books/popular/book/1
+joined=/books/popular/book/:bookId filled=/books/popular/book/42 cur=/authors/author/7 book=/books/popular/book/:bookId:1 author=/authors/author/:authorId:7 missing=404 popped=/books/popular/book/1 canPop=false/true rootPop=CANT_POP of=/

@@ -412,7 +412,7 @@ class HctSolver {
     final kG = _yFromLinrgb[1];
     final kB = _yFromLinrgb[2];
     final coordA = n % 4 <= 1 ? 0.0 : 100.0;
-    final coordB = n % 2 == 0 ? 0.0 : 100.0; // osprey#729: upstream reads `n.isEven`
+    final coordB = n.isEven ? 0.0 : 100.0;
     if (n < 4) {
       final g = coordA;
       final b = coordB;
@@ -488,11 +488,11 @@ class HctSolver {
   }
 
   static int _criticalPlaneBelow(double x) {
-    return floorToInt(x - 0.5); // osprey#710
+    return (x - 0.5).floor();
   }
 
   static int _criticalPlaneAbove(double x) {
-    return ceilToInt(x - 0.5); // osprey#710
+    return (x - 0.5).ceil();
   }
 
   /// Finds a color with the given Y and hue on the boundary of the
@@ -520,7 +520,7 @@ class HctSolver {
           if ((rPlane - lPlane).abs() <= 1) {
             break;
           } else {
-            final mPlane = floorToInt((lPlane + rPlane) / 2.0); // osprey#710
+            final mPlane = ((lPlane + rPlane) / 2.0).floor();
             final midPlaneCoordinate = _criticalPlanes[mPlane];
             final mid = _setCoordinate(left, midPlaneCoordinate, right, axis);
             final midHue = _hueOf(mid);
@@ -542,7 +542,7 @@ class HctSolver {
   static double _inverseChromaticAdaptation(double adapted) {
     final adaptedAbs = adapted.abs();
     final base = max(0.0, 27.13 * adaptedAbs / (400.0 - adaptedAbs));
-    return toFloat(MathUtils.signum(adapted)) * pow(base, 1.0 / 0.42); // osprey#731, osprey#710
+    return MathUtils.signum(adapted) * pow(base, 1.0 / 0.42);
   }
 
   /// Finds a color with the given hue, chroma, and Y.

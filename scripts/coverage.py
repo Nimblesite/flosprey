@@ -51,7 +51,7 @@ def code_lines(file_path: str, lines: dict[str, int]) -> list[int]:
     compiler's own `DartThrow` helpers pinned to a file's first lines (osprey#717)."""
     source = (ROOT / file_path).read_text(encoding="utf-8").splitlines() if (ROOT / file_path).is_file() else []
     texts = {line: source[int(line) - 1].strip() if 0 < int(line) <= len(source) else "?" for line in lines}
-    return [hits for line, hits in lines.items() if texts[line] and not texts[line].startswith(("//", "/*", "*", "(*"))]
+    return [hits for line, hits in lines.items() if texts[line].strip("});],") and not texts[line].startswith(("//", "/*", "*", "(*", "@"))]
 
 
 def measure_project(path_prefix: str, merged: dict[str, dict[str, int]]) -> tuple[int, int]:

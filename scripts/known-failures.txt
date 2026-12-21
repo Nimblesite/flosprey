@@ -10,19 +10,9 @@ check src/osprey/packages/flutter/tests           # osprey#687, osprey#708, ospr
 check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/window_size             # osprey#689, osprey#692, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/material_color_utilities # osprey#716, osprey#692, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
-check src/osprey/packages/material_color_utilities/tests # osprey#708, osprey#715, osprey#744, osprey#746, osprey#745 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
 check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export]
 check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-private]
 check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
-check src/osprey/examples/flutter_todo            # osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_calculator      # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_calculator/tests # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_counter         # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_counter/tests   # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_stopwatch       # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_stopwatch/tests # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/examples/flutter_todo/tests      # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
-check src/osprey/packages/go_router/tests         # material_color_utilities: osprey#744, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, unused-parameter, unused-variable]
 
 # Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
 upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index

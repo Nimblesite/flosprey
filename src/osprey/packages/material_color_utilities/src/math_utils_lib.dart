@@ -127,24 +127,3 @@ class MathUtils {
     return [a, b, c];
   }
 }
-
-/// `dart:math`'s `pi`, which the Dart flavor does not provide (osprey#729).
-const double pi = 3.141592653589793;
-
-/// `dart:math`'s natural logarithm `log`, which the Dart flavor names `ln` (osprey#729).
-double log(double x) => ln(x);
-
-/// `x.round()` typed as Dart types it, `int`: the Dart flavor's `round` returns a `double`
-/// (osprey#710). Throws, as Dart does, on a value no `int` holds.
-int roundToInt(double x) => _dartInt(x.round());
-
-/// `x.floor()` typed as Dart types it, `int` (osprey#710).
-int floorToInt(double x) => _dartInt(x.floor());
-
-/// `x.ceil()` typed as Dart types it, `int` (osprey#710).
-int ceilToInt(double x) => _dartInt(x.ceil());
-
-int _dartInt(double whole) => switch (floatToInt(whole)) {
-  Success(value: final v) => v,
-  _ => throw UnsupportedError('Infinity or NaN toInt'),
-};

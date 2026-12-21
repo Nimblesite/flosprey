@@ -21,7 +21,6 @@ import 'dart:math'; // osprey#724: upstream imports it `as math`
 
 import 'dislike_analyzer_lib.dart';
 import 'hct_lib.dart';
-import 'tonal_palette_lib.dart'; // osprey#734: upstream reaches TonalPalette.getHct without importing it
 import 'dynamic_color_lib.dart';
 import 'dynamic_scheme_lib.dart';
 import 'contrast_curve_lib.dart';
@@ -35,52 +34,51 @@ bool _isMonochrome(DynamicScheme scheme) =>
     scheme.variant == Variant.monochrome;
 
 /// Tokens, or named colors, in the Material Design system.
-/// osprey#721: each role calls `DynamicColor(...)` where upstream calls `DynamicColor.fromPalette(...)`.
 class MaterialDynamicColors {
   static const double contentAccentToneDelta = 15.0;
   static DynamicColor highestSurface(DynamicScheme s) {
     return s.isDark ? surfaceBright : surfaceDim;
   }
 
-  static final DynamicColor primaryPaletteKeyColor = DynamicColor(
+  static final DynamicColor primaryPaletteKeyColor = DynamicColor.fromPalette(
     name: 'primary_palette_key_color',
     palette: (s) => s.primaryPalette,
     tone: (s) => s.primaryPalette.keyColor.tone,
   );
 
-  static final DynamicColor secondaryPaletteKeyColor = DynamicColor(
+  static final DynamicColor secondaryPaletteKeyColor = DynamicColor.fromPalette(
     name: 'secondary_palette_key_color',
     palette: (s) => s.secondaryPalette,
     tone: (s) => s.secondaryPalette.keyColor.tone,
   );
 
-  static final DynamicColor tertiaryPaletteKeyColor = DynamicColor(
+  static final DynamicColor tertiaryPaletteKeyColor = DynamicColor.fromPalette(
     name: 'tertiary_palette_key_color',
     palette: (s) => s.tertiaryPalette,
     tone: (s) => s.tertiaryPalette.keyColor.tone,
   );
 
-  static final DynamicColor neutralPaletteKeyColor = DynamicColor(
+  static final DynamicColor neutralPaletteKeyColor = DynamicColor.fromPalette(
     name: 'neutral_palette_key_color',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.neutralPalette.keyColor.tone,
   );
 
   static final DynamicColor neutralVariantPaletteKeyColor =
-      DynamicColor(
+      DynamicColor.fromPalette(
         name: 'neutral_variant_palette_key_color',
         palette: (s) => s.neutralVariantPalette,
         tone: (s) => s.neutralVariantPalette.keyColor.tone,
       );
 
-  static final DynamicColor background = DynamicColor(
+  static final DynamicColor background = DynamicColor.fromPalette(
     name: 'background',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.isDark ? 6.0 : 98.0,
     isBackground: true,
   );
 
-  static final DynamicColor onBackground = DynamicColor(
+  static final DynamicColor onBackground = DynamicColor.fromPalette(
     name: 'on_background',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.isDark ? 90.0 : 10.0,
@@ -88,14 +86,14 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 3.0, 4.5, 7.0),
   );
 
-  static final DynamicColor surface = DynamicColor(
+  static final DynamicColor surface = DynamicColor.fromPalette(
     name: 'surface',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.isDark ? 6.0 : 98.0,
     isBackground: true,
   );
 
-  static final DynamicColor surfaceDim = DynamicColor(
+  static final DynamicColor surfaceDim = DynamicColor.fromPalette(
     name: 'surface_dim',
     palette: (s) => s.neutralPalette,
     tone:
@@ -104,7 +102,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor surfaceBright = DynamicColor(
+  static final DynamicColor surfaceBright = DynamicColor.fromPalette(
     name: 'surface_bright',
     palette: (s) => s.neutralPalette,
     tone:
@@ -113,7 +111,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor surfaceContainerLowest = DynamicColor(
+  static final DynamicColor surfaceContainerLowest = DynamicColor.fromPalette(
     name: 'surface_container_lowest',
     palette: (s) => s.neutralPalette,
     tone:
@@ -121,7 +119,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor surfaceContainerLow = DynamicColor(
+  static final DynamicColor surfaceContainerLow = DynamicColor.fromPalette(
     name: 'surface_container_low',
     palette: (s) => s.neutralPalette,
     tone:
@@ -132,7 +130,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor surfaceContainer = DynamicColor(
+  static final DynamicColor surfaceContainer = DynamicColor.fromPalette(
     name: 'surface_container',
     palette: (s) => s.neutralPalette,
     tone:
@@ -143,7 +141,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor surfaceContainerHigh = DynamicColor(
+  static final DynamicColor surfaceContainerHigh = DynamicColor.fromPalette(
     name: 'surface_container_high',
     palette: (s) => s.neutralPalette,
     tone:
@@ -154,7 +152,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor surfaceContainerHighest = DynamicColor(
+  static final DynamicColor surfaceContainerHighest = DynamicColor.fromPalette(
     name: 'surface_container_highest',
     palette: (s) => s.neutralPalette,
     tone:
@@ -165,7 +163,7 @@ class MaterialDynamicColors {
     isBackground: true,
   );
 
-  static final DynamicColor onSurface = DynamicColor(
+  static final DynamicColor onSurface = DynamicColor.fromPalette(
     name: 'on_surface',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.isDark ? 90.0 : 10.0,
@@ -173,14 +171,14 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor surfaceVariant = DynamicColor(
+  static final DynamicColor surfaceVariant = DynamicColor.fromPalette(
     name: 'surface_variant',
     palette: (s) => s.neutralVariantPalette,
     tone: (s) => s.isDark ? 30.0 : 90.0,
     isBackground: true,
   );
 
-  static final DynamicColor onSurfaceVariant = DynamicColor(
+  static final DynamicColor onSurfaceVariant = DynamicColor.fromPalette(
     name: 'on_surface_variant',
     palette: (s) => s.neutralVariantPalette,
     tone: (s) => s.isDark ? 80.0 : 30.0,
@@ -188,13 +186,13 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor inverseSurface = DynamicColor(
+  static final DynamicColor inverseSurface = DynamicColor.fromPalette(
     name: 'inverse_surface',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.isDark ? 90.0 : 20.0,
   );
 
-  static final DynamicColor inverseOnSurface = DynamicColor(
+  static final DynamicColor inverseOnSurface = DynamicColor.fromPalette(
     name: 'inverse_on_surface',
     palette: (s) => s.neutralPalette,
     tone: (s) => s.isDark ? 20.0 : 95.0,
@@ -202,7 +200,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor outline = DynamicColor(
+  static final DynamicColor outline = DynamicColor.fromPalette(
     name: 'outline',
     palette: (s) => s.neutralVariantPalette,
     tone: (s) => s.isDark ? 60.0 : 50.0,
@@ -210,7 +208,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(1.5, 3.0, 4.5, 7.0),
   );
 
-  static final DynamicColor outlineVariant = DynamicColor(
+  static final DynamicColor outlineVariant = DynamicColor.fromPalette(
     name: 'outline_variant',
     palette: (s) => s.neutralVariantPalette,
     tone: (s) => s.isDark ? 30.0 : 80.0,
@@ -218,26 +216,26 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(1.0, 1.0, 3.0, 4.5),
   );
 
-  static final DynamicColor shadow = DynamicColor(
+  static final DynamicColor shadow = DynamicColor.fromPalette(
     name: 'shadow',
     palette: (s) => s.neutralPalette,
     tone: (s) => 0.0,
   );
 
-  static final DynamicColor scrim = DynamicColor(
+  static final DynamicColor scrim = DynamicColor.fromPalette(
     name: 'scrim',
     palette: (s) => s.neutralPalette,
     tone: (s) => 0.0,
   );
 
-  static final DynamicColor surfaceTint = DynamicColor(
+  static final DynamicColor surfaceTint = DynamicColor.fromPalette(
     name: 'surface_tint',
     palette: (s) => s.primaryPalette,
     tone: (s) => s.isDark ? 80.0 : 40.0,
     isBackground: true,
   );
 
-  static final DynamicColor primary = DynamicColor(
+  static final DynamicColor primary = DynamicColor.fromPalette(
     name: 'primary',
     palette: (s) => s.primaryPalette,
     tone: (s) {
@@ -259,7 +257,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onPrimary = DynamicColor(
+  static final DynamicColor onPrimary = DynamicColor.fromPalette(
     name: 'on_primary',
     palette: (s) => s.primaryPalette,
     tone: (s) {
@@ -272,7 +270,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor primaryContainer = DynamicColor(
+  static final DynamicColor primaryContainer = DynamicColor.fromPalette(
     name: 'primary_container',
     palette: (s) => s.primaryPalette,
     tone: (s) {
@@ -297,27 +295,26 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onPrimaryContainer = DynamicColor(
+  static final DynamicColor onPrimaryContainer = DynamicColor.fromPalette(
     name: 'on_primary_container',
     palette: (s) => s.primaryPalette,
-    // osprey#740: this tone reaches `Arith`, which the field's effect row omits; see [_withoutArith].
-    tone: (s) => _withoutArith(attempt(() {
-        if (_isFidelity(s)) {
-          return DynamicColor.foregroundTone(
-            MaterialDynamicColors.primaryContainer.tone(s),
-            4.5,
-          );
-        }
-        if (_isMonochrome(s)) {
-          return s.isDark ? 0.0 : 100.0;
-        }
-        return s.isDark ? 90.0 : 30.0;
-    })),
+    tone: (s) {
+      if (_isFidelity(s)) {
+        return DynamicColor.foregroundTone(
+          MaterialDynamicColors.primaryContainer.tone(s),
+          4.5,
+        );
+      }
+      if (_isMonochrome(s)) {
+        return s.isDark ? 0.0 : 100.0;
+      }
+      return s.isDark ? 90.0 : 30.0;
+    },
     background: (s) => MaterialDynamicColors.primaryContainer,
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor inversePrimary = DynamicColor(
+  static final DynamicColor inversePrimary = DynamicColor.fromPalette(
     name: 'inverse_primary',
     palette: (s) => s.primaryPalette,
     tone: (s) => s.isDark ? 40.0 : 80.0,
@@ -325,7 +322,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 7.0),
   );
 
-  static final DynamicColor secondary = DynamicColor(
+  static final DynamicColor secondary = DynamicColor.fromPalette(
     name: 'secondary',
     palette: (s) => s.secondaryPalette,
     tone: (s) => s.isDark ? 80.0 : 40.0,
@@ -342,7 +339,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onSecondary = DynamicColor(
+  static final DynamicColor onSecondary = DynamicColor.fromPalette(
     name: 'on_secondary',
     palette: (s) => s.secondaryPalette,
     tone: (s) {
@@ -356,24 +353,23 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor secondaryContainer = DynamicColor(
+  static final DynamicColor secondaryContainer = DynamicColor.fromPalette(
     name: 'secondary_container',
     palette: (s) => s.secondaryPalette,
-    // osprey#740: this tone reaches `Arith`, which the field's effect row omits; see [_withoutArith].
     tone: (s) => _withoutArith(attempt(() {
-        final initialTone = s.isDark ? 30.0 : 90.0;
-        if (_isMonochrome(s)) {
-          return s.isDark ? 30.0 : 85.0;
-        }
-        if (!_isFidelity(s)) {
-          return initialTone;
-        }
-        return _findDesiredChromaByTone(
-          s.secondaryPalette.hue,
-          s.secondaryPalette.chroma,
-          initialTone,
-          s.isDark ? false : true,
-        );
+      final initialTone = s.isDark ? 30.0 : 90.0;
+      if (_isMonochrome(s)) {
+        return s.isDark ? 30.0 : 85.0;
+      }
+      if (!_isFidelity(s)) {
+        return initialTone;
+      }
+      return _findDesiredChromaByTone(
+        s.secondaryPalette.hue,
+        s.secondaryPalette.chroma,
+        initialTone,
+        s.isDark ? false : true,
+      );
     })),
     isBackground: true,
     background: MaterialDynamicColors.highestSurface,
@@ -388,27 +384,26 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onSecondaryContainer = DynamicColor(
+  static final DynamicColor onSecondaryContainer = DynamicColor.fromPalette(
     name: 'on_secondary_container',
     palette: (s) => s.secondaryPalette,
-    // osprey#740: this tone reaches `Arith`, which the field's effect row omits; see [_withoutArith].
-    tone: (s) => _withoutArith(attempt(() {
-        if (_isMonochrome(s)) {
-          return s.isDark ? 90.0 : 10.0;
-        }
-        if (!_isFidelity(s)) {
-          return s.isDark ? 90.0 : 30.0;
-        }
-        return DynamicColor.foregroundTone(
-          MaterialDynamicColors.secondaryContainer.tone(s),
-          4.5,
-        );
-    })),
+    tone: (s) {
+      if (_isMonochrome(s)) {
+        return s.isDark ? 90.0 : 10.0;
+      }
+      if (!_isFidelity(s)) {
+        return s.isDark ? 90.0 : 30.0;
+      }
+      return DynamicColor.foregroundTone(
+        MaterialDynamicColors.secondaryContainer.tone(s),
+        4.5,
+      );
+    },
     background: (s) => MaterialDynamicColors.secondaryContainer,
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor tertiary = DynamicColor(
+  static final DynamicColor tertiary = DynamicColor.fromPalette(
     name: 'tertiary',
     palette: (s) => s.tertiaryPalette,
     tone: (s) {
@@ -430,7 +425,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onTertiary = DynamicColor(
+  static final DynamicColor onTertiary = DynamicColor.fromPalette(
     name: 'on_tertiary',
     palette: (s) => s.tertiaryPalette,
     tone: (s) {
@@ -443,19 +438,18 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor tertiaryContainer = DynamicColor(
+  static final DynamicColor tertiaryContainer = DynamicColor.fromPalette(
     name: 'tertiary_container',
     palette: (s) => s.tertiaryPalette,
-    // osprey#740: this tone reaches `Arith`, which the field's effect row omits; see [_withoutArith].
     tone: (s) => _withoutArith(attempt(() {
-        if (_isMonochrome(s)) {
-          return s.isDark ? 60.0 : 49.0;
-        }
-        if (!_isFidelity(s)) {
-          return s.isDark ? 30.0 : 90.0;
-        }
-        final proposedHct = s.tertiaryPalette.getHct(s.sourceColorHct.tone);
-        return DislikeAnalyzer.fixIfDisliked(proposedHct).tone;
+      if (_isMonochrome(s)) {
+        return s.isDark ? 60.0 : 49.0;
+      }
+      if (!_isFidelity(s)) {
+        return s.isDark ? 30.0 : 90.0;
+      }
+      final proposedHct = s.tertiaryPalette.getHct(s.sourceColorHct.tone);
+      return DislikeAnalyzer.fixIfDisliked(proposedHct).tone;
     })),
     isBackground: true,
     background: MaterialDynamicColors.highestSurface,
@@ -470,27 +464,26 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onTertiaryContainer = DynamicColor(
+  static final DynamicColor onTertiaryContainer = DynamicColor.fromPalette(
     name: 'on_tertiary_container',
     palette: (s) => s.tertiaryPalette,
-    // osprey#740: this tone reaches `Arith`, which the field's effect row omits; see [_withoutArith].
-    tone: (s) => _withoutArith(attempt(() {
-        if (_isMonochrome(s)) {
-          return s.isDark ? 0.0 : 100.0;
-        }
-        if (!_isFidelity(s)) {
-          return s.isDark ? 90.0 : 30.0;
-        }
-        return DynamicColor.foregroundTone(
-          MaterialDynamicColors.tertiaryContainer.tone(s),
-          4.5,
-        );
-    })),
+    tone: (s) {
+      if (_isMonochrome(s)) {
+        return s.isDark ? 0.0 : 100.0;
+      }
+      if (!_isFidelity(s)) {
+        return s.isDark ? 90.0 : 30.0;
+      }
+      return DynamicColor.foregroundTone(
+        MaterialDynamicColors.tertiaryContainer.tone(s),
+        4.5,
+      );
+    },
     background: (s) => MaterialDynamicColors.tertiaryContainer,
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor error = DynamicColor(
+  static final DynamicColor error = DynamicColor.fromPalette(
     name: 'error',
     palette: (s) => s.errorPalette,
     tone: (s) => s.isDark ? 80.0 : 40.0,
@@ -507,7 +500,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onError = DynamicColor(
+  static final DynamicColor onError = DynamicColor.fromPalette(
     name: 'on_error',
     palette: (s) => s.errorPalette,
     tone: (s) => s.isDark ? 20.0 : 100.0,
@@ -515,7 +508,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor errorContainer = DynamicColor(
+  static final DynamicColor errorContainer = DynamicColor.fromPalette(
     name: 'error_container',
     palette: (s) => s.errorPalette,
     tone: (s) => s.isDark ? 30.0 : 90.0,
@@ -532,7 +525,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onErrorContainer = DynamicColor(
+  static final DynamicColor onErrorContainer = DynamicColor.fromPalette(
     name: 'on_error_container',
     palette: (s) => s.errorPalette,
     tone: (s) {
@@ -545,7 +538,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor primaryFixed = DynamicColor(
+  static final DynamicColor primaryFixed = DynamicColor.fromPalette(
     name: 'primary_fixed',
     palette: (s) => s.primaryPalette,
     tone: (s) => _isMonochrome(s) ? 40.0 : 90.0,
@@ -562,7 +555,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor primaryFixedDim = DynamicColor(
+  static final DynamicColor primaryFixedDim = DynamicColor.fromPalette(
     name: 'primary_fixed_dim',
     palette: (s) => s.primaryPalette,
     tone: (s) => _isMonochrome(s) ? 30.0 : 80.0,
@@ -579,7 +572,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onPrimaryFixed = DynamicColor(
+  static final DynamicColor onPrimaryFixed = DynamicColor.fromPalette(
     name: 'on_primary_fixed',
     palette: (s) => s.primaryPalette,
     tone: (s) => _isMonochrome(s) ? 100.0 : 10.0,
@@ -588,7 +581,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor onPrimaryFixedVariant = DynamicColor(
+  static final DynamicColor onPrimaryFixedVariant = DynamicColor.fromPalette(
     name: 'on_primary_fixed_variant',
     palette: (s) => s.primaryPalette,
     tone: (s) => _isMonochrome(s) ? 90.0 : 30.0,
@@ -597,7 +590,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor secondaryFixed = DynamicColor(
+  static final DynamicColor secondaryFixed = DynamicColor.fromPalette(
     name: 'secondary_fixed',
     palette: (s) => s.secondaryPalette,
     tone: (s) => _isMonochrome(s) ? 80.0 : 90.0,
@@ -614,7 +607,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor secondaryFixedDim = DynamicColor(
+  static final DynamicColor secondaryFixedDim = DynamicColor.fromPalette(
     name: 'secondary_fixed_dim',
     palette: (s) => s.secondaryPalette,
     tone: (s) => _isMonochrome(s) ? 70.0 : 80.0,
@@ -631,7 +624,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onSecondaryFixed = DynamicColor(
+  static final DynamicColor onSecondaryFixed = DynamicColor.fromPalette(
     name: 'on_secondary_fixed',
     palette: (s) => s.secondaryPalette,
     tone: (s) => 10.0,
@@ -640,7 +633,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor onSecondaryFixedVariant = DynamicColor(
+  static final DynamicColor onSecondaryFixedVariant = DynamicColor.fromPalette(
     name: 'on_secondary_fixed_variant',
     palette: (s) => s.secondaryPalette,
     tone: (s) => _isMonochrome(s) ? 25.0 : 30.0,
@@ -649,7 +642,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  static final DynamicColor tertiaryFixed = DynamicColor(
+  static final DynamicColor tertiaryFixed = DynamicColor.fromPalette(
     name: 'tertiary_fixed',
     palette: (s) => s.tertiaryPalette,
     tone: (s) => _isMonochrome(s) ? 40.0 : 90.0,
@@ -666,7 +659,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor tertiaryFixedDim = DynamicColor(
+  static final DynamicColor tertiaryFixedDim = DynamicColor.fromPalette(
     name: 'tertiary_fixed_dim',
     palette: (s) => s.tertiaryPalette,
     tone: (s) => _isMonochrome(s) ? 30.0 : 80.0,
@@ -683,7 +676,7 @@ class MaterialDynamicColors {
         ),
   );
 
-  static final DynamicColor onTertiaryFixed = DynamicColor(
+  static final DynamicColor onTertiaryFixed = DynamicColor.fromPalette(
     name: 'on_tertiary_fixed',
     palette: (s) => s.tertiaryPalette,
     tone: (s) => _isMonochrome(s) ? 100.0 : 10.0,
@@ -692,7 +685,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(4.5, 7.0, 11.0, 21.0),
   );
 
-  static final DynamicColor onTertiaryFixedVariant = DynamicColor(
+  static final DynamicColor onTertiaryFixedVariant = DynamicColor.fromPalette(
     name: 'on_tertiary_fixed_variant',
     palette: (s) => s.tertiaryPalette,
     tone: (s) => _isMonochrome(s) ? 90.0 : 30.0,
@@ -701,9 +694,7 @@ class MaterialDynamicColors {
     contrastCurve: ContrastCurve(3.0, 4.5, 7.0, 11.0),
   );
 
-  // osprey#740: a function field's effect row omits `Arith`, so the five tones that reach `Contrast`
-  // or `HctSolver` run their upstream bodies under `attempt`. Dart raises no such fault, so the
-  // fallback tone is never used.
+  // Checked integer arithmetic in HctSolver performs `Arith.overflow`, which a function field's row omits.
   static double _withoutArith(Result<double, ArithFault> tone) => switch (tone) {
     Success(value: final v) => v,
     _ => 0.0,

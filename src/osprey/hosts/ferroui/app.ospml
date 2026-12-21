@@ -1,11 +1,10 @@
-// [FLUTTER-RENDERER-HOST] What an app entry exports to the native FerroUI host (src/osprey/hosts/ferroui/native):
-// `start` serves the Material fonts, `frame` records one frame (never inside a C callback: a C callback runs only
-// code that terminates, and a Flutter frame is not known to; osprey#797), `render` replays the kept frame in the
-// view's render callback, `topColour` is the colour under the status bar and `smoke` drives a smoke run. Only an
-// entry source may keep state between calls ([FLAVOR-DART-STATE]), so each entry keeps the served fonts and the kept
-// frame in its own cells and these helpers take them.
+// [FLUTTER-RENDERER-HOST] What an app entry exports to the thin native FerroUI shell (src/osprey/hosts/ferroui/native):
+// FerroUI startup, control/property binding, viewport state, safe-area & status-bar rendering, smoke runs, and the
+// benchmark protocol ([FLUTTER-BENCH], [FLUTTER-HOST-VSYNC]). All logic lives here in pure Osprey; the native shell
+// supplies only the Apple UIKit/AppKit view, GCD timers, and C callback thunks (osprey#797).
 namespace flutter_ferroui_app
 
+import ferroui
 import flutter_ferroui_paint
 import flutter_ferroui_shapes
 import flutter_ferroui_sink
@@ -14,15 +13,39 @@ import flutter_ferroui_text
 effect KeepFonts
     keepFonts : flutter_ferroui_text::Fonts => Unit
 
-// No fonts served yet, and no frame recorded yet.
+type Viewport = Viewport(width : float, height : float, top : float, content : int, genProp : int, gen : int)
+type Bench = Bench(phase : int, path : string, idleMs : int, seconds : int, deadline : int, buildNs : int, buf : string)
+type Host = Host(view : Viewport, bench : Bench)
+type RenderStep = RenderStep(next : Host, action : int)
+
+effect KeepHost
+    keepHost : Host => Unit
+
 unserved () = flutter_ferroui_text::Fonts(folder = "", metrics = {}, ratio = 1.0)
 unrecorded () = flutter_ferroui_sink::Recorded(ops = [], shapes = [])
 
-// Serves the Material fonts in `folder` for a host at `ratio` device pixels a logical pixel, asking the entry to
-// keep them: 0, or -1 when they cannot be served (the reason on standard output).
-start (folder, ratio) = match try (flutter_ferroui_text::load (folder, ratio))
-    Success loaded => served loaded
-    Error fault => refused "${fault}"
+emptyHost () = Host(
+    view = Viewport(width = 0.0, height = 0.0, top = 0.0, content = 0, genProp = 0, gen = 0),
+    bench = Bench(phase = 0, path = "", idleMs = 0, seconds = 0, deadline = 0, buildNs = 0, buf = "")
+)
+
+uptimeNs () = ferroui::clock_gettime_nsec_np (toInt32 ferroui::clockUptimeRaw)
+epochNs () = ferroui::clock_gettime_nsec_np (toInt32 ferroui::clockRealtime)
+
+envText name = match env name
+    Success v => v
+    Error _ => ""
+
+envInt (name, fallback) = match parseInt (trim (envText name))
+    Success v => v
+    Error _ => fallback
+
+// Starts FerroUI (hosted loop) and serves the Material fonts in `folder` at `ratio`: 0, or -1 on failure.
+start (folder, ratio) = match toInt (ferroui::ferro_app_init_hosted 0) == 0
+    false => refused "FerroUI: ${ferroui::ferro_last_error ()}"
+    true => match try (flutter_ferroui_text::load (folder, ratio))
+        Success loaded => served loaded
+        Error fault => refused "${fault}"
 
 served loaded = match loaded
     Success fonts =>
@@ -34,16 +57,52 @@ refused message =
     print "fonts: ${message}"
     -1
 
+// Binds the FlutterView control onto FerroUI view `view` with class ID `cls` and registers `Generation`.
+attach (cur, view, cls) =
+    prop = ferroui::ferro_property_register (cls, "Generation", -1, toInt32 ferroui::signalI64, 0.0, ferroui::osprey_ffi_null (), ferroui::affectsRender)
+    ctrl = ferroui::ferro_create cls
+    _ = ferroui::ferro_set_handle (view, ferroui::ferro_property_id ("Content", -1), ctrl)
+    v = cur.view
+    Host(view = Viewport(width = v.width, height = v.height, top = v.top, content = ctrl, genProp = prop, gen = v.gen), bench = cur.bench)
+
+// Requests a redraw by bumping the `Generation` property that affects rendering.
+bump cur =
+    v = cur.view
+    nextGen = satAdd (v.gen, 1)
+    _ = ferroui::ferro_set_i64 (v.content, v.genProp, nextGen)
+    Host(view = Viewport(width = v.width, height = v.height, top = v.top, content = v.content, genProp = v.genProp, gen = nextGen), bench = cur.bench)
+
+withBounds (cur, w, h, top) =
+    v = cur.view
+    Host(view = Viewport(width = w, height = h, top = top, content = v.content, genProp = v.genProp, gen = v.gen), bench = cur.bench)
+
+withBuild (cur, ns) =
+    b = cur.bench
+    Host(view = cur.view, bench = Bench(phase = b.phase, path = b.path, idleMs = b.idleMs, seconds = b.seconds, deadline = b.deadline, buildNs = ns, buf = b.buf))
+
+withBench (cur, phase, buf) =
+    b = cur.bench
+    Host(view = cur.view, bench = Bench(phase = phase, path = b.path, idleMs = b.idleMs, seconds = b.seconds, deadline = b.deadline, buildNs = b.buildNs, buf = buf))
+
 // The frame `next` that replaces `kept`, whose text layouts are released.
 replaced (kept, next) =
     _ = flutter_ferroui_paint::release kept.ops
     next
 
-// Replays `kept` into the drawing context of a render callback: the commands drawn.
-render (context, kept) = flutter_ferroui_paint::replay (context, kept.ops)
+// Replays `kept` shifted below `cur.view.top` and paints the status-bar strip in `topColour` when `top > 0`.
+renderChrome (context, kept, cur) =
+    v = cur.view
+    _ = ferroui::ferro_draw_push_transform (context, 1.0, 0.0, 0.0, 1.0, 0.0, v.top)
+    drawn = flutter_ferroui_paint::replay (context, kept.ops)
+    _ = ferroui::ferro_draw_pop context
+    _ = drawTopBar (context, kept, v)
+    drawn
 
-// The colour of the last full-width surface at the top of `kept`, `width` wide (an app bar), which the host paints
-// under the status bar as Flutter's `AppBar` extends under it; white when there is none.
+drawTopBar (context, kept, v) = match v.top > 0.0
+    true => toInt (ferroui::ferro_draw_rect (context, 0.0, 0.0, v.width, v.top, 0.0, 0.0, ferroui::ferro_draw_brush (topColour (kept, v.width)), 0))
+    false => 0
+
+// The colour of the last full-width surface at the top of `kept`, `width` wide (an app bar); white when none.
 topColour (kept, width) = foldList (kept.shapes, 4294967295, \(found, shape) => topmost (found, shape, width))
 
 topmost (found, shape, width) = match shape
@@ -51,6 +110,61 @@ topmost (found, shape, width) = match shape
         true => argb
         false => found
     _ => found
+
+// Whether `BENCH_OUT` requests a benchmark run (1) or not (0).
+benchmarking () = match length (envText "BENCH_OUT") > 0
+    true => 1
+    false => 0
+
+// Smoke tap count from environment variable `name`, or -1 when unset.
+smokeTaps name = match length (envText name) > 0
+    true => envInt (name, 0)
+    false => -1
+
+// Starts the benchmark state machine when `BENCH_OUT` is set and triggers the initial redraw.
+benchStart cur =
+    path = envText "BENCH_OUT"
+    match length path > 0
+        false => cur
+        true => bump (Host(view = cur.view, bench = Bench(
+            phase = 1, path = path,
+            idleMs = envInt ("BENCH_IDLE_MS", 0),
+            seconds = envInt ("BENCH_SECONDS", 0),
+            deadline = 0, buildNs = cur.bench.buildNs, buf = ""
+        )))
+
+// Enters the measuring phase after the idle pause.
+benchMeasure cur =
+    b = cur.bench
+    deadline = satAdd (uptimeNs (), satMul (b.seconds, 1000000000))
+    Host(view = cur.view, bench = Bench(phase = 3, path = b.path, idleMs = b.idleMs, seconds = b.seconds, deadline = deadline, buildNs = b.buildNs, buf = b.buf))
+
+// Advances the benchmark after one rendered frame: action 0=idle, >0=wait ms, -1=next frame, -2=finish.
+onRendered (cur, rasterNs) = match cur.view.gen > 0
+    false => RenderStep(next = cur, action = 0)
+    true => match cur.bench.phase
+        1 => firstRendered cur
+        3 => measuredRendered (cur, rasterNs)
+        _ => RenderStep(next = cur, action = 0)
+
+writeBench (path, text) = match writeFile (path, text)
+    Success _ => 0
+    Error msg =>
+        print "BENCH_OUT: ${msg}"
+        -1
+
+firstRendered cur =
+    firstLine = "first ${epochNs ()}\n"
+    _ = writeBench (cur.bench.path, firstLine)
+    RenderStep(next = withBench (cur, 2, firstLine), action = max (cur.bench.idleMs, 1))
+
+measuredRendered (cur, rasterNs) =
+    buf = "${cur.bench.buf}frame ${epochNs ()} ${cur.bench.buildNs} ${rasterNs}\n"
+    match uptimeNs () < cur.bench.deadline
+        true => RenderStep(next = withBench (cur, 3, buf), action = -1)
+        false =>
+            _ = writeBench (cur.bench.path, buf)
+            RenderStep(next = withBench (cur, 0, ""), action = -2)
 
 // Step `step` of a smoke run of `taps` taps: reports the texts of `kept`, and then whether to tap again.
 smokeReport (kept, step, taps) =
@@ -61,7 +175,6 @@ shapeText shape = match shape
     flutter_ferroui_shapes::TextShape run _ _ _ _ => "[${flutter_ferroui_text::shown run}]"
     _ => ""
 
-// The centre of the last raised surface of `kept` (a floating action button), where a smoke run taps.
 fabX kept = foldList (kept.shapes, -1.0, \(found, shape) => raisedX (found, shape))
 fabY kept = foldList (kept.shapes, -1.0, \(found, shape) => raisedY (found, shape))
 

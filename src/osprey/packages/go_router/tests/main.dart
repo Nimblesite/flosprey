@@ -1,5 +1,6 @@
 // osprey: flavor=dart
 
+import 'package:flutter/widgets.dart';
 import 'package:go_router/path_utils.dart';
 import 'package:go_router/go_router.dart';
 
@@ -74,5 +75,10 @@ main() {
     Success(value: final next) => next.currentLocation(),
     Error(message: final e) => 'ERR:$e',
   };
-  print('joined=$joined filled=$filled cur=${r2.currentLocation()} book=$resolvedBook author=$resolvedAuthor missing=$missing popped=$popped');
+  final rootPop = switch (r0.pop()) {
+    Success(value: final next) => next.currentLocation(),
+    Error(message: _) => 'CANT_POP',
+  };
+  final ofCur = GoRouter.of(stateDefaultContext()).currentLocation();
+  print('joined=$joined filled=$filled cur=${r2.currentLocation()} book=$resolvedBook author=$resolvedAuthor missing=$missing popped=$popped canPop=${r0.canPop()}/${r2.canPop()} rootPop=$rootPop of=$ofCur');
 }

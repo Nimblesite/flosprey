@@ -4,23 +4,39 @@
 namespace ferroui
 
 extern ferro_last_error -> string
+extern ferro_app_init_hosted (flags : int) -> int32 ![]
+extern ferro_property_register (owner : int, name : string, length : int, kind : int32, defaultNumber : float, defaultText : Ptr, flags : int) -> int ![]
+extern ferro_create (typeId : int) -> int ![]
+extern ferro_property_id (name : string, length : int) -> int ![]
+extern ferro_set_handle (object : int, property : int, value : int) -> int32 ![]
+extern ferro_set_i64 (object : int, property : int, value : int) -> int32 ![]
 
 extern ferro_draw_brush (argb : int) -> int ![]
-extern ferro_draw_pen (argb : int) (thickness : float) -> int ![]
-extern ferro_draw_rect (context : int) (x : float) (y : float) (width : float) (height : float) (radiusX : float) (radiusY : float) (brush : int) (pen : int) -> int32 ![]
-extern ferro_draw_ellipse (context : int) (x : float) (y : float) (width : float) (height : float) (brush : int) (pen : int) -> int32 ![]
-extern ferro_draw_shadow (context : int) (x : float) (y : float) (width : float) (height : float) (radius : float) (brush : int) (argb : int) (offsetX : float) (offsetY : float) (blur : float) (spread : float) (inset : bool) -> int32 ![]
-extern ferro_draw_text_layout (context : int) (layout : int) (x : float) (y : float) -> int32 ![]
+extern ferro_draw_pen (argb : int, thickness : float) -> int ![]
+extern ferro_draw_push_transform (context : int, m11 : float, m12 : float, m21 : float, m22 : float, dx : float, dy : float) -> int32 ![]
+extern ferro_draw_pop (context : int) -> int32 ![]
+extern ferro_draw_rect (context : int, x : float, y : float, width : float, height : float, radiusX : float, radiusY : float, brush : int, pen : int) -> int32 ![]
+extern ferro_draw_ellipse (context : int, x : float, y : float, width : float, height : float, brush : int, pen : int) -> int32 ![]
+extern ferro_draw_shadow (context : int, x : float, y : float, width : float, height : float, radius : float, brush : int, argb : int, offsetX : float, offsetY : float, blur : float, spread : float, inset : bool) -> int32 ![]
+extern ferro_draw_text_layout (context : int, layout : int, x : float, y : float) -> int32 ![]
 
-extern ferro_text_layout_create (text : string) (length : int) (family : string) (familyLength : int) (size : float) (weight : int32) (style : int32) -> int ![]
-extern ferro_text_layout_set_brush (layout : int) (brush : int) -> int32 ![]
+extern ferro_text_layout_create (text : string, length : int, family : string, familyLength : int, size : float, weight : int32, style : int32) -> int ![]
+extern ferro_text_layout_set_brush (layout : int, brush : int) -> int32 ![]
 extern ferro_text_layout_width (layout : int) -> float ![]
 extern ferro_release (object : int) -> int32 ![]
 
-extern CFURLCreateFromFileSystemRepresentation (allocator : Ptr) (path : string) (length : int) (directory : bool) -> Ptr
-extern CTFontManagerRegisterFontsForURL (url : Ptr) (scope : int) (errors : Ptr) -> bool
+extern clock_gettime_nsec_np (clockId : int32) -> int ![]
+
+extern CFURLCreateFromFileSystemRepresentation (allocator : Ptr, path : string, length : int, directory : bool) -> Ptr
+extern CTFontManagerRegisterFontsForURL (url : Ptr, scope : int, errors : Ptr) -> bool
 extern CFRelease (object : Ptr)
 extern osprey_ffi_null -> Ptr
 
 // `kCTFontManagerScopeProcess`: the fonts serve this process only.
 scopeProcess = 1
+// `FERRO_SIGNAL_I64` and `FERRO_PROPERTY_AFFECTS_RENDER` of `ferroui.h`.
+signalI64 = 1
+affectsRender = 4
+// Apple `CLOCK_REALTIME` (0) and `CLOCK_UPTIME_RAW` (8).
+clockRealtime = 0
+clockUptimeRaw = 8

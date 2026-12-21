@@ -80,23 +80,37 @@ class DynamicColor {
   /// constraint between two colors. One of them must be the color being
   /// constructed.
   ///
-  /// osprey#721: upstream requires every parameter here. The parameters take
-  /// `DynamicColor.fromPalette`'s defaults instead, because that factory cannot
-  /// forward its closures (see below).
   DynamicColor({
-    this.name = '',
+    required this.name,
     required this.palette,
     required this.tone,
-    this.isBackground = false,
-    this.background,
-    this.secondBackground,
-    this.contrastCurve,
-    this.toneDeltaPair,
+    required this.isBackground,
+    required this.background,
+    required this.secondBackground,
+    required this.contrastCurve,
+    required this.toneDeltaPair,
   });
 
-  // osprey#721: upstream's convenience constructor `factory DynamicColor.fromPalette({...})` forwards
-  // its closures to the constructor above, which the Dart flavor's field-effect check rejects. Its
-  // callers call the constructor directly, which now carries the factory's defaults.
+  /// The convenience constructor for [DynamicColor].
+  factory DynamicColor.fromPalette({
+    String name = '',
+    required TonalPalette Function(DynamicScheme) palette,
+    required double Function(DynamicScheme) tone,
+    bool isBackground = false,
+    DynamicColor Function(DynamicScheme)? background,
+    DynamicColor Function(DynamicScheme)? secondBackground,
+    ContrastCurve? contrastCurve,
+    ToneDeltaPair Function(DynamicScheme)? toneDeltaPair,
+  }) => DynamicColor(
+    name: name,
+    palette: palette,
+    tone: tone,
+    isBackground: isBackground,
+    background: background,
+    secondBackground: secondBackground,
+    contrastCurve: contrastCurve,
+    toneDeltaPair: toneDeltaPair,
+  );
 
   /// Return a ARGB integer (i.e. a hex code).
 
@@ -155,13 +169,13 @@ class DynamicColor {
 
       // If a color is good enough, it is not adjusted.
       // Initial and adjusted tones for `nearer`
-      final double nInitialTone = nearer.tone(scheme); // osprey#732
+      final nInitialTone = nearer.tone(scheme);
       var nTone =
           Contrast.ratioOfTones(bgTone, nInitialTone) >= nContrast
               ? nInitialTone
               : DynamicColor.foregroundTone(bgTone, nContrast);
       // Initial and adjusted tones for `farther`
-      final double fInitialTone = farther.tone(scheme); // osprey#732
+      final fInitialTone = farther.tone(scheme);
       var fTone =
           Contrast.ratioOfTones(bgTone, fInitialTone) >= fContrast
               ? fInitialTone

@@ -81,7 +81,7 @@ List<int> rolesOf(DynamicScheme scheme) => [
 
 /// One line per seed, brightness and contrast level.
 String schemeLine(int seed, bool dark, double level) {
-  final scheme = schemeTonalSpot(sourceColorHct: Hct.fromInt(seed), isDark: dark, contrastLevel: level);
+  final scheme = SchemeTonalSpot(sourceColorHct: Hct.fromInt(seed), isDark: dark, contrastLevel: level);
   return 'seed $seed dark $dark contrast $level ${words(rolesOf(scheme))}';
 }
 
@@ -97,31 +97,41 @@ String solverLine(double hue) {
 /// [values] joined by spaces. `List<int>.join` is missing in the Dart flavor (osprey#733).
 String words(List<int> values) => [for (final v in values) '$v'].join(' ');
 
-/// [x] in thousandths, so doubles print alike in Dart and Osprey. `round()` returns a double in the
-/// Dart flavor (osprey#710); `scripts/stock-flutter/material-color-oracle.sh` defines `roundToInt` as `x.round()` for the Dart VM.
-String milli(double x) => '${roundToInt(x * 1000.0)}';
+/// [x] in thousandths, so doubles print alike in Dart and Osprey.
+String milli(double x) => '${(x * 1000.0).round()}';
 
-/// Hct, Cam16, palettes, contrast, dislike, colour utilities and viewing conditions. Objects print
-/// through an explicit `toString()`: interpolating one prints nothing in the Dart flavor (osprey#741).
+/// Hct, Cam16, palettes, contrast, dislike, colour utilities and viewing conditions.
 List<String> others() => [
-  for (final seed in seeds) 'hct $seed ${Hct.fromInt(seed).toString()} ${milli(Hct.fromInt(seed).hue)} ${milli(Hct.fromInt(seed).chroma)}',
+  for (final seed in seeds) 'hct $seed ${Hct.fromInt(seed)} ${milli(Hct.fromInt(seed).hue)} ${milli(Hct.fromInt(seed).chroma)}',
   for (final seed in seeds)
     'cam16 $seed ${milli(Cam16.fromInt(seed).j)} ${milli(Cam16.fromInt(seed).jstar)} ${milli(Cam16.fromInt(seed).astar)} '
         '${Cam16.fromInt(seed).toInt()} ${milli(Cam16.fromInt(seed).distance(Cam16.fromInt(0xFF6750A4)))}',
   'palette ${words(TonalPalette.of(270.0, 36.0).asList)}',
-  'key ${TonalPalette.of(270.0, 36.0).keyColor.toString()} ${TonalPalette.of(120.0, 80.0).keyColor.toString()} ${TonalPalette.of(30.0, 2.0).keyColor.toString()}',
+  'key ${TonalPalette.of(270.0, 36.0).keyColor} ${TonalPalette.of(120.0, 80.0).keyColor} ${TonalPalette.of(30.0, 2.0).keyColor}',
   'list ${TonalPalette.fromList(TonalPalette.of(200.0, 40.0).asList).get(50)} ${TonalPalette.fromList(TonalPalette.of(200.0, 40.0).asList).get(55)}',
   'equal ${TonalPalette.of(1.0, 2.0) == TonalPalette.of(1.0, 2.0)} ${TonalPalette.of(1.0, 2.0) == TonalPalette.of(1.0, 3.0)}',
   'contrast ${milli(Contrast.ratioOfTones(0.0, 100.0))} ${milli(Contrast.lighter(tone: 40.0, ratio: 4.5))} '
       '${milli(Contrast.darker(tone: 60.0, ratio: 4.5))} ${milli(Contrast.lighter(tone: 90.0, ratio: 21.0))} '
       '${milli(Contrast.darkerUnsafe(tone: 10.0, ratio: 21.0))} ${milli(Contrast.lighterUnsafe(tone: 95.0, ratio: 7.0))}',
-  'dislike ${DislikeAnalyzer.isDisliked(Hct.from(100.0, 30.0, 40.0))} ${DislikeAnalyzer.fixIfDisliked(Hct.from(100.0, 30.0, 40.0)).toString()}',
+  'dislike ${DislikeAnalyzer.isDisliked(Hct.from(100.0, 30.0, 40.0))} ${DislikeAnalyzer.fixIfDisliked(Hct.from(100.0, 30.0, 40.0))}',
   'lstar ${milli(ColorUtils.lstarFromArgb(0xFF6750A4))} ${ColorUtils.argbFromLstar(50.0)} ${ColorUtils.argbFromLinrgb([20.0, 40.0, 60.0])} '
       '${ColorUtils.argbFromXyz(30.0, 40.0, 50.0)} ${milli(ColorUtils.xyzFromArgb(0xFF2196F3)[2])}',
   'math ${MathUtils.signum(-2.0)} ${milli(MathUtils.lerp(10.0, 20.0, 0.25))} ${milli(MathUtils.sanitizeDegreesDouble(-30.0))} '
       '${MathUtils.sanitizeDegreesInt(-30)} ${milli(MathUtils.differenceDegrees(10.0, 350.0))} ${milli(MathUtils.rotationDirection(10.0, 350.0))}',
-  'viewed ${Hct.fromInt(0xFF6750A4).inViewingConditions(ViewingConditions.make(backgroundLstar: 20.0)).toString()}',
+  'viewed ${Hct.fromInt(0xFF6750A4).inViewingConditions(ViewingConditions.make(backgroundLstar: 20.0))}',
+  _hctSettersLine(),
 ];
+
+/// Exercises `Hct`'s `hue`, `chroma`, and `tone` setters (`late` fields mutated in place).
+String _hctSettersLine() {
+  final h = Hct.fromInt(0xFF6750A4);
+  h.hue = 120.0;
+  final afterHue = '$h';
+  h.chroma = 50.0;
+  final afterChroma = '$h';
+  h.tone = 70.0;
+  return 'hctSet $afterHue $afterChroma $h ${h.toInt()} ${h == Hct.fromInt(h.toInt())}';
+}
 
 /// The report, line by line.
 List<String> report() => [

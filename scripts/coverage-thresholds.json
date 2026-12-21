@@ -3,7 +3,7 @@
   "projects": {
     "flutter": {
       "path": "src/osprey/packages/flutter/src",
-      "threshold": 47.1
+      "threshold": 60.0
     },
     "flutter_calculator": {
       "path": "src/osprey/examples/flutter_calculator/src",
@@ -21,13 +21,17 @@
       "path": "src/osprey/examples/flutter_todo/src",
       "threshold": 60.2
     },
+    "flutter_wonderous": {
+      "path": "src/osprey/examples/flutter_wonderous/src",
+      "threshold": 72.0
+    },
     "go_router": {
       "path": "src/osprey/packages/go_router/src",
-      "threshold": 91.8
+      "threshold": 98.0
     },
     "material_color_utilities": {
       "path": "src/osprey/packages/material_color_utilities/src",
-      "threshold": 77.8
+      "threshold": 80.0
     },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",
