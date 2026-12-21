@@ -74,6 +74,7 @@
   align-items: start;
 }
 .ide-editor-card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   background: var(--ink);
@@ -104,11 +105,58 @@
 .ide-tabs input:focus-visible + label { outline: 2px solid var(--white); outline-offset: 2px; }
 .ide-actions { display: flex; align-items: center; gap: 8px; }
 .ide-files {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 8px 14px;
   background: #061734;
   border-bottom: 1px solid #ffffff20;
 }
+.ide-files .ide-tabs {
+  flex: 1 1 160px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #54749b transparent;
+}
+.ide-files button, .file-dialog [data-cancel] {
+  background: transparent;
+  border: none;
+  color: var(--sky);
+  cursor: pointer;
+  white-space: nowrap;
+  font: 600 14px/32px var(--display);
+  padding: 0 8px;
+}
+.ide-files button:hover, .file-dialog [data-cancel]:hover { color: white; }
+.ide-files [data-file-tools] { margin-left: auto; }
+.ide-files [hidden] { display: none; }
+.ide-files [data-file-action="Delete"] { color: #ffa5b8; }
+.file-dialog {
+  width: min(380px, 94vw);
+  color: white;
+  background: var(--ink);
+  border: 1px solid #54749b;
+  border-radius: 18px;
+  padding: 22px;
+}
+.file-dialog::backdrop { background: #06173499; }
+.file-dialog h2 { font: 700 22px/1.3 var(--display); margin-bottom: 16px; overflow-wrap: anywhere; }
+.file-dialog input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #54749b;
+  border-radius: 8px;
+  background: #061734;
+  color: white;
+  font: 16px var(--mono);
+  margin: 6px 0;
+}
+.file-dialog p { font: 14px/1.5 var(--display); color: #c0d3f7; }
+.file-dialog .ide-actions { justify-content: end; margin-top: 20px; }
 .ide-files label {
   font: 600 13px/32px var(--mono);
   padding: 0 12px;

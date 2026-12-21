@@ -42,11 +42,26 @@
           <button class="wasm-btn wasm-btn-primary" type="button" data-action-compile>Compile &amp; Run</button>
         </div>
       </div>
-      <fieldset class="ide-tabs ide-files">
-        <legend class="sr">Source file</legend>
-        <input type="radio" name="source-file" id="tally-file" class="sr" checked><label for="tally-file" data-tally-file>tally.dart</label>
-        <input type="radio" name="source-file" id="bridge-file" class="sr"><label for="bridge-file">ui.dart</label>
-      </fieldset>
+      <div class="ide-files">
+        <fieldset class="ide-tabs" data-files><legend class="sr">Source file</legend></fieldset>
+        <button type="button" data-file-action="Add">+ File</button>
+        <div class="ide-actions" data-file-tools hidden>
+          <button type="button" data-file-action="Rename">Rename</button>
+          <button type="button" data-file-action="Delete">Delete</button>
+        </div>
+      </div>
+      <dialog class="file-dialog" aria-labelledby="file-heading">
+        <form>
+          <h2 id="file-heading"></h2>
+          <label for="filename">File name</label>
+          <input id="filename" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="file-help">
+          <p id="file-help">Use .dart, .ts, .ospml, .osp or .py</p>
+          <div class="ide-actions">
+            <button type="button" data-cancel>Cancel</button>
+            <button type="submit" class="wasm-btn wasm-btn-primary"></button>
+          </div>
+        </form>
+      </dialog>
       <label class="sr" for="flavor-editor">Osprey source editor</label>
       <div class="ide-source"><pre aria-hidden="true" data-highlight></pre><textarea wrap="soft" id="flavor-editor" class="ide-textarea" data-playground-editor spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
       <div class="ide-foot">
@@ -118,7 +133,7 @@ def tally():
   </div>
   <section class="section prose">
     <h2>How live WebAssembly compilation works</h2>
-    <p>All five tallies use <code>ui.dart</code>. Open its file tab to inspect or edit the shared widgets. Compile &amp; Run builds the selected tally and your <code>ui.dart</code> draft together. Reset restores the open file.</p>
+    <p>Each flavor starts with a tally and the shared <code>ui.dart</code>. Use <strong>+ File</strong> to add sources to the selected flavor. Compile &amp; Run builds the project in your browser. Reset restores the open file. Reloading the page clears your edits.</p>
     <p>The tally loads as precompiled WebAssembly. Compile &amp; Run builds the visible source with <code>@osprey/flosprey</code> in a browser worker. Your code stays in the browser. A compilation error clears the preview and shows the diagnostic below it.</p>
   </section>
 </main>
