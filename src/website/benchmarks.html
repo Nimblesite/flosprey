@@ -23,7 +23,8 @@
 <main id="main" class="docs wrap bench">
 <section class="section top" id="macos">
   <h1>Benchmarks</h1>
-  <p>The stock Flutter™ SDK against the Osprey port: same apps, release builds, same device. Each table names its platform.</p>
+  <p class="lead"><strong>Wonderous on the web: Osprey downloads 5.7× less code.</strong> 1.3 MiB of WebAssembly and JavaScript against the Flutter™ SDK’s 7.3 MiB; gzipped, 0.3 MiB against 2.8 MiB, 8.7× less. The SDK build ships its own renderer (skwasm); Osprey draws with the browser’s canvas. The port is still in progress, so the two builds differ in features. <a href="#web-size">Web table</a></p>
+  <p>The stock Flutter SDK against the Osprey port: same apps, release builds, same device. Each table names its platform.</p>
   <h2>macOS desktop: speed and memory</h2>
   <p>Mac16,6 (M4 Max), macOS 26.7.1, 60 Hz 4K external display; Flutter SDK 3.50.3, Osprey v0.49.0; medians of 10 launches per side. Both sides hit the display’s frame rate, so <em>work per frame</em> shows the difference: the mean time to build and draw one frame, lower is better.</p>
   <div class="table" tabindex="0">
@@ -66,7 +67,7 @@
       </tbody>
     </table>
   </div>
-  <h2>Web browser (WebAssembly): download size</h2>
+  <h2 id="web-size">Web browser (WebAssembly): download size</h2>
   <p>The JavaScript and WebAssembly files Chrome fetches to run Wonderous in a web page; images and fonts, the same files on both sides, are left out. MiB = 2<sup>20</sup> bytes.</p>
   <div class="table" tabindex="0">
     <table>
@@ -74,7 +75,7 @@
       <thead><tr><th>Web app</th><th>Side</th><th>Files in the WASM bundle</th><th>WASM bundle (MiB)</th><th>WASM bundle, gzip -9 (MiB)</th></tr></thead>
       <tbody>
           <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>main.dart.wasm, main.dart.mjs, skwasm.wasm, skwasm.js</td><td>7.3</td><td>2.8</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>wonderous.wasm, wonderous-host.js</td><td>0.8</td><td>0.2</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>wonderous.wasm, wonderous-host.js</td><td>1.3</td><td>0.3</td></tr>
       </tbody>
     </table>
   </div>
