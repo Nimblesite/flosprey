@@ -1,20 +1,8 @@
 // [WEB-FLAVORS] [FLUTTER-WASM-HOST] Interactive five-flavor playground: live Osprey-to-WASM compilation + Canvas 2D host.
 import { mountWonderous } from "./wonderous-host.js";
 
-const COMPILER_SOURCES = [
-  {
-    label: "local bundle",
-    js: new URL("./compiler/browser-compiler.mjs", import.meta.url).href,
-    compilerWasm: new URL("./compiler/osprey-browser.wasm", import.meta.url).href,
-    runtimeWasm: new URL("./compiler/osprey_runtime_wasm_arc.wasm", import.meta.url).href,
-  },
-  {
-    label: "ospreylang.dev",
-    js: "https://www.ospreylang.dev/wasm/browser-compiler.mjs",
-    compilerWasm: "https://www.ospreylang.dev/wasm/build/osprey-browser.wasm",
-    runtimeWasm: "https://www.ospreylang.dev/wasm/build/osprey_runtime_wasm_arc.wasm",
-  },
-];
+// The Osprey browser compiler is self-hosted here (Git LFS); nothing loads from another site.
+const compilerUrl = (name) => new URL(`./compiler/${name}`, import.meta.url).href;
 
 const FLAVORS = [
   { id: 0, key: "dart", label: "Dart", path: "flavors/tally.dart" },
@@ -37,40 +25,22 @@ async function loadBundle() {
   return bundlePromise;
 }
 
+async function fetchBytes(name) {
+  const res = await fetch(compilerUrl(name));
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading wasm/compiler/${name}`);
+  return res.arrayBuffer();
+}
+
 async function loadCompiler() {
-  if (compilerPromise) return compilerPromise;
-  compilerPromise = (async () => {
-    const errors = [];
-    for (const src of COMPILER_SOURCES) {
-      try {
-        const probe = await fetch(src.js, { method: "HEAD" });
-        if (!probe.ok) {
-          errors.push(`${src.label}: HTTP ${probe.status}`);
-          continue;
-        }
-        const [mod, compRes, rtRes] = await Promise.all([
-          import(src.js),
-          fetch(src.compilerWasm),
-          fetch(src.runtimeWasm),
-        ]);
-        if (!compRes.ok || !rtRes.ok) {
-          errors.push(`${src.label}: HTTP ${compRes.status}/${rtRes.status}`);
-          continue;
-        }
-        const [compBytes, rtBytes] = await Promise.all([compRes.arrayBuffer(), rtRes.arrayBuffer()]);
-        const compilerMod = await WebAssembly.compile(compBytes);
-        return {
-          label: src.label,
-          compileProject: mod.compileProject,
-          compilerMod,
-          runtimeU8: new Uint8Array(rtBytes),
-        };
-      } catch (err) {
-        errors.push(`${src.label}: ${err.message}`);
-      }
-    }
-    throw new Error(errors.join("; "));
-  })();
+  compilerPromise ??= Promise.all([
+    import(compilerUrl("browser-compiler.mjs")),
+    fetchBytes("osprey-browser.wasm").then((bytes) => WebAssembly.compile(bytes)),
+    fetchBytes("osprey_runtime_wasm_arc.wasm"),
+  ]).then(([mod, compilerMod, runtime]) => ({
+    compileProject: mod.compileProject,
+    compilerMod,
+    runtimeU8: new Uint8Array(runtime),
+  }));
   return compilerPromise;
 }
 
@@ -183,7 +153,7 @@ async function initPlayground(root) {
       log(`Compiled ${active.label} → WebAssembly in ${ms} ms (${kb} KB).${compilerLog ? `\n${compilerLog}` : ""}`);
     } catch (err) {
       compilerPromise = null;
-      log(`In-browser compiler unavailable (${err.message}).\nLive pre-compiled flavors.wasm remains interactive on the canvas; once ospreylang.dev publishes /wasm/browser-compiler.mjs + /wasm/build/{osprey-browser,osprey_runtime_wasm_arc}.wasm, Compile & Run builds your edits directly in the browser.`);
+      log(`In-browser compiler unavailable (${err.message}).\nThe pre-compiled flavors.wasm stays interactive on the canvas.`);
     } finally {
       compileBtn.disabled = false;
     }

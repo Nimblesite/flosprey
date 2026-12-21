@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # [FLUTTER-WASM-HOST] Builds the publishable static website (src/website + Wonderous & 5-flavor WASM + compiler
-# virtual source bundle + artwork) into target/website. Never tracks .wasm in git ([REPO-NO-ARTIFACTS]).
+# virtual source bundle + artwork) into target/website. Builds every .wasm here except the Osprey browser compiler in src/website/wasm/compiler, kept in Git LFS.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -23,12 +23,6 @@ cp "$repo/src/osprey/examples/flosprey_wonderous/assets/FontManifest.json" "$out
 "$compiler" build "$repo/src/website" \
     --target=wasm32 --memory=arc --quiet --warnings-as-errors \
     -o "$out/wasm/flavors.wasm"
-
-# Optional bundled Osprey browser compiler artifacts (when provided via OSPREY_BROWSER_COMPILER_DIR).
-if [ -n "${OSPREY_BROWSER_COMPILER_DIR:-}" ] && [ -d "$OSPREY_BROWSER_COMPILER_DIR" ]; then
-    mkdir -p "$out/wasm/compiler"
-    cp "$OSPREY_BROWSER_COMPILER_DIR"/*.mjs "$OSPREY_BROWSER_COMPILER_DIR"/*.wasm "$out/wasm/compiler/" 2>/dev/null || true
-fi
 
 # Bundle the real @osprey/flosprey + five-flavor sources as [manifest, [[path, src], ...]] for in-browser compilation.
 node - "$repo" "$out/wasm/flosprey-bundle.json" <<'EOF'

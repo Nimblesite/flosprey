@@ -15,7 +15,8 @@ while IFS= read -r file; do
 done < <(tracked 'scripts/*.py')
 
 echo "==> No build output, weights or registry copies in git [REPO-NO-ARTIFACTS]"
-bad=$(git ls-files -ci --exclude-standard; tracked '*.wasm' '*.o' '*.a' '*.so' '*.dylib' '*.dll' '*.exe' '*.ll' '*.zip' '*.gz')
+# The one exception: the Osprey browser compiler the playground serves, kept in Git LFS (user order).
+bad=$(git ls-files -ci --exclude-standard; tracked '*.wasm' ':!src/website/wasm/compiler/*.wasm' '*.o' '*.a' '*.so' '*.dylib' '*.dll' '*.exe' '*.ll' '*.zip' '*.gz')
 [ -z "$bad" ] || { echo "$bad"; exit 1; }
 raw=$(git -c core.hooksPath=/dev/null lfs fsck --pointers 2>&1) || { echo "$raw"; exit 1; }
 
