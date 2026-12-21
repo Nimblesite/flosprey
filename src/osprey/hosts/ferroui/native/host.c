@@ -26,8 +26,22 @@ static FerroStatus render(__unused void *data, __unused FerroHandle object, int6
 
 static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int32_t kind, double x, double y,
                            __unused int64_t modifiers) {
-    if (kind != FERRO_POINTER_RELEASED) return FERRO_OK;
-    dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_tap(x, y); });
+    static double start_x, start_y;
+    static bool down, dragged;
+    if (kind == FERRO_POINTER_PRESSED) {
+        start_x = x;
+        start_y = y;
+        down = true;
+        dragged = false;
+        return 1;
+    }
+    if (!down) return FERRO_OK;
+    double dx = x - start_x, dy = y - start_y;
+    bool moving = kind == FERRO_POINTER_MOVED;
+    down = moving;
+    dragged |= dx * dx + dy * dy >= 18 * 18;
+    if (dragged) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_drag(dx, dy, moving); });
+    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_tap(x, y); });
     return 1;
 }
 

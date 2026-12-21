@@ -10,6 +10,14 @@
 @end
 
 @implementation FlutterHostController
+- (BOOL)edgeToEdge {
+    return [[NSBundle.mainBundle objectForInfoDictionaryKey:@"FlutterEdgeToEdge"] boolValue];
+}
+
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return self.edgeToEdge ? UIStatusBarStyleLightContent : UIStatusBarStyleDefault;
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.ferroView = ferro_view_create((__bridge void *)self.view, FERRO_VIEW_UIVIEW);
@@ -20,7 +28,7 @@
     [super viewDidLayoutSubviews];
     CGSize size = self.view.bounds.size;
     ferro_view_set_bounds(self.ferroView, 0, 0, size.width, size.height);
-    host_resize(size.width, size.height, self.view.safeAreaInsets.top);
+    host_resize(size.width, size.height, self.edgeToEdge ? 0 : self.view.safeAreaInsets.top);
 }
 @end
 
