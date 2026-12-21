@@ -13,14 +13,27 @@ extern ferro_set_i64 (object : int, property : int, value : int) -> int32 ![]
 
 extern ferro_draw_brush (argb : int) -> int ![]
 extern ferro_draw_pen (argb : int, thickness : float) -> int ![]
+extern ferro_draw_push_clip (context : int, x : float, y : float, width : float, height : float) -> int32 ![]
+extern ferro_draw_push_geometry_clip (context : int, geometry : int) -> int32 ![]
 extern ferro_draw_push_transform (context : int, m11 : float, m12 : float, m21 : float, m22 : float, dx : float, dy : float) -> int32 ![]
 extern ferro_draw_push_opacity (context : int, opacity : float) -> int32 ![]
+extern ferro_draw_push_drop_shadow (context : int, offsetX : float, offsetY : float, blur : float, argb : int, x : float, y : float, width : float, height : float) -> int32 ![]
 extern ferro_draw_pop (context : int) -> int32 ![]
 extern ferro_draw_rect (context : int, x : float, y : float, width : float, height : float, radiusX : float, radiusY : float, brush : int, pen : int) -> int32 ![]
 extern ferro_draw_ellipse (context : int, x : float, y : float, width : float, height : float, brush : int, pen : int) -> int32 ![]
 extern ferro_draw_shadow (context : int, x : float, y : float, width : float, height : float, radius : float, brush : int, argb : int, offsetX : float, offsetY : float, blur : float, spread : float, inset : bool) -> int32 ![]
 extern ferro_draw_text_layout (context : int, layout : int, x : float, y : float) -> int32 ![]
+extern ferro_path_begin (fillRule : int32) -> int ![]
+extern ferro_path_figure (path : int, x : float, y : float, filled : bool) -> int32 ![]
+extern ferro_path_line_to (path : int, x : float, y : float) -> int32 ![]
+extern ferro_path_arc_to (path : int, x : float, y : float, rx : float, ry : float, rotation : float, largeArc : bool, clockwise : bool) -> int32 ![]
+extern ferro_path_end_figure (path : int, closed : bool) -> int32 ![]
+extern ferro_path_finish (path : int) -> int ![]
 extern ferro_bitmap_decode (data : Ptr, length : int, flags : int32) -> int ![]
+extern ferro_bitmap_pixel_width (bitmap : int) -> int ![]
+extern ferro_bitmap_pixel_height (bitmap : int) -> int ![]
+extern ferro_buffer_lock (object : int, access : int32, buffer : Ptr) -> int ![]
+extern ferro_buffer_release (lock : int) -> int32 ![]
 extern ferro_draw_image (context : int, image : int, sx : float, sy : float, sw : float, sh : float, x : float, y : float, w : float, h : float, interp : int32) -> int32 ![]
 
 extern ferro_text_layout_create (text : string, length : int, family : string, familyLength : int, size : float, weight : int32, style : int32) -> int ![]
@@ -41,14 +54,15 @@ extern osprey_ffi_is_null (p : Ptr) -> int ![]
 extern CFURLCreateFromFileSystemRepresentation (allocator : Ptr, path : string, length : int, directory : bool) -> Ptr
 extern CTFontManagerRegisterFontsForURL (url : Ptr, scope : int, errors : Ptr) -> bool
 extern CFRelease (object : Ptr)
-extern osprey_ffi_null -> Ptr
+extern osprey_ffi_null -> Ptr ![]
 
 // `kCTFontManagerScopeProcess`: the fonts serve this process only.
 scopeProcess = 1
 // `FERRO_SIGNAL_I64` and `FERRO_PROPERTY_AFFECTS_RENDER` of `ferroui.h`.
 signalI64 = 1
 affectsRender = 4
-// `FERRO_INTERPOLATION_HIGH` of `ferroui.h`.
+// `FERRO_BITMAP_WRITEABLE` (1) and `FERRO_INTERPOLATION_HIGH` (4) of `ferroui.h`.
+bitmapWriteable = 1
 interpHigh = 4
 // `SEEK_SET` (0) and `SEEK_END` (2) of `<stdio.h>`.
 seekSet = 0

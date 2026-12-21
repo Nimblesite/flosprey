@@ -23,4 +23,6 @@ tabs set 0: 0<-1
 tabs set 2: 2<-0
 started at 1, set 0: 0<-1
 one tab, set 0: 0<-0
-img: [img@assets/bg.png:0.0,0.0+300.0,200.0@1.0][img@assets/sun.png:12.0,24.0+64.0,48.0@0.5][gradient@0.0,160.0+300.0,40.0]
+img: [img@assets/bg.png:0/0/0:0.0,0.0+300.0,200.0@1.0][img@assets/sun.png:0/0/0:12.0,24.0+64.0,48.0@0.5][gradient@0.0,160.0+300.0,40.0]
+layers: [layer#1@0.0,0.0][layer#4@-1.5,-0.0][img@assets/tex.png:4285040464/1/1:0.0,0.0+200.0,120.0@0.8][layer#0@0.0,0.0][layer#0@0.0,0.0][layer#3@0.5,0.0][layer#2@0.0,0.0][layer#4@1.0,0.0][layer#5@0.0,2.0][Half][layer#0@0.0,0.0][layer#0@0.0,0.0][layer#0@0.0,0.0][layer#0@0.0,0.0][Pyramids][of ][Giza]
+timeline: [box@0.0,0.0+360.0,50.0][box@10.0,10.0+78.0,30.0][1632 CE][Foundation Laid][box@0.0,58.0+360.0,40.0][Main Dome Finished]

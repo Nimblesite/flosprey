@@ -369,6 +369,10 @@ class Animation<T> {
   }
 }
 
+/// An animation that is always stopped at a given `value`, ported from
+/// `packages/flutter/lib/src/animation/animations.dart`.
+Animation<T> AlwaysStoppedAnimation<T>(T value) => Animation<T>(value);
+
 /// Animates the opacity of a widget, ported from
 /// `packages/flutter/lib/src/widgets/transitions.dart`.
 class FadeTransition extends Widget {
@@ -780,6 +784,22 @@ class SelectableText extends Widget {
   const SelectableText(this.data, {this.style});
 }
 
+/// Displays a tree of styled `TextSpan`s, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class RichText extends Widget {
+  final TextSpan text;
+  final TextAlign textAlign;
+  final TextDirection? textDirection;
+  final bool softWrap;
+  final TextOverflow overflow;
+  const RichText({
+    required this.text,
+    this.textAlign = TextAlign.start,
+    this.textDirection,
+    this.softWrap = true,
+    this.overflow = TextOverflow.clip,
+  });
+}
+
 /// A graphical icon widget, matching Flutter's `Icon`.
 class Icon extends Widget {
   final IconData icon;
@@ -794,7 +814,22 @@ class Image extends Widget {
   final double? width;
   final double? height;
   final Animation<double>? opacity;
-  const Image({required this.asset, this.width, this.height, this.opacity});
+  final Color? color;
+  final BlendMode? colorBlendMode;
+  final BoxFit? fit;
+  final ImageRepeat repeat;
+  final Alignment alignment;
+  const Image({
+    required this.asset,
+    this.width,
+    this.height,
+    this.opacity,
+    this.color,
+    this.colorBlendMode,
+    this.fit,
+    this.repeat = ImageRepeat.noRepeat,
+    this.alignment = Alignment.center,
+  });
 
   /// Creates a widget that displays an image obtained from an asset bundle.
   factory Image.asset(
@@ -802,7 +837,103 @@ class Image extends Widget {
     double? width,
     double? height,
     Animation<double>? opacity,
-  }) => Image(asset: name, width: width, height: height, opacity: opacity);
+    Color? color,
+    BlendMode? colorBlendMode,
+    BoxFit? fit,
+    ImageRepeat repeat = ImageRepeat.noRepeat,
+    Alignment alignment = Alignment.center,
+  }) => Image(
+    asset: name,
+    width: width,
+    height: height,
+    opacity: opacity,
+    color: color,
+    colorBlendMode: colorBlendMode,
+    fit: fit,
+    repeat: repeat,
+    alignment: alignment,
+  );
+}
+
+/// Makes its child partially transparent, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class Opacity extends Widget {
+  final double opacity;
+  final Widget? child;
+  const Opacity({required this.opacity, this.child});
+}
+
+/// Clips its child using a rectangle, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class ClipRect extends Widget {
+  final Clip clipBehavior;
+  final Widget? child;
+  const ClipRect({this.clipBehavior = Clip.hardEdge, this.child});
+}
+
+/// Clips its child using a rounded rectangle, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class ClipRRect extends Widget {
+  final BorderRadius borderRadius;
+  final Clip clipBehavior;
+  final Widget? child;
+  const ClipRRect({this.borderRadius = BorderRadius.zero, this.clipBehavior = Clip.antiAlias, this.child});
+}
+
+/// Applies an affine 2D transform before painting its child, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class Transform extends Widget {
+  final double scaleX;
+  final double scaleY;
+  final double offsetX;
+  final double offsetY;
+  final double angle;
+  final Alignment alignment;
+  final Widget? child;
+  const Transform({
+    this.scaleX = 1.0,
+    this.scaleY = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
+    this.angle = 0.0,
+    this.alignment = Alignment.center,
+    this.child,
+  });
+
+  /// Creates a widget that translates its child by `offset`.
+  factory Transform.translate({required Offset offset, Widget? child}) =>
+      Transform(offsetX: offset.dx, offsetY: offset.dy, child: child);
+
+  /// Creates a widget that scales its child uniformly or per axis around `alignment`.
+  factory Transform.scale({
+    double? scale,
+    double? scaleX,
+    double? scaleY,
+    Alignment alignment = Alignment.center,
+    Widget? child,
+  }) => Transform(
+    scaleX: scaleX ?? scale ?? 1.0,
+    scaleY: scaleY ?? scale ?? 1.0,
+    alignment: alignment,
+    child: child,
+  );
+
+  /// Creates a widget that rotates its child clockwise by `angle` radians around `alignment`.
+  factory Transform.rotate({
+    required double angle,
+    Alignment alignment = Alignment.center,
+    Widget? child,
+  }) => Transform(angle: angle, alignment: alignment, child: child);
+}
+
+/// Sizes its child to a fraction of the total available space, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class FractionallySizedBox extends Widget {
+  final Alignment alignment;
+  final double? widthFactor;
+  final double? heightFactor;
+  final Widget? child;
+  const FractionallySizedBox({
+    this.alignment = Alignment.center,
+    this.widthFactor,
+    this.heightFactor,
+    this.child,
+  });
 }
 
 /// Centers its child within itself, matching Flutter's `Center`.

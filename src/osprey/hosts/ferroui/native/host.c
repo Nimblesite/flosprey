@@ -77,13 +77,37 @@ void host_drive(const char *name, void (*done)(int status)) {
     if (host_benchmarking()) osprey_flutter_ferroui_benchStart();
 }
 
-// The Apple app ABI cannot pass FerroGradientStop by value.
+// The Apple app ABI cannot pass FerroGradientStop or FerroBuffer by value.
 void *host_stops(int64_t count) {
     return count >= 2 && count <= INT32_MAX ? calloc((size_t)count, sizeof(FerroGradientStop)) : NULL;
 }
 
-bool host_set_stop(void *stops, int64_t count, int64_t index, int64_t argb) {
+bool host_set_stop(void *stops, int64_t count, int64_t index, double offset, int64_t argb) {
     if (!stops || index < 0 || index >= count) return false;
-    ((FerroGradientStop *)stops)[index] = (FerroGradientStop){ (double)index / (count - 1), argb };
+    ((FerroGradientStop *)stops)[index] = (FerroGradientStop){ offset, argb };
     return true;
+}
+
+int64_t host_tint_bitmap(int64_t bitmap, int64_t argb, int32_t blend_mode) {
+    FerroBuffer buf = {0};
+    int64_t lock = ferro_buffer_lock((FerroHandle)bitmap, FERRO_BUFFER_READ_WRITE, &buf);
+    if (lock <= 0) return 0;
+    uint32_t ta = (uint32_t)((argb >> 24) & 0xFF), tr = (uint32_t)((argb >> 16) & 0xFF);
+    uint32_t tg = (uint32_t)((argb >> 8) & 0xFF), tb = (uint32_t)(argb & 0xFF);
+    bool bgra = buf.format == FERRO_PIXEL_BGRA8888, premul = buf.alpha == FERRO_ALPHA_PREMUL;
+    for (int32_t y = 0; y < buf.height; y++) {
+        uint8_t *row = (uint8_t *)buf.data + (size_t)y * (size_t)buf.stride;
+        for (int32_t x = 0; x < buf.width; x++) {
+            uint8_t *p = row + (size_t)x * 4;
+            uint32_t a = p[3], out_a = (ta * a + 127) / 255;
+            uint32_t r = bgra ? p[2] : p[0], g = p[1], b = bgra ? p[0] : p[2];
+            uint32_t out_r = blend_mode == 1 ? (((r * tr + 127) / 255) * ta + 127) / 255 : (premul ? (tr * out_a + 127) / 255 : tr);
+            uint32_t out_g = blend_mode == 1 ? (((g * tg + 127) / 255) * ta + 127) / 255 : (premul ? (tg * out_a + 127) / 255 : tg);
+            uint32_t out_b = blend_mode == 1 ? (((b * tb + 127) / 255) * ta + 127) / 255 : (premul ? (tb * out_a + 127) / 255 : tb);
+            p[0] = (uint8_t)(bgra ? out_b : out_r); p[1] = (uint8_t)out_g;
+            p[2] = (uint8_t)(bgra ? out_r : out_b); p[3] = (uint8_t)out_a;
+        }
+    }
+    ferro_buffer_release(lock);
+    return 1;
 }

@@ -86,15 +86,99 @@ class DrawText extends DrawOp {
   const DrawText(this.x, this.y, this.fontSize, this.color, this.run);
 }
 
-/// Decoded asset image stretched into `(x, y, width, height)` at `opacity` (0..1).
+/// Visual styling of a `DrawImage` command: asset path, tint ARGB (0 = none), blend/fit/repeat codes, alignment.
+class ImagePaint {
+  final String asset;
+  final int color;
+  final int blend;
+  final int fit;
+  final int repeat;
+  final double alignX;
+  final double alignY;
+  const ImagePaint(this.asset, this.color, this.blend, this.fit, this.repeat, this.alignX, this.alignY);
+}
+
+int _blendCode(BlendMode mode) => switch (mode) {
+  BlendMode.srcIn => 0,
+  BlendMode.modulate => 1,
+};
+
+int _fitCode(BoxFit fit) => switch (fit) {
+  BoxFit.fill => 0,
+  BoxFit.contain => 1,
+  BoxFit.cover => 2,
+  BoxFit.fitWidth => 3,
+  BoxFit.fitHeight => 4,
+  BoxFit.none => 5,
+  BoxFit.scaleDown => 6,
+};
+
+int _repeatCode(ImageRepeat repeat) => switch (repeat) {
+  ImageRepeat.noRepeat => 0,
+  ImageRepeat.repeat => 1,
+  ImageRepeat.repeatX => 2,
+  ImageRepeat.repeatY => 3,
+};
+
+/// Decoded asset image drawn into `(x, y, width, height)` at `opacity` (0..1) with `paint`.
 class DrawImage extends DrawOp {
   final double x;
   final double y;
   final double width;
   final double height;
-  final String asset;
+  final ImagePaint paint;
   final double opacity;
-  const DrawImage(this.x, this.y, this.width, this.height, this.asset, this.opacity);
+  const DrawImage(this.x, this.y, this.width, this.height, this.paint, this.opacity);
+}
+
+/// Push/pop canvas layer command (`kind`: 0=pop, 1=clipRect, 2=clipRRect(x,y,w,h,tl,tr,br,bl), 3=opacity, 4=transform, 5=dropShadow).
+class CanvasLayer {
+  final int kind;
+  final double a;
+  final double b;
+  final double c;
+  final double d;
+  final double e;
+  final double f;
+  final double g;
+  final double h;
+  final int color;
+  const CanvasLayer(this.kind, this.a, this.b, this.c, this.d, this.e, this.f, this.g, this.h, this.color);
+}
+
+CanvasLayer _popLayer() => const CanvasLayer(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
+
+/// Canvas layer push/pop operation (`Canvas.save`/`saveLayer`/`clipRect`/`clipRRect`/`transform`/`restore`).
+class DrawLayer extends DrawOp {
+  final CanvasLayer layer;
+  const DrawLayer(this.layer);
+}
+
+/// Deferred render-node layer state resolved against the node's final painted `(x, y, size)`.
+sealed class NodeLayer {}
+
+class _NodeClipRect extends NodeLayer {
+  const _NodeClipRect();
+}
+
+class _NodeClipRRect extends NodeLayer {
+  final BorderRadius borderRadius;
+  const _NodeClipRRect(this.borderRadius);
+}
+
+class _NodeOpacity extends NodeLayer {
+  final double opacity;
+  const _NodeOpacity(this.opacity);
+}
+
+class _NodeTransform extends NodeLayer {
+  final double scaleX;
+  final double scaleY;
+  final double offsetX;
+  final double offsetY;
+  final double angle;
+  final Alignment alignment;
+  const _NodeTransform(this.scaleX, this.scaleY, this.offsetX, this.offsetY, this.angle, this.alignment);
 }
 
 /// How a line is set: its `text`, or the icon glyph `codePoint` when that is not 0, in `fontFamily`
@@ -123,8 +207,10 @@ class RenderNode {
   final int borderColor;
   final double borderWidth;
   final TextRun? text;
-  final String? imageAsset;
+  final List<Shadow> textShadows;
+  final ImagePaint? image;
   final LinearGradient? gradient;
+  final NodeLayer? layer;
   final double opacity;
   final bool enabled;
   final bool checked;
@@ -142,8 +228,10 @@ class RenderNode {
     this.borderColor = 0x00000000,
     this.borderWidth = 0.0,
     this.text,
-    this.imageAsset,
+    this.textShadows = const [],
+    this.image,
     this.gradient,
+    this.layer,
     this.opacity = 1.0,
     this.enabled = false,
     this.checked = false,
@@ -167,8 +255,10 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     borderColor: node.borderColor,
     borderWidth: node.borderWidth,
     text: node.text,
-    imageAsset: node.imageAsset,
+    textShadows: node.textShadows,
+    image: node.image,
     gradient: node.gradient,
+    layer: node.layer,
     opacity: node.opacity,
     enabled: node.enabled,
     checked: node.checked,
@@ -211,6 +301,7 @@ TextStyle _mergedStyle(TextStyle style, BuildContext ctx) {
     letterSpacing: style.letterSpacing ?? inherited.letterSpacing,
     height: style.height ?? inherited.height,
     leadingDistribution: style.leadingDistribution ?? inherited.leadingDistribution,
+    shadows: style.shadows ?? inherited.shadows,
   );
 }
 
@@ -228,6 +319,7 @@ RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spac
     color: s.color,
     fontSize: s.fontSize,
     text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight, letterSpacing: spacing, baseline: line.baseline),
+    textShadows: s.shadows ?? const [],
   );
 }
 
@@ -355,6 +447,113 @@ RenderNode _layoutText(
   return _textRun(w, 'Text', data, s, spacing, ctx, constraints);
 }
 
+class _StyledPiece {
+  final String text;
+  final TextStyle style;
+  const _StyledPiece(this.text, this.style);
+}
+
+class _SpanSplitAcc {
+  final List<List<_StyledPiece>> lines;
+  final List<_StyledPiece> cur;
+  const _SpanSplitAcc(this.lines, this.cur);
+}
+
+class _PlacedRowAcc {
+  final List<RenderNode> nodes;
+  final double x;
+  const _PlacedRowAcc(this.nodes, this.x);
+}
+
+TextStyle _mergeSpanStyle(TextStyle parent, TextStyle? own) => switch (own) {
+  Some(value: final s) => TextStyle(
+    fontSize: s.fontSize,
+    color: s.color,
+    weight: s.weight,
+    fontWeight: s.fontWeight ?? parent.fontWeight,
+    fontFamily: s.fontFamily ?? parent.fontFamily,
+    letterSpacing: s.letterSpacing ?? parent.letterSpacing,
+    height: s.height ?? parent.height,
+    leadingDistribution: s.leadingDistribution ?? parent.leadingDistribution,
+    shadows: s.shadows ?? parent.shadows,
+  ),
+  null => parent,
+};
+
+List<_StyledPiece> _flattenSpan(TextSpan span, TextStyle inherited, List<_StyledPiece> acc) {
+  final style = _mergeSpanStyle(inherited, span.style);
+  final withOwn = switch (span.text) {
+    Some(value: final t) => length(t) > 0 ? listAppend(acc, _StyledPiece(t, style)) : acc,
+    null => acc,
+  };
+  return switch (span.children) {
+    Some(value: final kids) => foldList(kids, withOwn, (out, child) => _flattenSpan(child, style, out)),
+    null => withOwn,
+  };
+}
+
+_SpanSplitAcc _appendParts(_SpanSplitAcc acc, List<String> parts, TextStyle style, int idx) {
+  return switch (listGet(parts, idx)) {
+    Error(message: _) => acc,
+    Success(value: final part) => _appendParts(
+      _SpanSplitAcc(
+        idx > 0 ? listAppend(acc.lines, acc.cur) : acc.lines,
+        length(part) > 0
+            ? listAppend(idx > 0 ? <_StyledPiece>[] : acc.cur, _StyledPiece(part, style))
+            : (idx > 0 ? <_StyledPiece>[] : acc.cur),
+      ),
+      parts,
+      style,
+      satAdd(idx, 1),
+    ),
+  };
+}
+
+List<String> _splitNewlines(String text) => switch (split(text, '\n')) {
+  Success(value: final parts) => parts,
+  Error(message: _) => [text],
+};
+
+List<List<_StyledPiece>> _splitSpanLines(List<_StyledPiece> pieces) {
+  final splitAcc = foldList(pieces, const _SpanSplitAcc([], []), (acc, p) => _appendParts(acc, _splitNewlines(p.text), p.style, 0));
+  return listLength(splitAcc.cur) > 0 || listLength(splitAcc.lines) == 0
+      ? listAppend(splitAcc.lines, splitAcc.cur)
+      : splitAcc.lines;
+}
+
+double _runBaseline(RenderNode r) => switch (r.text) {
+  Some(value: final run) => run.baseline,
+  null => r.size.height,
+};
+
+RenderNode _layoutSpanLine(Widget w, List<_StyledPiece> line, BuildContext ctx, BoxConstraints loose) {
+  final List<RenderNode> runs = mapList(line, (p) => _textRun(w, 'RichTextSpan', p.text, p.style, p.style.letterSpacing ?? 0.0, ctx, loose));
+  final lineW = _sumWidth(runs);
+  final maxBase = foldList(runs, 0.0, (double m, RenderNode r) => _runBaseline(r) > m ? _runBaseline(r) : m);
+  final maxDesc = foldList(runs, 0.0, (double m, RenderNode r) => (r.size.height - _runBaseline(r)) > m ? (r.size.height - _runBaseline(r)) : m);
+  final placed = foldList(runs, const _PlacedRowAcc([], 0.0), (_PlacedRowAcc acc, RenderNode r) =>
+    _PlacedRowAcc(listAppend(acc.nodes, _shiftNode(r, Offset(dx: acc.x, dy: maxBase - _runBaseline(r)))), acc.x + r.size.width));
+  return RenderNode(widget: w, kind: 'RichTextLine', size: Size(width: lineW, height: maxBase + maxDesc), children: placed.nodes);
+}
+
+RenderNode _layoutRichText(Widget w, TextSpan root, TextAlign textAlign, BuildContext ctx, BoxConstraints constraints) {
+  final base = ctx.textStyle ?? defaultTextStyle();
+  final pieces = _flattenSpan(root, base, []);
+  final lines = _splitSpanLines(pieces);
+  final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
+  final List<RenderNode> lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
+  final maxW = _maxWidth(lineNodes);
+  final boxW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : maxW;
+  final placed = _stackLines(lineNodes, textAlign, boxW, 0.0, 0, []);
+  return RenderNode(
+    widget: w,
+    kind: 'RichText',
+    size: constrainSize(constraints, Size(width: boxW, height: _sumHeight(lineNodes))),
+    color: Colors.transparent,
+    children: placed,
+  );
+}
+
 /// An icon is one glyph of the Material Icons font in a square line box, its baseline at the bottom.
 RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildContext ctx, BoxConstraints constraints) {
   final dim = size ?? 24.0;
@@ -368,10 +567,10 @@ RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildC
   );
 }
 
-/// An asset image stretched into its requested `(width, height)` (or bounded constraints) at `opacity`.
+/// An asset image laid out into its requested `(width, height)` (or bounded constraints) with `paint` and `opacity`.
 RenderNode _layoutImage(
   Widget w,
-  String asset,
+  ImagePaint paint,
   double? width,
   double? height,
   Animation<double>? opacity,
@@ -387,15 +586,46 @@ RenderNode _layoutImage(
     widget: w,
     kind: 'Image',
     size: constrainSize(constraints, Size(width: width ?? defW, height: height ?? defH)),
-    imageAsset: asset,
+    image: paint,
     opacity: alpha,
   );
+}
+
+RenderNode _layoutLayer(Widget w, String kind, NodeLayer layer, Widget? child, BuildContext ctx, BoxConstraints constraints) {
+  final inner = _layoutOptional(child, ctx, constraints);
+  return RenderNode(widget: w, kind: kind, size: inner.size, layer: layer, children: [inner]);
+}
+
+RenderNode _layoutFractionallySized(
+  Widget w,
+  Alignment alignment,
+  double? wf,
+  double? hf,
+  Widget? child,
+  BuildContext ctx,
+  BoxConstraints constraints,
+) {
+  final outer = constrainSize(constraints, Size(width: constraints.maxWidth, height: constraints.maxHeight));
+  final cw = switch (wf) {
+    Some(value: final f) => outer.width * f,
+    null => outer.width,
+  };
+  final ch = switch (hf) {
+    Some(value: final f) => outer.height * f,
+    null => outer.height,
+  };
+  final inner = _layoutOptional(child, ctx, BoxConstraints.tight(Size(width: cw, height: ch)));
+  final dx = (outer.width - inner.size.width) * (alignment.x + 1.0) * 0.5;
+  final dy = (outer.height - inner.size.height) * (alignment.y + 1.0) * 0.5;
+  return RenderNode(widget: w, kind: 'FractionallySizedBox', size: outer, children: [_shiftNode(inner, Offset(dx: dx, dy: dy))]);
 }
 
 RenderNode _layoutAlign(Widget w, String kind, Alignment alignment, Widget? child, BuildContext ctx, BoxConstraints constraints) {
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
   final inner = _layoutOptional(child, ctx, loose);
-  final outer = constrainSize(constraints, Size(width: constraints.maxWidth, height: constraints.maxHeight));
+  final prefW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : inner.size.width;
+  final prefH = constraints.maxHeight < 100000.0 ? constraints.maxHeight : inner.size.height;
+  final outer = constrainSize(constraints, Size(width: prefW, height: prefH));
   final dx = (outer.width - inner.size.width) * (alignment.x + 1.0) * 0.5;
   final dy = (outer.height - inner.size.height) * (alignment.y + 1.0) * 0.5;
   return RenderNode(
@@ -482,8 +712,10 @@ RenderNode _layoutContainer(
       ? BoxConstraints.loose(Size(width: innerBox.maxWidth, height: innerBox.maxHeight))
       : innerBox;
   final inner = _layoutOptional(child, ctx, childBox);
-  final boxW = width ?? (_isPresent(alignment) ? constraints.maxWidth : inner.size.width + edgeInsetsHorizontal(pad));
-  final boxH = height ?? (_isPresent(alignment) ? constraints.maxHeight : inner.size.height + edgeInsetsVertical(pad));
+  final expandW = _isPresent(alignment) && constraints.maxWidth < 100000.0;
+  final expandH = _isPresent(alignment) && constraints.maxHeight < 100000.0;
+  final boxW = width ?? (expandW ? constraints.maxWidth : inner.size.width + edgeInsetsHorizontal(pad));
+  final boxH = height ?? (expandH ? constraints.maxHeight : inner.size.height + edgeInsetsVertical(pad));
   final outSize = constrainSize(constraints, Size(width: boxW, height: boxH));
   final shift = _containerChildShift(alignment, outSize, pad, inner.size);
   final border = _decorBorder(decoration);
@@ -606,8 +838,8 @@ bool _childFlexTight(Widget item) => switch (item) {
 BoxConstraints _flexChildBox(FlexProps flex, BoxConstraints constraints) {
   final stretch = flex.crossAxisAlignment == CrossAxisAlignment.stretch;
   return flex.vertical
-      ? BoxConstraints(minWidth: stretch ? constraints.maxWidth : 0.0, maxWidth: constraints.maxWidth, minHeight: 0.0, maxHeight: constraints.maxHeight)
-      : BoxConstraints(minWidth: 0.0, maxWidth: constraints.maxWidth, minHeight: stretch ? constraints.maxHeight : 0.0, maxHeight: constraints.maxHeight);
+      ? BoxConstraints(minWidth: stretch ? constraints.maxWidth : 0.0, maxWidth: constraints.maxWidth, minHeight: 0.0, maxHeight: 1000000.0)
+      : BoxConstraints(minWidth: 0.0, maxWidth: 1000000.0, minHeight: stretch ? constraints.maxHeight : 0.0, maxHeight: constraints.maxHeight);
 }
 
 BoxConstraints _allocatedFlexBox(FlexProps flex, BoxConstraints base, double share, bool tight) {
@@ -688,7 +920,7 @@ RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps f
   final used = (flex.vertical ? _sumHeight(laid) : _sumWidth(laid)) + gaps;
   final thick = flex.vertical ? _maxWidth(laid) : _maxHeight(laid);
   final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
-  final extent = flex.mainAxisSize == MainAxisSize.max ? limit : used;
+  final extent = flex.mainAxisSize == MainAxisSize.max && limit < 100000.0 ? limit : used;
   final size = constrainSize(constraints, flex.vertical ? Size(width: thick, height: extent) : Size(width: extent, height: thick));
   final free = (flex.vertical ? size.height : size.width) - used;
   return RenderNode(
@@ -1009,10 +1241,12 @@ RenderNode _layoutScaffold(
   final navH = hasNav ? 56.0 : 0.0;
   final bodyH = height - barH - navH;
   final kids0 = hasBar ? [_layoutOptional(appBar, ctx, BoxConstraints.tight(Size(width: width, height: barH)))] : [];
-  final bodyNode = _shiftNode(
-    _layoutOptional(body, ctx, BoxConstraints.loose(Size(width: width, height: bodyH < 0.0 ? 0.0 : bodyH))),
-    Offset(dx: 0.0, dy: barH),
-  );
+  final safeBodyH = bodyH < 0.0 ? 0.0 : bodyH;
+  final rawBody = _layoutOptional(body, ctx, BoxConstraints.loose(Size(width: width, height: safeBodyH)));
+  final clippedBody = rawBody.size.height > safeBodyH || rawBody.size.width > width
+      ? RenderNode(widget: const ClipRect(), kind: 'ClipRect', size: Size(width: width, height: safeBodyH), layer: const _NodeClipRect(), children: [rawBody])
+      : rawBody;
+  final bodyNode = _shiftNode(clippedBody, Offset(dx: 0.0, dy: barH));
   final kids1 = listAppend(kids0, bodyNode);
   final kids2 = _isPresent(fab)
       ? listAppend(kids1, _shiftNode(_layoutOptional(fab, ctx, BoxConstraints.loose(Size(width: width, height: height))), Offset(dx: width - 72.0, dy: height - navH - 72.0)))
@@ -1227,9 +1461,25 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Text(data: final d, style: final s, textDirection: _, overflow: final of, textAlign: final ta, softWrap: final sw) =>
       _layoutText(widget, d, s, of, ta, sw, ctx, constraints),
     SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, null, null, ctx, constraints),
+    RichText(text: final ts, textAlign: final ta, textDirection: _, softWrap: _, overflow: _) =>
+      _layoutRichText(widget, ts, ta, ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
-    Image(asset: final path, width: final w, height: final h, opacity: final op) => _layoutImage(widget, path, w, h, op, constraints),
-    FadeTransition(opacity: _, child: final ch) => _layoutOptional(ch, ctx, constraints),
+    Image(asset: final path, width: final w, height: final h, opacity: final op, color: final c, colorBlendMode: final bm, fit: final f, repeat: final rep, alignment: final al) =>
+      _layoutImage(widget, ImagePaint(path, c?.value ?? 0, _blendCode(bm ?? BlendMode.srcIn), _fitCode(f ?? BoxFit.fill), _repeatCode(rep), al.x, al.y), w, h, op, constraints),
+    Opacity(opacity: final op, child: final ch) =>
+      _layoutLayer(widget, 'Opacity', _NodeOpacity(_clampRange(op, 0.0, 1.0)), ch, ctx, constraints),
+    ClipRect(clipBehavior: final cb, child: final ch) =>
+      cb == Clip.none ? _wrapChild(widget, 'ClipRect', _layoutOptional(ch, ctx, constraints))
+          : _layoutLayer(widget, 'ClipRect', const _NodeClipRect(), ch, ctx, constraints),
+    ClipRRect(borderRadius: final br, clipBehavior: final cb, child: final ch) =>
+      cb == Clip.none ? _wrapChild(widget, 'ClipRRect', _layoutOptional(ch, ctx, constraints))
+          : _layoutLayer(widget, 'ClipRRect', _NodeClipRRect(br), ch, ctx, constraints),
+    Transform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al, child: final ch) =>
+      _layoutLayer(widget, 'Transform', _NodeTransform(sx, sy, tx, ty, a, al), ch, ctx, constraints),
+    FractionallySizedBox(alignment: final al, widthFactor: final wf, heightFactor: final hf, child: final ch) =>
+      _layoutFractionallySized(widget, al, wf, hf, ch, ctx, constraints),
+    FadeTransition(opacity: final op, child: final ch) =>
+      _layoutLayer(widget, 'FadeTransition', _NodeOpacity(_clampRange(op.value, 0.0, 1.0)), ch, ctx, constraints),
     Center(child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, constraints),
     Align(alignment: final a, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, constraints),
     Padding(padding: final p, child: final ch) => _layoutPadding(widget, p, ch, ctx, constraints),
@@ -1494,9 +1744,61 @@ List<DrawOp> paintRenderTree(RenderNode root) => _paintNode(root, 0.0, 0.0, []);
 List<DrawOp> _paintNode(RenderNode node, double ox, double oy, List<DrawOp> acc) {
   final x = ox + node.offset.dx;
   final y = oy + node.offset.dy;
+  return switch (node.layer) {
+    Some(value: final l) => _paintLayered(node, l, x, y, acc),
+    null => _paintUnlayered(node, x, y, acc),
+  };
+}
+
+List<DrawOp> _paintLayered(RenderNode node, NodeLayer layer, double x, double y, List<DrawOp> acc) {
+  return switch (layer) {
+    _NodeOpacity(opacity: final op) => op <= 0.0
+        ? acc
+        : (op >= 1.0 ? _paintUnlayered(node, x, y, acc) : _wrapLayer(node, CanvasLayer(3, op, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0), x, y, acc)),
+    _NodeClipRect() => _wrapLayer(node, CanvasLayer(1, x, y, node.size.width, node.size.height, 0.0, 0.0, 0.0, 0.0, 0), x, y, acc),
+    _NodeClipRRect(borderRadius: final br) => _wrapLayer(
+      node,
+      br.topLeft.x > 0.0 || br.topRight.x > 0.0 || br.bottomRight.x > 0.0 || br.bottomLeft.x > 0.0
+          ? CanvasLayer(2, x, y, node.size.width, node.size.height, br.topLeft.x, br.topRight.x, br.bottomRight.x, br.bottomLeft.x, 0)
+          : CanvasLayer(1, x, y, node.size.width, node.size.height, 0.0, 0.0, 0.0, 0.0, 0),
+      x,
+      y,
+      acc,
+    ),
+    _NodeTransform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al) =>
+      _wrapLayer(node, _transformLayer(sx, sy, tx, ty, a, al, x, y, node.size), x, y, acc),
+  };
+}
+
+CanvasLayer _transformLayer(
+  double sx,
+  double sy,
+  double tx,
+  double ty,
+  double angle,
+  Alignment alignment,
+  double x,
+  double y,
+  Size size,
+) {
+  final px = x + size.width * (alignment.x + 1.0) * 0.5;
+  final py = y + size.height * (alignment.y + 1.0) * 0.5;
+  final c = angle == 0.0 ? 1.0 : cos(angle);
+  final s = angle == 0.0 ? 0.0 : sin(angle);
+  final m11 = sx * c;
+  final m12 = sx * s;
+  final m21 = -sy * s;
+  final m22 = sy * c;
+  return CanvasLayer(4, m11, m12, m21, m22, px + tx - (m11 * px + m21 * py), py + ty - (m12 * px + m22 * py), 0.0, 0.0, 0);
+}
+
+List<DrawOp> _wrapLayer(RenderNode node, CanvasLayer push, double x, double y, List<DrawOp> acc) =>
+    listAppend(_paintUnlayered(node, x, y, listAppend(acc, DrawLayer(push))), DrawLayer(_popLayer()));
+
+List<DrawOp> _paintUnlayered(RenderNode node, double x, double y, List<DrawOp> acc) {
   final painted = switch (node.text) {
     // A node that carries text paints glyphs in its colour, never a box.
-    Some(value: final run) => listAppend(acc, DrawText(x: x, y: y, fontSize: node.fontSize, color: node.color, run: run)),
+    Some(value: final run) => _paintText(node, run, x, y, acc),
     null => _paintSurface(node, x, y, acc),
   };
   final withKids = foldList(node.children, painted, (ops, child) => _paintNode(child, x, y, ops));
@@ -1505,10 +1807,19 @@ List<DrawOp> _paintNode(RenderNode node, double ox, double oy, List<DrawOp> acc)
       : withKids;
 }
 
+List<DrawOp> _paintText(RenderNode node, TextRun run, double x, double y, List<DrawOp> acc) {
+  final pushed = foldList(node.textShadows, acc, (ops, sh) => listAppend(
+    ops,
+    DrawLayer(CanvasLayer(5, sh.offset.dx, sh.offset.dy, sh.blurRadius, x, y, node.size.width, node.size.height, 0.0, sh.color.value)),
+  ));
+  final drawn = listAppend(pushed, DrawText(x: x, y: y, fontSize: node.fontSize, color: node.color, run: run));
+  return foldList(node.textShadows, drawn, (ops, _) => listAppend(ops, DrawLayer(_popLayer())));
+}
+
 List<DrawOp> _paintSurface(RenderNode node, double x, double y, List<DrawOp> acc) {
-  return switch (node.imageAsset) {
-    Some(value: final path) => node.opacity > 0.0 && node.size.width > 0.0 && node.size.height > 0.0
-        ? listAppend(acc, DrawImage(x: x, y: y, width: node.size.width, height: node.size.height, asset: path, opacity: node.opacity))
+  return switch (node.image) {
+    Some(value: final img) => node.opacity > 0.0 && node.size.width > 0.0 && node.size.height > 0.0
+        ? listAppend(acc, DrawImage(x: x, y: y, width: node.size.width, height: node.size.height, paint: img, opacity: node.opacity))
         : acc,
     null => _paintBox(node, x, y, acc),
   };
@@ -1539,8 +1850,9 @@ List<T> mapDrawOps<T>(
   T Function(double, double, double, double, double, double, int, int) onShadow,
   T Function(double, double, double, int, int) onCircle,
   T Function(TextRun, double, double, double, int, int) onText,
-  T Function(String, double, double, double, double, double, int) onImage,
+  T Function(ImagePaint, double, double, double, double, double, int) onImage,
   T Function(LinearGradient, double, double, double, double, double, int) onGradient,
+  T Function(CanvasLayer, int) onLayer,
 ) {
   return foldList(ops, <T>[], (shapes, op) {
     final depth = listLength(shapes);
@@ -1555,10 +1867,11 @@ List<T> mapDrawOps<T>(
         onCircle(cx, cy, r, c, depth),
       DrawText(x: final x, y: final y, fontSize: final sz, color: final c, run: final run) =>
         onText(run, x, y, sz, c, depth),
-      DrawImage(x: final x, y: final y, width: final w, height: final h, asset: final a, opacity: final op) =>
-        onImage(a, x, y, w, h, op, depth),
+      DrawImage(x: final x, y: final y, width: final w, height: final h, paint: final img, opacity: final op) =>
+        onImage(img, x, y, w, h, op, depth),
       DrawGradient(x: final x, y: final y, width: final w, height: final h, radius: final r, gradient: final g) =>
         onGradient(g, x, y, w, h, r, depth),
+      DrawLayer(layer: final l) => onLayer(l, depth),
     });
   });
 }

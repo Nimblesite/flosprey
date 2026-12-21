@@ -197,6 +197,48 @@ int _weightOf(FontWeight? fontWeight, int weight) => switch (fontWeight) {
   null => weight,
 };
 
+/// A single shadow cast behind text or shapes, matching `dart:ui`'s `Shadow`.
+class Shadow {
+  final Color color;
+  final Offset offset;
+  final double blurRadius;
+  const Shadow({this.color = const Color(0xFF000000), this.offset = Offset.zero, this.blurRadius = 0.0});
+}
+
+/// An immutable span of text with an optional style and child spans, ported from
+/// `packages/flutter/lib/src/painting/text_span.dart`.
+class TextSpan {
+  final String? text;
+  final List<TextSpan>? children;
+  final TextStyle? style;
+  const TextSpan({this.text, this.children, this.style});
+}
+
+/// How an image should be inscribed into another box, matching Flutter's `BoxFit`.
+enum BoxFit {
+  fill,
+  contain,
+  cover,
+  fitWidth,
+  fitHeight,
+  none,
+  scaleDown,
+}
+
+/// How to paint any portions of a box not covered by an image, matching Flutter's `ImageRepeat`.
+enum ImageRepeat {
+  repeat,
+  repeatX,
+  repeatY,
+  noRepeat,
+}
+
+/// Algorithms to use when painting an image with a color filter, matching `dart:ui`'s `BlendMode`.
+enum BlendMode {
+  srcIn,
+  modulate,
+}
+
 /// Text styling attributes.
 class TextStyle {
   final double fontSize;
@@ -207,6 +249,7 @@ class TextStyle {
   final double? letterSpacing;
   final double? height;
   final TextLeadingDistribution? leadingDistribution;
+  final List<Shadow>? shadows;
   const TextStyle({
     this.fontSize = 14.0,
     this.color = 0xFF000000,
@@ -216,18 +259,30 @@ class TextStyle {
     this.letterSpacing,
     this.height,
     this.leadingDistribution,
+    this.shadows,
   }) : weight = _weightOf(fontWeight, weight);
 
-  /// This style in another `color`.
-  TextStyle copyWith({required int color}) => TextStyle(
-    fontSize: fontSize,
-    color: color,
-    weight: weight,
-    fontWeight: fontWeight,
-    fontFamily: fontFamily,
-    letterSpacing: letterSpacing,
-    height: height,
-    leadingDistribution: leadingDistribution,
+  /// This style with selected fields overridden.
+  TextStyle copyWith({
+    int? color,
+    double? fontSize,
+    int? weight,
+    FontWeight? fontWeight,
+    String? fontFamily,
+    double? letterSpacing,
+    double? height,
+    TextLeadingDistribution? leadingDistribution,
+    List<Shadow>? shadows,
+  }) => TextStyle(
+    fontSize: fontSize ?? this.fontSize,
+    color: color ?? this.color,
+    weight: weight ?? this.weight,
+    fontWeight: fontWeight ?? this.fontWeight,
+    fontFamily: fontFamily ?? this.fontFamily,
+    letterSpacing: letterSpacing ?? this.letterSpacing,
+    height: height ?? this.height,
+    leadingDistribution: leadingDistribution ?? this.leadingDistribution,
+    shadows: shadows ?? this.shadows,
   );
 }
 
@@ -323,6 +378,7 @@ enum MainAxisSize {
 
 /// A radius for either circular or elliptical shapes, matching `dart:ui`'s `Radius`.
 class Radius {
+  static const Radius zero = Radius(0.0, 0.0);
   final double x;
   final double y;
   const Radius(this.x, this.y);
@@ -334,6 +390,12 @@ class Radius {
 
 /// An immutable set of radii for each corner of a rectangle, matching `BorderRadius`.
 class BorderRadius {
+  static const BorderRadius zero = BorderRadius(
+    Radius(0.0, 0.0),
+    Radius(0.0, 0.0),
+    Radius(0.0, 0.0),
+    Radius(0.0, 0.0),
+  );
   final Radius topLeft;
   final Radius topRight;
   final Radius bottomLeft;
@@ -348,6 +410,25 @@ class BorderRadius {
   );
   /// Creates a border radius where all corners are circular with `radius`.
   factory BorderRadius.circular(double radius) => BorderRadius.all(Radius.circular(radius));
+  /// Creates a vertically symmetric border radius where top and bottom corners share radii.
+  factory BorderRadius.vertical({Radius top = Radius.zero, Radius bottom = Radius.zero}) => BorderRadius(
+    topLeft: top,
+    topRight: top,
+    bottomLeft: bottom,
+    bottomRight: bottom,
+  );
+  /// Creates a border radius with only the given non-zero corners.
+  factory BorderRadius.only({
+    Radius topLeft = Radius.zero,
+    Radius topRight = Radius.zero,
+    Radius bottomLeft = Radius.zero,
+    Radius bottomRight = Radius.zero,
+  }) => BorderRadius(
+    topLeft: topLeft,
+    topRight: topRight,
+    bottomLeft: bottomLeft,
+    bottomRight: bottomRight,
+  );
 }
 
 /// A side of a border of a box, matching Flutter's `BorderSide`.
@@ -623,10 +704,16 @@ class ChannelBuffers {
 /// Global channel buffer singleton, ported from `dart:ui`.
 final ChannelBuffers channelBuffers = const ChannelBuffers();
 
-/// Flutter's linear gradient with evenly spaced colors.
+/// Flutter's linear gradient with optional normalized stop offsets (`0.0` to `1.0`).
 class LinearGradient {
   final Alignment begin;
   final Alignment end;
   final List<Color> colors;
-  const LinearGradient({this.begin = Alignment.centerLeft, this.end = Alignment.centerRight, required this.colors});
+  final List<double>? stops;
+  const LinearGradient({
+    this.begin = Alignment.centerLeft,
+    this.end = Alignment.centerRight,
+    required this.colors,
+    this.stops,
+  });
 }

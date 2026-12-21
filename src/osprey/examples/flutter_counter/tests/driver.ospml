@@ -44,8 +44,9 @@ extract ops = Rendering::mapDrawOps (
     \(x, y, _, _, _, _, _, _) => plainProbe (x, y),
     \(cx, cy, _, _, _) => plainProbe (cx, cy),
     \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = run.text, probeX = x + 2.0, probeY = y + 2.0),
-    \(asset, x, y, _, _, _, _) => Probe(probeKind = 3, probeText = asset, probeX = x, probeY = y),
-    \(_, x, y, _, _, _, _) => plainProbe (x, y)
+    \(paint, x, y, _, _, _, _) => Probe(probeKind = 3, probeText = paint.asset, probeX = x, probeY = y),
+    \(_, x, y, _, _, _, _) => plainProbe (x, y),
+    \(_, _) => plainProbe (0.0, 0.0)
 )
 
 countStep (acc, p, label) = match p.probeKind == 1 && p.probeText == label

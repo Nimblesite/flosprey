@@ -93,8 +93,9 @@ _frame() {
     (_x, _y, _w, _h, _r, _e, _c, _d) => 'shadow',
     (_cx, _cy, _r, _c, _d) => 'disc',
     (run, _x, _y, _sz, _c, _d) => run.text,
-    (asset, x, y, w, h, op, _d) => 'img@$asset:$x,$y+$w,$h@$op',
+    (img, x, y, w, h, op, _d) => 'img@${img.asset}:${img.color}/${img.fit}/${img.repeat}:$x,$y+$w,$h@$op',
     (_g, x, y, w, h, _r, _d) => "gradient@$x,$y+$w,$h",
+    (l, _d) => 'layer#${l.kind}@${l.a},${l.b}',
   );
   return foldList(shapes, '', (acc, shape) => '$acc[$shape]');
 }
@@ -199,10 +200,73 @@ main() {
           Image.asset('assets/hidden.png', width: 40.0, height: 40.0, opacity: const Animation<double>(0.0)),
           Positioned(left: 0.0, top: 160.0, width: 300.0, height: 40.0, child: DecoratedBox(
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-              colors: [Color(0x0016184D), Color(0xFF16184D)])))),
+              colors: [Color(0x0016184D), Color(0xFF16184D)], stops: const [0.3, 1.0])))),
         ],
       ),
     ));
     print('img: ${_frame()}');
+    // Layers: ClipRect, ClipRRect, Opacity (0/0.5/1), Transform.scale(neg=flip)/translate/rotate, FractionallySizedBox, Image color/fit/repeat, RichText spans, TextStyle shadows.
+    setSurface(const Size(200.0, 120.0));
+    runApp(MaterialApp(
+      home: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRect(child: Transform.scale(
+            scaleX: -1.5,
+            scaleY: 1.5,
+            child: Image.asset('assets/tex.png', color: const Color(0xFF688750), fit: BoxFit.contain, repeat: ImageRepeat.repeat, alignment: Alignment.topCenter, opacity: AlwaysStoppedAnimation<double>(0.8)),
+          )),
+          Opacity(opacity: 0.0, child: const Text('Hidden')),
+          Opacity(opacity: 0.5, child: ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(60.0)),
+            child: Transform.translate(offset: const Offset(4.0, 8.0), child: const Text('Half', style: TextStyle(shadows: [Shadow(color: Color(0x80000000), offset: Offset(0.0, 2.0), blurRadius: 4.0)]))),
+          )),
+          FractionallySizedBox(
+            alignment: Alignment.bottomCenter,
+            heightFactor: 0.5,
+            child: RichText(
+              textAlign: TextAlign.center,
+              text: const TextSpan(
+                style: TextStyle(fontSize: 32.0, color: Colors.white),
+                children: [
+                  TextSpan(text: 'Pyramids\n'),
+                  TextSpan(text: 'of ', style: TextStyle(fontSize: 16.0)),
+                  TextSpan(text: 'Giza'),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ));
+    print('layers: ${_frame()}');
+    // Regression: Container(width: 78, alignment: center) with height: null inside Row inside Column must shrink-wrap vertically, not stretch to viewport height.
+    setSurface(const Size(360.0, 600.0));
+    runApp(MaterialApp(
+      home: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8.0,
+        children: [
+          Container(
+            padding: EdgeInsets.all(10.0),
+            color: 0xFF222222,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12.0,
+              children: [
+                Container(width: 78.0, alignment: Alignment.center, padding: EdgeInsets.symmetric(vertical: 5.0), color: 0xFF111111, child: const Text('1632 CE')),
+                Expanded(child: const Text('Foundation Laid', softWrap: true)),
+              ],
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.all(10.0),
+            color: 0xFF222222,
+            child: const Text('Main Dome Finished'),
+          ),
+        ],
+      ),
+    ));
+    print('timeline: ${_frame()}');
   });
 }

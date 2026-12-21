@@ -8,7 +8,7 @@ import flutter::Painting
 // A run of text: its characters (or icon code point), font, letter spacing and baseline below its top.
 type Run = Run(text : string, codePoint : int, family : string, weight : int, spacing : float, baseline : float)
 
-type Shape = RectShape(x : float, y : float, w : float, h : float, radius : float, argb : int) | StrokeShape(x : float, y : float, w : float, h : float, radius : float, width : float, argb : int) | ShadowShape(x : float, y : float, w : float, h : float, radius : float, elevation : float, argb : int) | OvalShape(cx : float, cy : float, r : float, argb : int) | TextShape(run : Run, x : float, y : float, size : float, argb : int) | ImageShape(asset : string, x : float, y : float, w : float, h : float, opacity : float) | GradientShape(gradient : Painting::LinearGradient, x : float, y : float, w : float, h : float, radius : float)
+type Shape = RectShape(x : float, y : float, w : float, h : float, radius : float, argb : int) | StrokeShape(x : float, y : float, w : float, h : float, radius : float, width : float, argb : int) | ShadowShape(x : float, y : float, w : float, h : float, radius : float, elevation : float, argb : int) | OvalShape(cx : float, cy : float, r : float, argb : int) | TextShape(run : Run, x : float, y : float, size : float, argb : int) | ImageShape(paint : Rendering::ImagePaint, x : float, y : float, w : float, h : float, opacity : float) | GradientShape(gradient : Painting::LinearGradient, x : float, y : float, w : float, h : float, radius : float) | LayerShape(layer : Rendering::CanvasLayer)
 
 runOf run = Run(text = run.text, codePoint = run.codePoint, family = run.fontFamily, weight = run.weight, spacing = run.letterSpacing, baseline = run.baseline)
 
@@ -20,6 +20,7 @@ ofDrawOps ops = Rendering::mapDrawOps (
     \(x, y, w, h, radius, elevation, argb, _) => ShadowShape(x = x, y = y, w = w, h = h, radius = radius, elevation = elevation, argb = argb),
     \(cx, cy, r, argb, _) => OvalShape(cx = cx, cy = cy, r = r, argb = argb),
     \(run, x, y, size, argb, _) => TextShape(run = runOf run, x = x, y = y, size = size, argb = argb),
-    \(asset, x, y, w, h, opacity, _) => ImageShape(asset = asset, x = x, y = y, w = w, h = h, opacity = opacity),
-    \(gradient, x, y, w, h, radius, _) => GradientShape(gradient = gradient, x = x, y = y, w = w, h = h, radius = radius)
+    \(paint, x, y, w, h, opacity, _) => ImageShape(paint = paint, x = x, y = y, w = w, h = h, opacity = opacity),
+    \(gradient, x, y, w, h, radius, _) => GradientShape(gradient = gradient, x = x, y = y, w = w, h = h, radius = radius),
+    \(layer, _) => LayerShape(layer = layer)
 )

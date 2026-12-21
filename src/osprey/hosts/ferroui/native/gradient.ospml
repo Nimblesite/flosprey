@@ -1,12 +1,18 @@
 // Osprey 0.49's Apple C ABI accepts scalar arguments and Ptr only. host.c
-// marshals the array of FerroGradientStop values for ferro_draw_linear_gradient.
+// marshals FerroGradientStop arrays and in-place FerroBuffer pixel tinting.
 namespace gradient_stops
 
 import ferroui
 
 extern host_stops (count : int) -> Ptr ![]
-extern host_set_stop (stops : Ptr, count : int, index : int, argb : int) -> bool ![]
+extern host_set_stop (stops : Ptr, count : int, index : int, offset : float, argb : int) -> bool ![]
+extern host_tint_bitmap (bitmap : int, argb : int, blendMode : int32) -> int ![]
+
+blendCode mode = match mode == 1
+    true => toInt32 1
+    false => toInt32 0
 
 allocate count = host_stops count
-put (stops, count, i, argb) = host_set_stop (stops, count, i, argb)
+put (stops, count, i, offset, argb) = host_set_stop (stops, count, i, offset, argb)
 release stops = ferroui::free stops
+tint (bitmap, argb, blendMode) = host_tint_bitmap (bitmap, argb, blendCode blendMode)
