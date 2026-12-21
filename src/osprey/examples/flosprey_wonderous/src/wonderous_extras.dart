@@ -70,32 +70,64 @@ Widget wonderAbout(Size size, double top, Widget Function(Widget) back) => Stack
 Widget collectibleIcon(MuseumObject item, double size, double alpha) =>
   Opacity(opacity: alpha, child: Image.asset('assets/images/collectibles/3.0x/${item.icon}.png', width: size, height: size));
 
-Widget _collectionTile(MuseumObject item, double width, List<String> discovered,
+bool collectionContains(List<String> ids, String id) => foldList(ids, false, (yes, found) => yes || found == id);
+
+const double collectionSectionHeight = 252.0;
+const double collectionSectionGap = 24.0;
+
+double collectionPosition(String id) => foldList(museumObjects(), 0.0, (pos, item) =>
+  item.id == id && item.icon != 'highlight' ? toFloat(item.wonderId) * (collectionSectionHeight + collectionSectionGap) : pos);
+
+Widget _collectionTile(MuseumObject item, double width, List<String> discovered, List<String> unseen,
     Widget Function(MuseumObject, Widget) open) {
-  final found = foldList(discovered, false, (yes, id) => yes || item.id == id);
-  if (!found) return SizedBox(width: width, height: 194.0,
+  if (!collectionContains(discovered, item.id)) return SizedBox(width: width, height: 194.0,
     child: Container(color: AppColors.black, alignment: Alignment.center,
       child: collectibleIcon(item, width * .66, .2)));
-  return open(item, Container(width: width, height: 194.0, padding: EdgeInsets.all(3.0),
-    color: AppColors.accent1, child: museumImage(item, width - 6.0, 188.0, BoxFit.cover)));
+  final fresh = collectionContains(unseen, item.id);
+  final inset = fresh ? 3.0 : 0.0;
+  return open(item, Container(width: width, height: 194.0, padding: EdgeInsets.all(inset),
+    color: fresh ? AppColors.accent1 : AppColors.black,
+    child: museumImage(item, width - inset * 2.0, 194.0 - inset * 2.0, BoxFit.cover)));
 }
 
-Widget wonderCollection(Size size, double top, double scroll, List<String> discovered, double elapsed,
-    Widget Function(Widget) back, Widget Function(MuseumObject, Widget) open) {
+Widget wonderCollection(Size size, double top, double scroll, List<String> discovered, List<String> explored, double elapsed,
+    Widget Function(Widget) back, Widget Function(MuseumObject, Widget) open, Widget Function(String, Widget) seek) {
   final count = listLength(discovered);
+  final unseen = filterList(discovered, (id) => !collectionContains(explored, id));
+  final unread = listLength(unseen);
   final width = (size.width - 72.0) / 3.0;
+  final listTop = top + (unread == 0 ? 52.0 : 92.0);
   return Stack(fit: StackFit.expand, children: [
     Container(color: AppColors.greyStrong),
-    placed(24.0, top + 52.0, size.width - 48.0, size.height - top - 132.0, ClipRect(child:
-      Transform.translate(offset: Offset(0.0, -scroll), child: Column(spacing: 24.0, children: [
-        for (final wonder in allWonders()) Column(spacing: 20.0, children: [
+    _collectionSections(size, listTop, scroll, width, discovered, unseen, open),
+    museumHeading('Collection', size, top, [museumBack(top, back)]),
+    if (unread > 0) _unseenButton(size.width, top, unseen, seek),
+    _collectionProgress(size, count, elapsed),
+  ]);
+}
+
+Widget _collectionSections(Size size, double top, double scroll, double width, List<String> discovered,
+    List<String> unseen, Widget Function(MuseumObject, Widget) open) =>
+  placed(24.0, top, size.width - 48.0, size.height - top - 80.0, ClipRect(child:
+    Transform.translate(offset: Offset(0.0, -scroll), child: Column(spacing: collectionSectionGap, children: [
+        for (final wonder in allWonders()) SizedBox(height: collectionSectionHeight, child: Column(spacing: 20.0, children: [
           Text(wonder.title, style: TextStyle(fontFamily: 'Tenor', fontSize: 20.0, color: AppColors.offWhite)),
           Row(spacing: 12.0, children: [
-            for (final item in wonderCollectibles(wonder.id)) _collectionTile(item, width, discovered, open),
+            for (final item in wonderCollectibles(wonder.id)) _collectionTile(item, width, discovered, unseen, open),
           ]),
-        ]),
-      ])))),
-    museumHeading('Collection', size, top, [museumBack(top, back)]),
+        ])),
+    ]))));
+
+Widget _unseenButton(double width, double top, List<String> unseen, Widget Function(String, Widget) seek) {
+  final count = listLength(unseen);
+  return switch (listGet(unseen, 0)) {
+    Success(value: final id) => placed(0.0, top + 48.0, width, 40.0,
+      seek(id, wonderAction('$count new item${count == 1 ? "" : "s"} to explore', AppColors.black, AppColors.accent1))),
+    Error(message: _) => const SizedBox(),
+  };
+}
+
+Widget _collectionProgress(Size size, int count, double elapsed) =>
     placed(24.0, size.height - 70.0, size.width - 48.0, 54.0, Column(spacing: 12.0, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text('${(toFloat(count) * 100.0 / 24.0).round()}% discovered', style: wonderStyle(15.0, AppColors.accent1)),
@@ -103,9 +135,7 @@ Widget wonderCollection(Size size, double top, double scroll, List<String> disco
       ]),
       LinearProgressIndicator(value: easeOut(unit(elapsed / 1500.0)) * toFloat(count) / 24.0,
         minHeight: 5.0, color: AppColors.accent1, backgroundColor: 0x40FFFFFF),
-    ])),
-  ]);
-}
+    ]));
 
 Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed, bool saved,
     Widget Function(Widget) back, Widget Function(Widget) collection) {

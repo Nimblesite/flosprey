@@ -47,6 +47,7 @@ class AppState extends State<WonderousApp> {
   bool worldFromMenu = false;
   double worldScroll = 0.0;
   double eventScroll = 0.0;
+  double artifactScroll = 0.0;
   bool about = false;
   String discovery = "";
   int photoX = 3;
@@ -55,6 +56,7 @@ class AppState extends State<WonderousApp> {
   double photoDY = 0.0;
   bool photoFullscreen = false;
   List<String> discovered = const <String>[];
+  List<String> explored = const <String>[];
   bool collectionLoaded = false;
   int collectionFrom = -1;
   String collectionDirectory = "";
@@ -144,8 +146,6 @@ class AppState extends State<WonderousApp> {
     ),
   );
 
-  Widget _roundButton(Size size) => placed(16.0, _top(size), 48.0, 48.0, _roundCircle(1));
-
   void _handleHome(int action) {
     if (action == -1) {
       _openMenu();
@@ -178,7 +178,7 @@ class AppState extends State<WonderousApp> {
       if (returning && t > 0.0) EditorialCover(w, size, t, 1500.0).build(),
       if (cover) ...[
         GestureDetector(onTap: () => openDetails(0), child: EditorialCover(w, size, t, elapsed).build()),
-        _roundButton(size), wonderCoverTabs(size, _detailTabAction),
+        placed(16.0, _top(size), 48.0, 48.0, _roundCircle(1)), wonderCoverTabs(size, _detailTabAction),
       ],
     ]);
   }
@@ -246,7 +246,11 @@ class AppState extends State<WonderousApp> {
 
   void _openMuseumObject(MuseumObject item) => setState(() {
     openObjects = [item];
+    artifactScroll = eventScroll;
     eventScroll = 0.0;
+    if (tabIndex == 3 && !collectionContains(explored, item.id) && saveCollectionItem(collectionDirectory, item, true)) {
+      explored = listAppend(explored, item.id);
+    }
   });
 
   void _browseMuseum(bool value) => setState(() {
@@ -267,8 +271,8 @@ class AppState extends State<WonderousApp> {
       museumFullscreen = false;
     } else {
       openObjects = [];
+      eventScroll = artifactScroll;
     }
-    eventScroll = 0.0;
   });
 
   Widget _museumObjectView(MuseumObject item, Size size) {
@@ -278,13 +282,10 @@ class AppState extends State<WonderousApp> {
     return museumDetails(item, size, 0.0, _verticalScroll(), _museumObjectBackAction,
       (child) => GestureDetector(onTap: () => setState(() { museumFullscreen = item.hasImage; }), child: child));
   }
-
   Widget _artifactPageAction(int step, Widget child) =>
     GestureDetector(onTap: () => _turnArtifact(step), child: child);
-
   Widget _museumObjectAction(MuseumObject item, Widget child) =>
     GestureDetector(onTap: () => _openMuseumObject(item), child: child);
-
   Widget _museumObjectBackAction(Widget child) => GestureDetector(onTap: _closeMuseumObject, child: child);
   Widget _museumBrowseAction(bool show, Widget child) => GestureDetector(onTap: () => _browseMuseum(show), child: child);
 
@@ -294,7 +295,6 @@ class AppState extends State<WonderousApp> {
     showSuggestions = false;
     eventScroll = 0.0;
   }), child: child);
-
   Widget _searchControl(int action, Widget child) => GestureDetector(onTap: () => setState(() {
     if (action == 0) showSuggestions = !showSuggestions;
     if (action == 1) showTimeframe = !showTimeframe;
@@ -331,7 +331,6 @@ class AppState extends State<WonderousApp> {
     globalTimeline = false;
     menu = worldFromMenu;
   }), child: child);
-
   Widget _worldSelect(int i, Widget child) => GestureDetector(onTap: () => setState(() {
     worldScroll = timelineFraction(wonderStart(i)) * timelineHeight;
   }), child: child);
@@ -372,15 +371,18 @@ class AppState extends State<WonderousApp> {
       setState(() { about = choice == -4; menu = about; });
     }
   }
-
   Widget _menuAction(int mode, Widget child) => GestureDetector(onTap: () => _chooseMenu(mode), child: child);
   Widget _aboutBack(Widget child) => GestureDetector(onTap: () => setState(() { about = false; }), child: child);
 
   void _openCollection() {
     collectionFrom = inDetails ? tabIndex : -1;
     openDetails(3);
+    eventScroll = collectionPosition(discovery);
     discovery = "";
   }
+
+  Widget _seekCollection(String id, Widget child) => GestureDetector(
+    onTap: () => setState(() { eventScroll = collectionPosition(id); }), child: child);
 
   Widget _collectionBack(Widget child) => GestureDetector(onTap: () {
     if (collectionFrom < 0) {
@@ -393,13 +395,13 @@ class AppState extends State<WonderousApp> {
 
   void _discover(MuseumObject item) => setState(() {
     discovered = listAppend(discovered, item.id);
-    discoverySaved = saveDiscovery(collectionDirectory, item);
+    discoverySaved = saveCollectionItem(collectionDirectory, item, false);
     discovery = item.id;
     _restart();
   });
 
   Widget _hiddenItem(int wonder, int index, double span) => switch (listGet(wonderCollectibles(wonder), index)) {
-    Success(value: final item) => foldList(discovered, false, (yes, id) => yes || item.id == id)
+    Success(value: final item) => collectionContains(discovered, item.id)
       ? const SizedBox() : GestureDetector(onTap: () => _discover(item),
           child: Center(child: collectibleIcon(item, span, 1.0))),
     Error(message: _) => const SizedBox(),
@@ -407,7 +409,6 @@ class AppState extends State<WonderousApp> {
 
   Widget _discoveryBack(Widget child) =>
     GestureDetector(onTap: () => setState(() { discovery = ""; }), child: child);
-
   Widget _discoveryCollection(Widget child) => GestureDetector(onTap: _openCollection, child: child);
 
   Widget _screen(WonderData w, Size size) {
@@ -469,7 +470,8 @@ class AppState extends State<WonderousApp> {
   Widget _buildDetails(WonderData w, Size size) {
     if (tabIndex == 3) {
       if (listLength(openObjects) > 0) return _museumPage(w, size);
-      return wonderCollection(size, _top(size), _verticalScroll(), discovered, _elapsed(), _collectionBack, _museumObjectAction);
+      return wonderCollection(size, _top(size), _verticalScroll(), discovered, explored, _elapsed(),
+        _collectionBack, _museumObjectAction, _seekCollection);
     }
     if (tabIndex == 4 && photoFullscreen) return _photos(w, size);
     return wonderDetails(w, size, _top(size), tabIndex, _detailTabAction,
@@ -480,7 +482,8 @@ class AppState extends State<WonderousApp> {
   Widget build(BuildContext _context) {
     if (!collectionLoaded) {
       collectionDirectory = collectionFolder();
-      discovered = loadCollection(collectionDirectory);
+      discovered = loadCollection(collectionDirectory, false);
+      explored = loadCollection(collectionDirectory, true);
       collectionLoaded = true;
     }
     _motion();

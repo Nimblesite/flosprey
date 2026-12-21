@@ -14,6 +14,7 @@ world = "OPEN GLOBAL TIMELINE"
 relief = "Relief fragment"
 collectionAction = "View your collection"
 oneFound = "1 of 24"
+unseen = "1 new item to explore"
 noneFound = "0 of 24"
 
 journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
@@ -111,8 +112,13 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::TapAt 196.0 402.0 "discover Giza gallery collectible",
     flutter_tap_tests::Expect ["Artifact Discovered", "Fragmentary Face of King Khafre"] ["Claim"] "discovery celebration",
     flutter_tap_tests::Tap "view in my collection" "open collection from discovery",
-    flutter_tap_tests::Expect [oneFound] [noneFound] "one artifact discovered",
+    flutter_tap_tests::Expect [oneFound, unseen] [noneFound] "one artifact discovered",
     flutter_tap_tests::Asset "assets/images/met/543896.jpg" "discovered museum photo in collection",
+    flutter_tap_tests::Tap unseen "seek the newly discovered object",
+    flutter_tap_tests::TapAt 195.0 270.0 "open discovered museum photo",
+    flutter_tap_tests::Expect ["Fragmentary Face of King Khafre", "Medium"] [] "review a new item",
+    flutter_tap_tests::Tap "Back" "close reviewed museum photo",
+    flutter_tap_tests::Expect [oneFound] [unseen] "review clears the new item badge",
     flutter_tap_tests::Tap "Back" "return to gallery",
     // 5. Switch to Timeline tab via BottomNavigationBar: wonder events -> All 8 Wonders -> jump to Petra!
     timeline (),
@@ -136,7 +142,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
 checkSaved () = flutter_tap_tests::runJourney ("Wonderous collection after relaunch", [
     flutter_tap_tests::TapAt 44.0 75.0 "open menu after relaunch",
     flutter_tap_tests::Tap collectionAction "open persisted collection",
-    flutter_tap_tests::Expect [oneFound] [noneFound] "collection loaded from disk",
+    flutter_tap_tests::Expect [oneFound] [noneFound, unseen] "discovery and exploration loaded from disk",
     flutter_tap_tests::Asset "assets/images/met/543896.jpg" "restored museum image",
 ])
 

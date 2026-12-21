@@ -64,7 +64,8 @@ Apps run on the vendored, unedited `packages/flutter/lib`: the Flutter SDK's own
 - [x] [FLUTTER-APP-WONDEROUS] Replace invented artifacts and collectibles, the static photo, the placeholder menu and the global wonder list with their upstream flows.
 - [x] [FLUTTER-APP-WONDEROUS] Use the upstream home illustration layouts for all eight wonders. Preserve native collection progress across relaunch and verify the saved museum object.
 - [x] [FLUTTER-APP-WONDEROUS] Port every pinned Met search record, upstream suggestions and per-wonder date defaults. Check result navigation and date filtering in the Wonderous journey.
-- [ ] [FLUTTER-APP-WONDEROUS] Finish free-text input, draggable date handles and permission-checked search thumbnails. Add collection exploration state, the original onboarding and locale settings, and keyboard and platform accessibility. Compare the port’s animated frames to the pinned upstream reference before calling the port complete.
+- [x] [FLUTTER-APP-WONDEROUS] Distinguish new and explored collection objects, focus the indicated item, and preserve their status across native launches.
+- [ ] [FLUTTER-APP-WONDEROUS] Finish free-text input, draggable date handles and permission-checked search thumbnails. Add the original onboarding and locale settings, and keyboard and platform accessibility. Compare the port’s animated frames to the pinned upstream reference before calling the port complete.
 - [x] [WEB-DESIGN-SYSTEM] Check the [website](../../src/website/index.html) on desktop and mobile layouts, retain licences and verify all 15 demo files against the [capture record](../../src/website/captures.md).
 - [x] [WEB-DESIGN-SYSTEM] Move the component reference to repository docs and verify the public site no longer serves it.
 - [x] [WEB-FLAVORS] Compile all five syntax examples together and compare the highlighted code with the tested sources.
