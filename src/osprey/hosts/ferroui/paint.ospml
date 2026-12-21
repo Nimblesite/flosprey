@@ -69,10 +69,9 @@ loadAsset (folder, key) = match length folder > 0
     false => 0
     true =>
         h = decodeFile ("${folder}/${key.asset}", loadFlags key.tint)
-        _ = match h > 0 && key.tint != 0
+        match h > 0 && key.tint != 0
             true => gradient_stops::tint (h, key.tint, key.blend)
-            false => 0
-        h
+            false => h
 
 touchKey (order, key) = listAppend (filterList (order, \k => k != key), key)
 
@@ -262,6 +261,24 @@ roundedClip (x, y, w, h, tl, tr, br, bl) =
                 true => [PushClipGeom(geometry = g)]
                 false => [PushClip(x = x, y = y, w = w, h = h)]
 
+ovalClip (x, y, w, h) =
+    rx = w * 0.5
+    ry = h * 0.5
+    match rx <= 0.0 || ry <= 0.0
+        true => [PushClip(x = x, y = y, w = w, h = h)]
+        false =>
+            p = ferroui::ferro_path_begin (toInt32 0)
+            _ = ferroui::ferro_path_figure (p, x + rx, y, true)
+            _ = ferroui::ferro_path_arc_to (p, x + w, y + ry, rx, ry, 0.0, false, true)
+            _ = ferroui::ferro_path_arc_to (p, x + rx, y + h, rx, ry, 0.0, false, true)
+            _ = ferroui::ferro_path_arc_to (p, x, y + ry, rx, ry, 0.0, false, true)
+            _ = ferroui::ferro_path_arc_to (p, x + rx, y, rx, ry, 0.0, false, true)
+            _ = ferroui::ferro_path_end_figure (p, true)
+            g = ferroui::ferro_path_finish p
+            match g > 0
+                true => [PushClipGeom(geometry = g)]
+                false => [PushClip(x = x, y = y, w = w, h = h)]
+
 layerOp layer = match layer.kind
     0 => [Pop]
     1 => [PushClip(x = layer.a, y = layer.b, w = layer.c, h = layer.d)]
@@ -269,6 +286,7 @@ layerOp layer = match layer.kind
     3 => [PushOpacity(opacity = layer.a)]
     4 => [PushTransform(m11 = layer.a, m12 = layer.b, m21 = layer.c, m22 = layer.d, dx = layer.e, dy = layer.f)]
     5 => [PushDropShadow(dx = layer.a, dy = layer.b, blur = layer.c, argb = layer.color, x = layer.d, y = layer.e, w = layer.f, h = layer.g)]
+    6 => ovalClip (layer.a, layer.b, layer.c, layer.d)
     _ => []
 
 // One shape recorded with `fonts`.

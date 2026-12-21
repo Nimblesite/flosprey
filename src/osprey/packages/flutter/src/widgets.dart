@@ -877,6 +877,13 @@ class ClipRRect extends Widget {
   const ClipRRect({this.borderRadius = BorderRadius.zero, this.clipBehavior = Clip.antiAlias, this.child});
 }
 
+/// Clips its child using an oval, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class ClipOval extends Widget {
+  final Clip clipBehavior;
+  final Widget? child;
+  const ClipOval({this.clipBehavior = Clip.antiAlias, this.child});
+}
+
 /// Applies an affine 2D transform before painting its child, ported from `packages/flutter/lib/src/widgets/basic.dart`.
 class Transform extends Widget {
   final double scaleX;
@@ -920,6 +927,13 @@ class Transform extends Widget {
     Alignment alignment = Alignment.center,
     Widget? child,
   }) => Transform(angle: angle, alignment: alignment, child: child);
+
+  /// Creates a widget that mirrors its child horizontally (`flipX`) and/or vertically (`flipY`) around its centre.
+  factory Transform.flip({
+    bool flipX = false,
+    bool flipY = false,
+    Widget? child,
+  }) => Transform(scaleX: flipX ? -1.0 : 1.0, scaleY: flipY ? -1.0 : 1.0, child: child);
 }
 
 /// Sizes its child to a fraction of the total available space, ported from `packages/flutter/lib/src/widgets/basic.dart`.

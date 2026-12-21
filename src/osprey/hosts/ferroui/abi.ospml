@@ -30,6 +30,7 @@ extern ferro_path_arc_to (path : int, x : float, y : float, rx : float, ry : flo
 extern ferro_path_end_figure (path : int, closed : bool) -> int32 ![]
 extern ferro_path_finish (path : int) -> int ![]
 extern ferro_bitmap_decode (data : Ptr, length : int, flags : int32) -> int ![]
+extern ferro_bitmap_from_pixels (width : int32, height : int32, format : int32, alpha : int32, stride : int32, pixels : Ptr, length : int) -> int ![]
 extern ferro_bitmap_pixel_width (bitmap : int) -> int ![]
 extern ferro_bitmap_pixel_height (bitmap : int) -> int ![]
 extern ferro_buffer_lock (object : int, access : int32, buffer : Ptr) -> int ![]

@@ -11,3 +11,7 @@ dev_dependencies:
     sdk: flutter
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/_common/2.0x/cloud-white.png
+    - assets/images/pyramids/3.0x/moon.png
+    - assets/images/taj_mahal/2.0x/photo-1.jpg

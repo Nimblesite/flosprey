@@ -10,6 +10,8 @@ import fixture::DemoFixture
 import fixture::DividerFixture
 import fixture::EllipsisFixture
 import fixture::HelloFixture
+import fixture::ImagesFixture
+import fixture::LayersFixture
 import fixture::WonderTypeFixture
 import flutter::Gestures
 import flutter::Material
@@ -44,6 +46,8 @@ built fixture = match fixture
     "cards" => Success(value = CardsFixture::buildCards ())
     "buttons" => Success(value = ButtonsFixture::buildButtons ())
     "wondertype" => Success(value = WonderTypeFixture::buildWonderType ())
+    "layers" => Success(value = LayersFixture::buildLayers ())
+    "images" => Success(value = ImagesFixture::buildImages ())
     _ => Error(message = "no fixture ${fixture}")
 
 // The fixture the host names drawn: `<fixture>-<taps>` is `<fixture>` after `<taps>` taps on its FAB, as the stock

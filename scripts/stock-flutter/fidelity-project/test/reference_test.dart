@@ -13,6 +13,8 @@ import '../lib/counter.dart';
 import '../lib/divider.dart';
 import '../lib/ellipsis.dart';
 import '../lib/hello.dart';
+import '../lib/images.dart';
+import '../lib/layers.dart';
 import '../lib/wondertype.dart';
 // Unmodified upstream Flutter apps; demo.dart, cards.dart and buttons.dart are their Osprey ports.
 import '../lib/upstream/card_examples.dart' as card_examples;
@@ -36,6 +38,8 @@ final Map<String, Widget Function()> fixtures = {
   'cards': () => const card_examples.CardExamplesApp(),
   'buttons': () => const filled_button_sample.FilledButtonApp(),
   'wondertype': buildWonderType,
+  'layers': buildLayers,
+  'images': buildImages,
 };
 
 Future<void> loadFamily(String family, List<String> files, String folder) async {
@@ -73,6 +77,11 @@ void frame(String name, Size size, Widget Function() build, int taps) {
     await tester.pumpWidget(
       Directionality(textDirection: TextDirection.ltr, child: RepaintBoundary(key: key, child: build())),
     );
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        await precacheImage((element.widget as Image).image, element);
+      }
+    });
     await tester.pumpAndSettle();
     for (var tap = 0; tap < taps; tap++) {
       await tester.tap(find.byType(FloatingActionButton));

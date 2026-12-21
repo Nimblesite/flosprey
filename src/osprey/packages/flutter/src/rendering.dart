@@ -166,6 +166,10 @@ class _NodeClipRRect extends NodeLayer {
   const _NodeClipRRect(this.borderRadius);
 }
 
+class _NodeClipOval extends NodeLayer {
+  const _NodeClipOval();
+}
+
 class _NodeOpacity extends NodeLayer {
   final double opacity;
   const _NodeOpacity(this.opacity);
@@ -1486,6 +1490,9 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     ClipRRect(borderRadius: final br, clipBehavior: final cb, child: final ch) =>
       cb == Clip.none ? _wrapChild(widget, 'ClipRRect', _layoutOptional(ch, ctx, constraints))
           : _layoutLayer(widget, 'ClipRRect', _NodeClipRRect(br), ch, ctx, constraints),
+    ClipOval(clipBehavior: final cb, child: final ch) =>
+      cb == Clip.none ? _wrapChild(widget, 'ClipOval', _layoutOptional(ch, ctx, constraints))
+          : _layoutLayer(widget, 'ClipOval', const _NodeClipOval(), ch, ctx, constraints),
     Transform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al, child: final ch) =>
       _layoutLayer(widget, 'Transform', _NodeTransform(sx, sy, tx, ty, a, al), ch, ctx, constraints),
     FractionallySizedBox(alignment: final al, widthFactor: final wf, heightFactor: final hf, child: final ch) =>
@@ -1777,6 +1784,7 @@ List<DrawOp> _paintLayered(RenderNode node, NodeLayer layer, double x, double y,
       y,
       acc,
     ),
+    _NodeClipOval() => _wrapLayer(node, CanvasLayer(6, x, y, node.size.width, node.size.height, 0.0, 0.0, 0.0, 0.0, 0), x, y, acc),
     _NodeTransform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al) =>
       _wrapLayer(node, _transformLayer(sx, sy, tx, ty, a, al, x, y, node.size), x, y, acc),
   };

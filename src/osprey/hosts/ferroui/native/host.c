@@ -89,9 +89,9 @@ bool host_set_stop(void *stops, int64_t count, int64_t index, double offset, int
 }
 
 int64_t host_tint_bitmap(int64_t bitmap, int64_t argb, int32_t blend_mode) {
-    FerroBuffer buf = {0};
+    FerroBuffer buf = { .layout = FERRO_BUFFER_LAYOUT };
     int64_t lock = ferro_buffer_lock((FerroHandle)bitmap, FERRO_BUFFER_READ_WRITE, &buf);
-    if (lock <= 0) return 0;
+    if (lock <= 0) return bitmap;
     uint32_t ta = (uint32_t)((argb >> 24) & 0xFF), tr = (uint32_t)((argb >> 16) & 0xFF);
     uint32_t tg = (uint32_t)((argb >> 8) & 0xFF), tb = (uint32_t)(argb & 0xFF);
     bool bgra = buf.format == FERRO_PIXEL_BGRA8888, premul = buf.alpha == FERRO_ALPHA_PREMUL;
@@ -109,5 +109,5 @@ int64_t host_tint_bitmap(int64_t bitmap, int64_t argb, int32_t blend_mode) {
         }
     }
     ferro_buffer_release(lock);
-    return 1;
+    return bitmap;
 }

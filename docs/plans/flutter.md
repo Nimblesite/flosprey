@@ -23,13 +23,16 @@ The Rust host and its ProGPU patches are gone: Osprey draws through FerroUI's C 
 | Material 3 `Card` variants (`cards`) | 99.57% | 0.46 device pixels |
 | Material 3 `FilledButton` & tonal (`buttons`) | 99.55% | 0.70 device pixels |
 | Wonderous typography (`wondertype`) | ❌ 98.55% | a glyph unmatched |
+| Canvas layers & transforms (`layers`) | 100.00% | no text |
+| Asset images, tint, repeat, flip & oval clip (`images`) | 99.92% | no text |
 
 The five example apps (`counter`, `calculator`, `stopwatch`, `todo`, `wonderous`) and three ported official samples (`demo`, `cards`, `buttons`) run on macOS (`make <name>-macos`) and on the iOS Simulator (`make <name>-ios`).
 
 - [ ] [FLUTTER-RENDERER-TEXT] Headless FerroUI draws text as unhinted outlines at contrast 0 and gamma 1, ignoring `FERROUI_TEXT_*`, about 14% lighter than Skia's text in a window ([FerroUI#2428](https://github.com/wieslawsoltes/FerroUI/issues/2428)). (`buttons` now passes at `99.55%` after priming Roboto Medium (500) before Regular/Bold.) Check: `booklist`, `ellipsis` and `wondertype` pass and leave `scripts/fidelity/known-failures.txt`.
 - [ ] [FLUTTER-RENDERER-TEXT] `booklist`, `ellipsis` and `wondertype` each have a glyph the comparer cannot pair with the reference's (ink "inf px off"). Check: every fixture reports a finite glyph offset.
 - [ ] [FLUTTER-RENDERER-SHADOW] Drop the pixel-ratio fall once FerroUI applies box-shadow offsets in logical pixels ([FerroUI#2427](https://github.com/wieslawsoltes/FerroUI/issues/2427)). Check: `cast` in `src/osprey/hosts/ferroui/paint.ospml` takes no ratio and `cards` still passes.
-- [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles, text runs, bundled images and linear gradients to the rest of `dart:ui`'s `Canvas` (paths, clips, transforms, save layers, radial gradients), each mapped once onto FerroUI's drawing calls. Check: a fixture of every Bookstore screen passes the gate.
+- [ ] [FLUTTER-RENDERER-DISPLAY-LIST] Grow `DrawOp` from rounded rects, shadows, circles, text runs, bundled images (with `BoxFit`, `ImageRepeat`, `BlendMode.srcIn`/`modulate` tinting, `opacity`), linear gradients (with `stops`), clips (`ClipRect`, 4-corner `ClipRRect`), `Opacity`, `Transform`, and text `Shadow`s to the rest of `dart:ui`'s `Canvas` (arbitrary paths, radial/conic gradients, save-layer blend modes). Check: a fixture of every Bookstore screen passes the gate.
+- [ ] [FLAVOR-DART-FLUTTER-WIDGETS] Replace `Transform`'s explicit affine fields (`scaleX`, `scaleY`, `offsetX`, `offsetY`, `angle`) with Flutter's `Matrix4 transform` parameter once `vector_math` / `Matrix4` is ported. Check: `Transform(transform: Matrix4.diagonal3Values(...))` runs verbatim.
 - [ ] [FLUTTER-RENDERER-TEXT] Wrapping and several lines through FerroUI's text layouts, then `maxLines` above one with an ellipsis. Check: a fixture of a tile whose title wraps onto two lines passes the gate.
 - [ ] [FLUTTER-RENDERER-SHADOW] Draw Skia's shadow ramp itself instead of the Gaussians fitted to it at elevation 6. Check: a fixture of cards at elevations 1, 3, 8 and 12 passes the gate.
 - [ ] [FLUTTER-RENDERER-HOST] Android on the FerroUI host. Check: the four example apps run from `make`.
