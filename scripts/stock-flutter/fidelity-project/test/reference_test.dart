@@ -1,4 +1,5 @@
 // [FLUTTER-RENDERER-FIDELITY] Stock Flutter draws each fixture with Flutter's own fonts and writes the frame.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,6 +13,7 @@ import '../lib/counter.dart';
 import '../lib/divider.dart';
 import '../lib/ellipsis.dart';
 import '../lib/hello.dart';
+import '../lib/wondertype.dart';
 // Unmodified upstream Flutter apps; demo.dart, cards.dart and buttons.dart are their Osprey ports.
 import '../lib/upstream/card_examples.dart' as card_examples;
 import '../lib/upstream/filled_button_sample.dart' as filled_button_sample;
@@ -20,6 +22,8 @@ import '../lib/upstream/flutter_create.dart' as flutter_create;
 final double ratio = double.parse(Platform.environment['FIDELITY_RATIO']!);
 final String fonts = Platform.environment['FIDELITY_FONTS']!;
 final String frames = Platform.environment['FIDELITY_FRAMES']!;
+// The app whose assets/FontManifest.json names the families the Wonderous fixtures draw in.
+final String app = Platform.environment['FIDELITY_APP']!;
 
 /// Each fixture of `fixtures.txt` by name.
 final Map<String, Widget Function()> fixtures = {
@@ -31,21 +35,32 @@ final Map<String, Widget Function()> fixtures = {
   'demo': () => const flutter_create.MyApp(),
   'cards': () => const card_examples.CardExamplesApp(),
   'buttons': () => const filled_button_sample.FilledButtonApp(),
+  'wondertype': buildWonderType,
 };
 
-Future<void> loadFamily(String family, List<String> files) async {
+Future<void> loadFamily(String family, List<String> files, String folder) async {
   final loader = FontLoader(family);
   for (final file in files) {
-    loader.addFont(File('$fonts/$file').readAsBytes().then((bytes) => ByteData.sublistView(bytes)));
+    loader.addFont(File('$folder/$file').readAsBytes().then((bytes) => ByteData.sublistView(bytes)));
   }
   await loader.load();
+}
+
+/// Each family of the app's FontManifest.json, as Flutter's engine serves an app's asset bundle.
+Future<void> loadManifest() async {
+  final manifest = jsonDecode(File('$app/assets/FontManifest.json').readAsStringSync()) as List<dynamic>;
+  for (final entry in manifest.cast<Map<String, dynamic>>()) {
+    final assets = (entry['fonts'] as List<dynamic>).cast<Map<String, dynamic>>().map((font) => font['asset'] as String);
+    await loadFamily(entry['family'] as String, assets.toList(), app);
+  }
 }
 
 void frame(String name, Size size, Widget Function() build, int taps) {
   testWidgets(name, (tester) async {
     await tester.runAsync(() async {
-      await loadFamily('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']);
-      await loadFamily('MaterialIcons', ['MaterialIcons-Regular.otf']);
+      await loadFamily('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf'], fonts);
+      await loadFamily('MaterialIcons', ['MaterialIcons-Regular.otf'], fonts);
+      await loadManifest();
     });
     // The test binding draws shadows as black outlines unless told otherwise.
     debugDisableShadows = false;

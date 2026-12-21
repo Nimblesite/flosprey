@@ -1,11 +1,8 @@
-The fonts in this folder are the ones Wonderous (gskinner, revision a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8)
-declares in its pubspec.yaml, byte for byte. Each is licensed under the SIL Open Font License, Version 1.1, below.
+The fonts in this folder are those of the ported screens among the ones Wonderous (gskinner, revision
+a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8) declares in its pubspec.yaml, byte for byte. Each is licensed under the SIL Open Font License, Version 1.1, below.
 Their copyright notices, as each file states them:
 
-- B612Mono-Regular.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
-- CinzelDecorative-Regular.ttf, CinzelDecorative-Bold.ttf, CinzelDecorative-Black.ttf: Copyright © 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'
-- MaShanZheng-Regular.ttf: Copyright 2018 The MaShanZheng Project Authors (https://github.com/googlefonts/mashanzheng)
-- Raleway-Regular.ttf, Raleway-Italic.ttf, Raleway-Medium.ttf, Raleway-Bold.ttf, Raleway-ExtraBold.ttf: Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway".
+- Raleway-Regular.ttf, Raleway-Medium.ttf, Raleway-Bold.ttf: Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway".
 - TenorSans-Regular.ttf: Copyright (c) 2010, 2011, Denis Masharov <denis.masharov@gmail.com>.
 - YesevaOne-Regular.ttf: Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
 

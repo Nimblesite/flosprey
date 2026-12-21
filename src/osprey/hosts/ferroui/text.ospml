@@ -25,8 +25,11 @@ load (folder, ratio) = match flutter_ferroui_fonts::load folder
 
 prime (families, chosen) = foldList (mapValues families, 0, \(count, faces) => satAdd (count, listLength (mapList (filterList (faces, chosen), \(face) => widthOf ("x", face, 14.0)))))
 
-// The face a style of `family` at `weight` draws in.
-face (fonts, family, weight) = flutter_ferroui_fonts::chosen (fonts.families, family, weight)
+// The face a style of `family` at `weight` draws in, asked of FerroUI at `weight` itself: a face lighter than 600
+// asked at 600 or more is emboldened, as Flutter's engine does.
+face (fonts, family, weight) = asked (flutter_ferroui_fonts::chosen (fonts.families, family, weight), weight)
+
+asked (served, weight) = flutter_ferroui_fonts::Face(path = served.path, family = served.family, weight = weight, italic = served.italic, metrics = served.metrics)
 
 // The metrics of `face` scaled to `size`.
 metrics (face, size) = flutter_ferroui_fonts::Metrics(ascent = face.metrics.ascent * size, descent = face.metrics.descent * size)

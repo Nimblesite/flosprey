@@ -14,7 +14,11 @@ rm -rf "$out/reference" "$out/fonts"
 mkdir -p "$out/reference"
 cp -R scripts/stock-flutter/fidelity-project/. "$out/reference/"
 cp scripts/fidelity/frame/fixtures/*.dart "$out/reference/lib/"
+# Wonderous's font bundle: its FontManifest.json families, served to both renderers from the fonts folder.
+app=$here/src/osprey/examples/flutter_wonderous
 # The device pixel ratio must match run.sh's: flutter_tester's own view's, the ratio the engine sizes shadows by.
-(cd "$out/reference" && FIDELITY_RATIO=3 FIDELITY_FONTS=$fonts FIDELITY_FRAMES=$out \
+(cd "$out/reference" && FIDELITY_RATIO=3 FIDELITY_FONTS=$fonts FIDELITY_FRAMES=$out FIDELITY_APP=$app \
     FIDELITY_FIXTURES=$here/scripts/fidelity/fixtures.txt "$flutter" test)
 cp -R "$fonts" "$out/fonts"
+mkdir -p "$out/fonts/assets"
+cp -R "$app/assets/FontManifest.json" "$app/assets/fonts" "$out/fonts/assets/"

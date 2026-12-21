@@ -139,14 +139,31 @@ double edgeInsetsHorizontal(EdgeInsets e) => e.left + e.right;
 /// Vertical sum of insets (`top + bottom`).
 double edgeInsetsVertical(EdgeInsets e) => e.top + e.bottom;
 
-/// Font weight scale matching Flutter's `FontWeight`.
-enum FontWeight {
-  w400,
-  w500,
-  w600,
-  w700,
-  normal,
-  bold,
+/// The thickness of the glyphs of a typeface, matching `dart:ui`'s `FontWeight`.
+class FontWeight {
+  const FontWeight._(this.index, this.value);
+
+  /// The encoded integer value of this font weight.
+  final int index;
+
+  /// The thickness value of this font weight.
+  final int value;
+
+  static const FontWeight w100 = FontWeight._(0, 100);
+  static const FontWeight w200 = FontWeight._(1, 200);
+  static const FontWeight w300 = FontWeight._(2, 300);
+  static const FontWeight w400 = FontWeight._(3, 400);
+  static const FontWeight w500 = FontWeight._(4, 500);
+  static const FontWeight w600 = FontWeight._(5, 600);
+  static const FontWeight w700 = FontWeight._(6, 700);
+  static const FontWeight w800 = FontWeight._(7, 800);
+  static const FontWeight w900 = FontWeight._(8, 900);
+
+  /// The default font weight.
+  static const FontWeight normal = w400;
+
+  /// A commonly used font weight that is heavier than normal.
+  static const FontWeight bold = w700;
 }
 
 /// How text that overflows its box is shown, matching Flutter's `TextOverflow`.
@@ -174,6 +191,12 @@ enum TextLeadingDistribution {
   even,
 }
 
+/// The weight a style draws in: its `fontWeight`'s, else `weight`.
+int _weightOf(FontWeight? fontWeight, int weight) => switch (fontWeight) {
+  Some(value: final w) => w.value,
+  null => weight,
+};
+
 /// Text styling attributes.
 class TextStyle {
   final double fontSize;
@@ -187,13 +210,13 @@ class TextStyle {
   const TextStyle({
     this.fontSize = 14.0,
     this.color = 0xFF000000,
-    this.weight = 400,
+    int weight = 400,
     this.fontWeight,
     this.fontFamily,
     this.letterSpacing,
     this.height,
     this.leadingDistribution,
-  });
+  }) : weight = _weightOf(fontWeight, weight);
 
   /// This style in another `color`.
   TextStyle copyWith({required int color}) => TextStyle(

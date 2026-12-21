@@ -10,6 +10,7 @@ import fixture::DemoFixture
 import fixture::DividerFixture
 import fixture::EllipsisFixture
 import fixture::HelloFixture
+import fixture::WonderTypeFixture
 import flutter::Gestures
 import flutter::Material
 import flutter::Painting
@@ -44,6 +45,7 @@ shown (fonts, name, w, h) = match name
     "demo-2" => tapped (fonts, DemoFixture::buildDemo (), w, h, 2)
     "cards" => tapped (fonts, CardsFixture::buildCards (), w, h, 0)
     "buttons" => tapped (fonts, ButtonsFixture::buildButtons (), w, h, 0)
+    "wondertype" => tapped (fonts, WonderTypeFixture::buildWonderType (), w, h, 0)
     _ => -1
 
 // One fixture: every store the port and the fixtures keep is scoped to it, and it answers the commands drawn, or
