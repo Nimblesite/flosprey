@@ -285,7 +285,10 @@ jobs:
         run: |
           git fetch --quiet --depth=1 origin main
           if git show FETCH_HEAD:scripts/coverage-thresholds.json > target/main-thresholds.json 2>/dev/null; then
-            python3 scripts/coverage.py --baseline target/main-thresholds.json
+            # Compare the same floors under their new names while main still has the old keys.
+            sed -E 's/"flutter(_(calculator|counter|stopwatch|todo|wonderous))?":/"flosprey\1":/' \
+              target/main-thresholds.json > target/main-flosprey-thresholds.json
+            python3 scripts/coverage.py --baseline target/main-flosprey-thresholds.json
           else
             rm -f target/main-thresholds.json
             python3 scripts/coverage.py
