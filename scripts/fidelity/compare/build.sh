@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# [FLUTTER-RENDERER-FIDELITY] Builds the Osprey + FerroUI C ABI fidelity comparer into <out> (default: target/fidelity/compare).
-# Uses libferroui_capi at FERROUI_CAPI_PREFIX (fetched via scripts/fetch-ferroui-capi.sh if unset) and compiles the tiny C11
-# pixel-buffer helper buf.c. Zero Rust, zero Python.
+# [FLUTTER-RENDERER-FIDELITY] Builds the pure-Osprey + FerroUI C ABI fidelity comparer into <out>
+# (default: target/fidelity/compare). Uses libferroui_capi at FERROUI_CAPI_PREFIX (fetched via
+# scripts/fetch-ferroui-capi.sh if unset). Zero Rust, zero C, zero Python.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
@@ -14,13 +14,8 @@ if [ -n "${FERROUI_CAPI_PREFIX:-}" ]; then
 else
     prefix=$("$repo/scripts/fetch-ferroui-capi.sh")
 fi
-build_dir=$(dirname "$out")/.compare-build
-mkdir -p "$build_dir"
 
-"${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -pedantic -c "$here/buf.c" -o "$build_dir/buf.o"
-ar rcs "$build_dir/libcmp_buf.a" "$build_dir/buf.o"
-
-LIBRARY_PATH="$prefix/lib:$build_dir${LIBRARY_PATH:+:$LIBRARY_PATH}" \
+LIBRARY_PATH="$prefix/lib${LIBRARY_PATH:+:$LIBRARY_PATH}" \
     "$compiler" build "$here" --memory=arc --quiet --no-warnings -o "$out.bin"
 
 cat > "$out" <<EOF

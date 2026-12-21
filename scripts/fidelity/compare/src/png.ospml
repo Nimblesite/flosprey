@@ -1,31 +1,49 @@
-// [FLUTTER-RENDERER-FIDELITY] PNG loading, saving and pixel scoring over FerroUI's C ABI.
+// [FLUTTER-RENDERER-FIDELITY] PNG loading, saving and pixel scoring in pure Osprey over FerroUI's C ABI
+// using checked C memory ([FFI-CHECKED-MEMORY]): zero C helper code.
 // @link: ferroui_capi
-// @link: cmp_buf
 namespace compare
 
-extern osprey_ffi_null -> Ptr
-extern ferro_headless_init (theme : int32) (accent : int) -> int32 ![]
-extern ferro_headless_png_read (path : string) (length : int) -> int ![]
-extern ferro_headless_png_write (object : int) (path : string) (length : int) -> int32 ![]
-extern ferro_bitmap_pixel_width (bitmap : int) -> int ![]
-extern ferro_bitmap_pixel_height (bitmap : int) -> int ![]
-extern ferro_bitmap_from_pixels (width : int32) (height : int32) (format : int32) (alpha : int32) (stride : int32) (pixels : Ptr) (length : int) -> int ![]
-extern ferro_buffer_lock (object : int) (access : int32) (buffer : Ptr) -> int ![]
-extern ferro_buffer_field (lock : int) (field : int32) -> int ![]
+type FerroBuffer =
+    layout : uint32
+    format : int32
+    alpha : int32
+    width : int32
+    height : int32
+    stride : int32
+    data : Ptr
+    length : int
+    generation : int
+
+type RgbaBytes =
+    c0 : uint8
+    c1 : uint8
+    c2 : uint8
+    c3 : uint8
+
+extern osprey_ffi_null -> Ptr ![]
+extern osprey_ffi_is_null (p : Ptr) -> int ![]
+extern osprey_ffi_free (p : Ptr) -> int ![]
+extern osprey_ffi_new_fbuf (count : int, initial : FerroBuffer) -> Ptr ![]
+extern osprey_ffi_read_fbuf (p : Ptr, index : int) -> Result<FerroBuffer, string> ![]
+extern osprey_ffi_new_px (count : int, initial : RgbaBytes) -> Ptr ![]
+extern osprey_ffi_write_px (p : Ptr, index : int, value : RgbaBytes) -> bool ![]
+extern osprey_ffi_borrow_px (p : Ptr, count : int, index : int) -> Result<RgbaBytes, string> ![]
+
+extern ferro_headless_init (theme : int32, accent : int) -> int32 ![]
+extern ferro_headless_png_read (path : string, length : int) -> int ![]
+extern ferro_headless_png_write (object : int, path : string, length : int) -> int32 ![]
+extern ferro_bitmap_from_pixels (width : int32, height : int32, format : int32, alpha : int32, stride : int32, pixels : Ptr, length : int) -> int ![]
+extern ferro_buffer_lock (object : int, access : int32, buffer : Ptr) -> int ![]
 extern ferro_buffer_release (lock : int) -> int32 ![]
 extern ferro_release (object : int) -> int32 ![]
 extern ferro_last_error -> string ![]
 
-extern cmp_alloc (bytes : int) -> Ptr ![]
-extern cmp_free (buf : Ptr) -> Unit ![]
-extern cmp_pixel (addr : int) (stride : int) (fmt : int) (alpha : int) (x : int) (y : int) -> int ![]
-extern cmp_put_pixel (buf : Ptr) (width : int) (x : int) (y : int) (rgba : int) -> Unit ![]
-
 type LockedPng =
     bitmap : int
     lock : int
-    addr : int
-    stride : int
+    data : Ptr
+    pxCount : int
+    rowPx : int
     fmt : int
     alpha : int
     width : int
@@ -35,37 +53,94 @@ type PixelStats =
     passed : int
     worst : float
 
+zeroPixel () = RgbaBytes(c0 = toUint8 0, c1 = toUint8 0, c2 = toUint8 0, c3 = toUint8 0)
+
+emptyFerroBuf () = FerroBuffer(
+    layout = toUint32 0, format = toInt32 0, alpha = toInt32 0,
+    width = toInt32 0, height = toInt32 0, stride = toInt32 0,
+    data = osprey_ffi_null (), length = 0, generation = 0
+)
+
 ferroOrErr (path, obj, onOk) = match obj == 0
     true => Error(message = "${path}: ${ferro_last_error ()}")
     false => onOk obj
 
-allocRgba (width, height) = cmp_alloc (satMul (satMul (width, height), 4))
+allocRgba (width, height) = osprey_ffi_new_px (satMul (width, height), zeroPixel ())
 
-pixelAt (img, x, y) = cmp_pixel (img.addr, img.stride, img.fmt, img.alpha, x, y)
+freeRgba buf = osprey_ffi_free buf
+
+unpremul (c, a) =
+    v = intDiv (satAdd (satMul (c, 255), intDiv (a, 2)), a)
+    min (v, 255)
+
+decodePixel (px, fmt, alpha) =
+    c0 = toInt px.c0
+    c1 = toInt px.c1
+    c2 = toInt px.c2
+    a = toInt px.c3
+    rawR = match fmt == 1
+        true => c2
+        false => c0
+    rawB = match fmt == 1
+        true => c0
+        false => c2
+    match alpha == 0 && a > 0 && a < 255
+        true => packRgba (unpremul (rawR, a), unpremul (c1, a), unpremul (rawB, a), a)
+        false => packRgba (rawR, c1, rawB, a)
+
+pixelAt (img, x, y) = match osprey_ffi_borrow_px (img.data, img.pxCount, satAdd (satMul (y, img.rowPx), x))
+    Success px => decodePixel (px, img.fmt, img.alpha)
+    Error _ => 0
+
+putPixel (buf, width, x, y, rgba) =
+    px = RgbaBytes(
+        c0 = toUint8 (channel (rgba, 16777216)),
+        c1 = toUint8 (channel (rgba, 65536)),
+        c2 = toUint8 (channel (rgba, 256)),
+        c3 = toUint8 (channel (rgba, 1))
+    )
+    osprey_ffi_write_px (buf, satAdd (satMul (y, width), x), px)
 
 readPngPixel img = \(x, y) => pixelAt (img, x, y)
 
 openPng path = ferroOrErr (path, ferro_headless_png_read (path, -1), \bmp => lockPng (path, bmp))
 
 lockPng (path, bmp) =
-    lock = ferro_buffer_lock (bmp, toInt32 1, osprey_ffi_null ())
+    cell = osprey_ffi_new_fbuf (1, emptyFerroBuf ())
+    match osprey_ffi_is_null cell == 0
+        false =>
+            _ = ferro_release bmp
+            Error(message = "${path}: buffer allocation failed")
+        true => lockWithCell (path, bmp, cell)
+
+lockWithCell (path, bmp, cell) =
+    lock = ferro_buffer_lock (bmp, toInt32 1, cell)
     match lock <= 0
         true =>
+            _ = osprey_ffi_free cell
             _ = ferro_release bmp
             Error(message = "${path}: ${ferro_last_error ()}")
-        false => makeLockedPng (bmp, lock)
+        false => finishLock (path, bmp, lock, cell)
 
-makeLockedPng (bmp, lock) =
-    Success(value = LockedPng(
-        bitmap = bmp,
-        lock = lock,
-        addr = ferro_buffer_field (lock, toInt32 1),
-        stride = ferro_buffer_field (lock, toInt32 2),
-        fmt = ferro_buffer_field (lock, toInt32 5),
-        alpha = ferro_buffer_field (lock, toInt32 6),
-        width = ferro_bitmap_pixel_width bmp,
-        height = ferro_bitmap_pixel_height bmp
-    ))
+finishLock (path, bmp, lock, cell) =
+    got = osprey_ffi_read_fbuf (cell, 0)
+    _ = osprey_ffi_free cell
+    match got
+        Error msg =>
+            _ = ferro_buffer_release lock
+            _ = ferro_release bmp
+            Error(message = "${path}: ${msg}")
+        Success info => Success(value = LockedPng(
+            bitmap = bmp,
+            lock = lock,
+            data = info.data,
+            pxCount = intDiv (info.length, 4),
+            rowPx = intDiv (toInt info.stride, 4),
+            fmt = toInt info.format,
+            alpha = toInt info.alpha,
+            width = toInt info.width,
+            height = toInt info.height
+        ))
 
 closePng img =
     _ = ferro_buffer_release img.lock
@@ -82,7 +157,7 @@ scanCompareRow (refImg, frameImg, outBuf, tolerance, x, y, stats) = match x >= r
         expected = pixelAt (refImg, x, y)
         delta = pixelDelta (expected, pixelAt (frameImg, x, y))
         ok = delta <= tolerance
-        _ = cmp_put_pixel (outBuf, refImg.width, x, y, diffPixel (ok, expected))
+        _ = putPixel (outBuf, refImg.width, x, y, diffPixel (ok, expected))
         nextPassed = match ok
             true => satAdd (stats.passed, 1)
             false => stats.passed

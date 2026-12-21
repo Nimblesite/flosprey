@@ -36,7 +36,7 @@ scoreAndWrite (refImg, frameImg, diffPath, framePath, tolerance, least, slack, c
     stats = scanCompareRows (refImg, frameImg, outBuf, tolerance, 0, PixelStats(passed = 0, worst = 0.0))
     offset = worstOffset (readPngPixel refImg, readPngPixel frameImg, refImg.width, refImg.height, cells)
     saved = saveRgbaPng (diffPath, refImg.width, refImg.height, outBuf)
-    _ = cmp_free outBuf
+    _ = freeRgba outBuf
     match saved
         Error msg => Error(message = msg)
         Success _ => reportResult (framePath, refImg, stats, cells, offset, tolerance, least, slack)

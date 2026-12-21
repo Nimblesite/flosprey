@@ -7,9 +7,7 @@ extern ferro_headless_init (theme : int32) (accent : int) -> int32
 extern ferro_headless_resize (window : int) (width : float) (height : float) (scale : float) -> int32
 extern ferro_headless_render (window : int) -> int
 extern ferro_headless_png_write (object : int) (path : string) (length : int) -> int32
-extern ferro_create (typeId : int) -> int
 extern ferro_show (window : int) -> int32
-extern ferro_set_handle (object : int) (property : int) (value : int) -> int32
 extern ferro_class_register (name : string) (length : int) (base : int32) -> int
 extern ferro_class_on_render (classId : int) (callback : (Ptr, int, int) -> int32) -> int32
 

@@ -52,8 +52,8 @@ recordFixture (fonts, ask) =
 window ask =
     view = ferroui_headless::ferro_class_register ("FlutterView", 11, toInt32 ferroui_headless::baseControl)
     _ = ferroui_headless::ferro_class_on_render (view, render)
-    shown = ferroui_headless::ferro_create ferroui_headless::windowTypeId
-    _ = ferroui_headless::ferro_set_handle (shown, ferroui_headless::contentPropertyId, ferroui_headless::ferro_create view)
+    shown = ferroui::ferro_create ferroui_headless::windowTypeId
+    _ = ferroui::ferro_set_handle (shown, ferroui_headless::contentPropertyId, ferroui::ferro_create view)
     _ = ferroui_headless::ferro_show shown
     _ = ferroui_headless::ferro_headless_resize (shown, ask.width, ask.height, ask.ratio)
     shown
