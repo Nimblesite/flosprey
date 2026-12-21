@@ -33,7 +33,7 @@ const host = {
   } },
 };
 
-async function compile({ path, source, compiler, runtime, bundle, wasmBytes, bridgeSource }) {
+async function compile({ path, source, compiler, runtime, bundle, wasmBytes, bridgeSource, extraFiles }) {
   if (wasmBytes) {
     await runModule(wasmBytes, text => postMessage({ text }), "", undefined, host);
     return;
@@ -44,12 +44,12 @@ async function compile({ path, source, compiler, runtime, bundle, wasmBytes, bri
     asset("compiler/osprey_runtime_wasm_arc.wasm").then(response => response.arrayBuffer()).then(b => new Uint8Array(b)),
     asset("flosprey-bundle.json").then(response => response.json()),
   ]);
-  const bytes = await buildProject(mod, rt, bnd, path, source, compileProject, bridgeSource);
+  const bytes = await buildProject(mod, rt, bnd, path, source, compileProject, bridgeSource, extraFiles);
   await runModule(bytes, text => postMessage({ text }), "", undefined, host);
 }
 
-function frame({ id, width, height, tap }) {
-  const fields = [width * 1000, height * 1000, tap ? 1 : 0, ...(tap || [0, 0]), Math.round(performance.now()), 0, 0, 0, id];
+function frame({ id, width, height, tap, drag }) {
+  const fields = [width * 1000, height * 1000, tap ? 1 : 0, ...(tap || [0, 0]), Math.round(performance.now()), ...(drag || [0, 0, 0]), id];
   const data = new TextEncoder().encode(fields.join("\t") + "\0");
   const ptr = Number(guest.osp_alloc(BigInt(data.length)));
   new Uint8Array(guest.memory.buffer, ptr, data.length).set(data);
