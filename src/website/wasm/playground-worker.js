@@ -1,7 +1,7 @@
 // Compile and run user code off the UI thread. Each Run gets a fresh worker and guest.
-import { compileProject } from "./compiler/browser-compiler.mjs";
-import { runModule } from "./compiler/wasi-shim.mjs";
-import { projectFiles } from "./project.mjs";
+import { compileProject } from "./compiler/browser-compiler.js";
+import { runModule } from "./compiler/wasi-shim.js";
+import { projectFiles } from "./project.js";
 
 let guest;
 let ops = [];

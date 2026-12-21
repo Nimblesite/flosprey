@@ -16,10 +16,9 @@ if grep -inE 'srcset=|<svg|<iframe|url\(' ./*.html ||
   echo "Only use verified captures, the project logo, local WASM host modules and bundled fonts." >&2
   exit 1
 fi
-[[ -f wasm/wonderous-host.js && -f wasm/playground.js && -f wasm/wonderous.css ]] || { echo "Missing local WASM host assets." >&2; exit 1; }
-if grep -nE 'innerHTML|outerHTML|document\.write|\beval\(' wasm/wonderous-host.js wasm/playground.js ||
-  grep -nE 'https?://' wasm/wonderous-host.js ||
-  (grep -nE 'https?://' wasm/playground.js | grep -v 'https://www.ospreylang.dev/wasm/'); then
+[[ -f wasm/wonderous-host.js && -f wasm/playground.js && -f wasm/highlight.js && -f wasm/playground-worker.js && -f wasm/project.js && -f wasm/wonderous.css ]] || { echo "Missing local WASM host assets." >&2; exit 1; }
+if grep -nE 'innerHTML|outerHTML|document\.write|\beval\(' wasm/wonderous-host.js wasm/playground.js wasm/highlight.js wasm/playground-worker.js wasm/project.js ||
+  grep -nE 'https?://' wasm/wonderous-host.js wasm/playground.js wasm/highlight.js wasm/playground-worker.js wasm/project.js; then
   echo "Keep WASM host scripts free of unsafe DOM sinks and unauthorized origins." >&2
   exit 1
 fi

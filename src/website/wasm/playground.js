@@ -1,6 +1,6 @@
 // [WEB-FLAVORS] Compile only the visible draft. The canvas belongs to the current build.
 import { ImageStore, loadFonts, paintOps } from "./wonderous-host.js";
-import { highlight } from "./highlight.mjs";
+import { highlight } from "./highlight.js";
 
 const root = document.querySelector("[data-playground-root]");
 const find = selector => root.querySelector(selector);
@@ -55,14 +55,15 @@ function stop(note) {
   status.textContent = note;
 }
 
-function select(tab) {
+function select(tab, autoRun = true) {
   active = tab;
   editor.value = tab.draft;
   editor.scrollTop = editor.scrollLeft = 0;
   link.href = tab.path;
   link.textContent = tab.path.split("/").pop() + " ↗";
   highlight(editor, layer, active.input.id);
-  stop("Press Compile & Run to build this source.");
+  if (autoRun) compile();
+  else stop("Press Compile & Run to build this source.");
 }
 
 function send(payload) {
@@ -94,7 +95,7 @@ function receive({ data }) {
 function compile() {
   stop("Compiling " + active.path + " to WebAssembly…");
   progress.hidden = false;
-  worker = new Worker(new URL("./playground-worker.mjs", import.meta.url), { type: "module" });
+  worker = new Worker(new URL("./playground-worker.js", import.meta.url), { type: "module" });
   worker.onmessage = receive;
   worker.onerror = event => stop(event.message || "Cannot load the browser compiler.");
   send({ source: editor.value, path: active.path });
@@ -129,4 +130,3 @@ find("[data-action-reset]").addEventListener("click", () => {
 run.addEventListener("click", compile);
 select(tabs.find(tab => tab.input.checked));
 fonts.then(paint);
-compile();

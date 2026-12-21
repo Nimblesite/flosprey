@@ -1,5 +1,5 @@
 // The browser worker and its headless acceptance test use this same host.
-import { runModule } from './wasi-shim.mjs';
+import { runModule } from './wasi-shim.js';
 
 function requestBytes(runtime, filename, source) {
   const text = new TextEncoder().encode(filename + '\n' + source);

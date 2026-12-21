@@ -181,6 +181,7 @@
   overflow-wrap: anywhere;
   font: 14.5px/1.65 var(--mono);
   font-variant-ligatures: none;
+  scrollbar-gutter: stable;
   tab-size: 2;
 }
 .ide-source > pre { color: #eef6ff; overflow: hidden; pointer-events: none; }
