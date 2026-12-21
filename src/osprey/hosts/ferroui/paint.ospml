@@ -192,10 +192,13 @@ tileStart (anchor, bound, step, limit) = match limit <= 0 || anchor <= bound || 
     true => anchor
     false => tileStart (anchor - step, bound, step, satSub (limit, 1))
 
+bitmapAt (bitmapId, r, x, y, opacity) =
+    Bitmap(bitmapId = bitmapId, sx = r.sx, sy = r.sy, sw = r.sw, sh = r.sh, x = x, y = y, w = r.dw, h = r.dh, opacity = opacity)
+
 tileRow (bitmapId, r, cx, cy, endX, opacity, limit, acc) = match limit <= 0 || cx >= endX || r.dw <= 0.5
     true => acc
     false =>
-        next = listAppend (acc, Bitmap(bitmapId = bitmapId, sx = r.sx, sy = r.sy, sw = r.sw, sh = r.sh, x = cx, y = cy, w = r.dw, h = r.dh, opacity = opacity))
+        next = listAppend (acc, bitmapAt (bitmapId, r, cx, cy, opacity))
         tileRow (bitmapId, r, cx + r.dw, cy, endX, opacity, satSub (limit, 1), next)
 
 tileGrid (bitmapId, r, startX, cy, endX, endY, opacity, limit, acc) = match limit <= 0 || cy >= endY || r.dh <= 0.5
@@ -227,11 +230,27 @@ bitmapOp (paint, x, y, w, h, opacity) = match opacity <= 0.0 || w <= 0.0 || h <=
             bh = toFloat (ferroui::ferro_bitmap_pixel_height bitmapId)
             r = fitRect (bw, bh, x, y, w, h, paint.fit, paint.alignX, paint.alignY)
             match paint.repeat == 0
-                true => [Bitmap(bitmapId = bitmapId, sx = r.sx, sy = r.sy, sw = r.sw, sh = r.sh, x = r.dx, y = r.dy, w = r.dw, h = r.dh, opacity = opacity)]
+                true => [bitmapAt (bitmapId, r, r.dx, r.dy, opacity)]
                 false => repeatOps (bitmapId, r, x, y, w, h, paint.repeat, opacity)
 
+beginClip (x, y) =
+    p = ferroui::ferro_path_begin (toInt32 0)
+    _ = ferroui::ferro_path_figure (p, x, y, true)
+    p
+
+rectClip (x, y, w, h) = [PushClip(x = x, y = y, w = w, h = h)]
+
+finishClip (p, x, y, w, h) =
+    _ = ferroui::ferro_path_end_figure (p, true)
+    g = ferroui::ferro_path_finish p
+    match g > 0
+        true => [PushClipGeom(geometry = g)]
+        false => rectClip (x, y, w, h)
+
+clipArc (p, x, y, rx, ry) = ferroui::ferro_path_arc_to (p, x, y, rx, ry, 0.0, false, true)
+
 arcCorner (p, r, x, y) = match r > 0.0
-    true => toInt (ferroui::ferro_path_arc_to (p, x, y, r, r, 0.0, false, true))
+    true => toInt (clipArc (p, x, y, r, r))
     false => 0
 
 clampCorner (r, cap) = min (max (0.0, r), cap)
@@ -243,10 +262,9 @@ roundedClip (x, y, w, h, tl, tr, br, bl) =
     rbr = clampCorner (br, cap)
     rbl = clampCorner (bl, cap)
     match rtl <= 0.0 && rtr <= 0.0 && rbr <= 0.0 && rbl <= 0.0
-        true => [PushClip(x = x, y = y, w = w, h = h)]
+        true => rectClip (x, y, w, h)
         false =>
-            p = ferroui::ferro_path_begin (toInt32 0)
-            _ = ferroui::ferro_path_figure (p, x + rtl, y, true)
+            p = beginClip (x + rtl, y)
             _ = ferroui::ferro_path_line_to (p, x + w - rtr, y)
             _ = arcCorner (p, rtr, x + w, y + rtr)
             _ = ferroui::ferro_path_line_to (p, x + w, y + h - rbr)
@@ -255,29 +273,20 @@ roundedClip (x, y, w, h, tl, tr, br, bl) =
             _ = arcCorner (p, rbl, x, y + h - rbl)
             _ = ferroui::ferro_path_line_to (p, x, y + rtl)
             _ = arcCorner (p, rtl, x + rtl, y)
-            _ = ferroui::ferro_path_end_figure (p, true)
-            g = ferroui::ferro_path_finish p
-            match g > 0
-                true => [PushClipGeom(geometry = g)]
-                false => [PushClip(x = x, y = y, w = w, h = h)]
+            finishClip (p, x, y, w, h)
 
 ovalClip (x, y, w, h) =
     rx = w * 0.5
     ry = h * 0.5
     match rx <= 0.0 || ry <= 0.0
-        true => [PushClip(x = x, y = y, w = w, h = h)]
+        true => rectClip (x, y, w, h)
         false =>
-            p = ferroui::ferro_path_begin (toInt32 0)
-            _ = ferroui::ferro_path_figure (p, x + rx, y, true)
-            _ = ferroui::ferro_path_arc_to (p, x + w, y + ry, rx, ry, 0.0, false, true)
-            _ = ferroui::ferro_path_arc_to (p, x + rx, y + h, rx, ry, 0.0, false, true)
-            _ = ferroui::ferro_path_arc_to (p, x, y + ry, rx, ry, 0.0, false, true)
-            _ = ferroui::ferro_path_arc_to (p, x + rx, y, rx, ry, 0.0, false, true)
-            _ = ferroui::ferro_path_end_figure (p, true)
-            g = ferroui::ferro_path_finish p
-            match g > 0
-                true => [PushClipGeom(geometry = g)]
-                false => [PushClip(x = x, y = y, w = w, h = h)]
+            p = beginClip (x + rx, y)
+            _ = clipArc (p, x + w, y + ry, rx, ry)
+            _ = clipArc (p, x + rx, y + h, rx, ry)
+            _ = clipArc (p, x, y + ry, rx, ry)
+            _ = clipArc (p, x + rx, y, rx, ry)
+            finishClip (p, x, y, w, h)
 
 layerOp layer = match layer.kind
     0 => [Pop]
@@ -339,13 +348,13 @@ replay (context, ops) = foldList (ops, 0, \(drawn, op) => counted (context, draw
 // Releases the text layouts and clip geometries `ops` hold, once a newer frame replaces them: how many.
 release ops = foldList (ops, 0, \(released, op) => releaseOp (released, op))
 
+releaseHandle (released, resource) =
+    _ = ferroui::ferro_release resource
+    satAdd (released, 1)
+
 releaseOp (released, op) = match op
-    Glyphs layout _ _ =>
-        _ = ferroui::ferro_release layout
-        satAdd (released, 1)
-    PushClipGeom geom =>
-        _ = ferroui::ferro_release geom
-        satAdd (released, 1)
+    Glyphs layout _ _ => releaseHandle (released, layout)
+    PushClipGeom geom => releaseHandle (released, geom)
     _ => released
 
 // Flutter alignment coordinates run from -1 to 1 across a box.
