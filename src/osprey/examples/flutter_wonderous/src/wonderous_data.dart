@@ -22,9 +22,9 @@ class ArtifactData {
 class TimelineEvent {
   final int wonderId;
   final String year;
-  final String title;
+  final String suffix;
   final String detail;
-  const TimelineEvent({required this.wonderId, required this.year, required this.title, required this.detail});
+  const TimelineEvent({required this.wonderId, required this.year, required this.suffix, required this.detail});
 }
 
 /// Discoverable Wonderous collectible item.
@@ -134,38 +134,54 @@ List<String> _artifactRows() => const [
 ];
 
 List<String> _eventRows() => const [
-  '0|2580 BCE|Quarrying Begins|Royal workshops open limestone quarries along the Giza Plateau and Tura.',
-  '0|2560 BCE|Casing Completed|Polished white Tura limestone encases the 146-meter summit.',
-  '0|450 BCE|Herodotus Visits|Greek historian records accounts of the pyramid builders.',
-  '0|1979 CE|UNESCO World Heritage|Memphis and the Giza Necropolis enter the World Heritage List.',
-  '1|700 BCE|State Ramparts|Northern kingdoms erect rammed-earth frontier defenses.',
-  '1|221 BCE|Qin Unification|Emperor Qin Shi Huang links northern walls into one frontier.',
-  '1|1368 CE|Ming Stone Rebuild|Stone watchtowers and brick battlements rise near Beijing.',
-  '1|1987 CE|UNESCO Inscription|The Great Wall is recognized as a World Heritage monument.',
-  '2|312 BCE|Nabataean Stronghold|Nomadic traders establish Petra as a defended trade capital.',
-  '2|100 BCE|Al-Khazneh Carved|Artisans sculpt the iconic 40-meter Treasury facade.',
-  '2|106 CE|Roman Arabia|Petra joins the Roman Empire with a colonnaded street.',
-  '2|1812 CE|Modern Rediscovery|Explorer Johann Burckhardt introduces Petra to the world.',
-  '3|70 CE|Foundations Laid|Vespasian drains Nero lake to begin the Flavian Amphitheatre.',
-  '3|80 CE|Inaugural Games|Titus dedicates the arena with 100 days of public spectacles.',
-  '3|217 CE|Lightning Restoration|Imperial masons rebuild the upper wooden gallery in stone.',
-  '3|1980 CE|UNESCO Historic Rome|The Colosseum joins the Historic Centre of Rome listing.',
-  '4|600 CE|City Founded|Maya builders establish plazas beside the Sacred Cenote.',
-  '4|850 CE|El Castillo Built|The nine-tiered pyramid of Kukulcan crowns the central plaza.',
-  '4|950 CE|Caracol Observatory|Astronomers align sightlines to the path of Venus.',
-  '4|1988 CE|UNESCO Heritage|Pre-Hispanic City of Chichen Itza receives global protection.',
-  '5|1450 CE|Citadel Raised|Inca master stonemasons construct terraces and temples.',
-  '5|1470 CE|Water Canals|Sixteen cascading stone fountains feed the royal estate.',
-  '5|1572 CE|Forest Veil|Abandoned after Spanish conquest, cloud forest shelters the ruins.',
-  '5|1911 CE|Global Attention|Local guides lead Hiram Bingham to the high granite citadel.',
-  '6|1632 CE|Foundation Laid|Deep brick wells anchor the riverbank marble plinth.',
-  '6|1643 CE|Main Dome Finished|The 73-meter central marble dome and finial are crowned.',
-  '6|1653 CE|Gardens Complete|Charbagh reflecting pools, mosque, and great gate open.',
-  '6|1983 CE|UNESCO Monument|Designated a jewel of Indo-Islamic architecture worldwide.',
-  '7|1922 CE|Cornerstone Set|Foundation stone laid on Corcovado summit for Brazil centennial.',
-  '7|1926 CE|Concrete Core|Scaffold climbs 710 meters above sea level in Tijuca Park.',
-  '7|1931 CE|Statue Dedicated|Floodlights illuminate the monument over Guanabara Bay.',
-  '7|2007 CE|New Seven Wonders|Selected worldwide among the New Seven Wonders of the World.',
+  "0|2575|BCE|Construction of the 3 pyramids began for three kings of the 4th dynasty; Khufu, Khafre, and Menkaure.",
+  "0|2465|BCE|Construction began on the smaller surrounding structures called Mastabas for royalty of the 5th and 6th dynasties.",
+  "0|443|BCE|Greek Author Herodotus speculated that the pyramids were built in the span of 20 years with over 100,000 slave labourers. This assumption would last for over 1500 years",
+  "0|1925|CE|Tomb of Queen Hetepheres was discovered, containing furniture and jewelry. One of the last remaining treasure-filled tombs after many years of looting and plundering.",
+  "0|1979|CE|Designated a UNESCO World Heritage Site to prevent any more unauthorized plundering and vandalism.",
+  "0|1990|CE|Discovery of labouror’s districts suggest that the workers building the pyramids were not slaves, and an ingenious building method proved a relatively small work-force was required to build such immense structures.",
+  "1|700|BCE|First landmark of the Great Wall began originally as a square wall surrounding the state of Chu. Over the years, additional walls would be built and added to it to expand and connect territory.",
+  "1|214|BCE|The first Qin Emperor unifies China and links the wall of the surrounding states of Qin, Yan, and Zhao into the Great Wall of China, taking 10 years to build with hundreds of thousands of laborers.",
+  "1|121|BCE|A 20-year construction project was started by the Han emperor to build east and west sections of the wall, including beacons, towers, and castles. Not just for defense, but also to control trade routes like the Silk Road.",
+  "1|556|CE|The Bei Qi kingdom also launched several construction projects, utilizing over 1.8 million workers to repair and extend sections of the wall, adding to its length and even building a second inner wall around Shanxi.",
+  "1|618|CE|The Great Wall was repaired during the Sui Dynasty and used to defend against Tujue attacks. Before and after the Sui Dynasty, the wall saw very little use and fell into disrepair.",
+  "1|1487|CE|Hongzhi Emperor split the walls into north and south lines, eventually shaping it into how it is today. Since then, it has gradually fallen into disrepair and remains mostly unused.",
+  "2|1200|BCE|First Edomites occupied the area and established a foothold.",
+  "2|106|BCE|Became part of the Roman province Arabia",
+  "2|551|CE|After being damaged by earthquakes, habitation of the city all but ceased.",
+  "2|1812|CE|Rediscovered by the Swiss traveler Johann Ludwig Burckhardt.",
+  "2|1958|CE|Excavations led on the site by the British School of Archaeology and the American Center of Oriental Research.",
+  "2|1989|CE|Appeared in the film Indiana Jones and The Last Crusade.",
+  "3|70|CE|Colosseum construction was started during the Vespasian reign overtop what used to be a private lake for the previous four emperors. This was done in an attempt to revitalize Rome from their tyrannical reign.",
+  "3|82|CE|The uppermost floor was built, and the structure was officially completed by Domitian.",
+  "3|1140|CE|The arena was repurposed as a fortress for the Frangipane and Annibaldi families. It was also at one point used as a church.",
+  "3|1490|CE|Pope Alexander VI permitted the site to be used as a quarry, for both storing and salvaging building materials.",
+  "3|1829|CE|Preservation of the colosseum officially began, after more than a millennia of dilapidation and vandalism. Pope Pius VIII was notably devoted to this project.",
+  "3|1990|CE|A restoration project was undertaken to ensure the colosseum remained a major tourist attraction for Rome. It currently stands as one of the greatest sources of tourism revenue in Italy.",
+  "4|600|CE|Chichen Itza rises to regional prominence toward the end of the Early Classic period",
+  "4|832|CE|The earliest hieroglyphic date discovered at Chichen Itza",
+  "4|998|CE|Last known date recorded in the Osario temple",
+  "4|1100|CE|Chichen Itza declines as a regional center",
+  "4|1527|CE|Invaded by Spanish Conquistador Francisco de Montejo",
+  "4|1535|CE|All Spanish are driven from the Yucatán Peninsula",
+  "5|1438|CE|Speculated to be built and occupied by Inca ruler Pachacuti Inca Yupanqui.",
+  "5|1572|CE|The last Inca rulers used the site as a bastion to rebel against Spanish rule until they were ultimately wiped out.",
+  "5|1867|CE|Speculated to have been originally discovered by German explorer Augusto Berns, but his findings were never effectively publicized.",
+  "5|1911|CE|Introduced to the world by Hiram Bingham of Yale University, who was led there by locals after disclosing he was searching for Vilcabamba, the ’lost city of the Incas’.",
+  "5|1964|CE|Surrounding sites were excavated thoroughly by Gene Savoy, who found a much more suitable candidate for Vilcabamba in the ruin known as Espíritu Pampa.",
+  "5|1997|CE|Since its rediscovery, growing numbers of tourists have visited the Machu Picchu each year, with numbers exceeding 1.4 million in 2017.",
+  "6|1631|CE|Built by Mughal Emperor Shah Jahān to immortalize his deceased wife.",
+  "6|1647|CE|Construction completed. The project involved over 20,000 workers and spanned 42 acres.",
+  "6|1658|CE|There were plans for a second mausoleum for his own remains, but Shah Jahān was imprisoned by his son for the rest of his life in Agra Fort, and this never came to pass.",
+  "6|1901|CE|Lord Curzon and the British Viceroy of India carried out a major restoration to the monument after over 350 years of decay and corrosion due to factory pollution and exhaust.",
+  "6|1984|CE|To protect the structure from Sikh militants and some Hindu nationalist groups, night viewing was banned to tourists. This ban would last 20 years.",
+  "6|1998|CE|Restoration and research program put into action to help preserve the monument.",
+  "7|1850|CE|Plans for the statue were first proposed by Pedro Maria Boss upon Mount Corcovado. This was never approved, however.",
+  "7|1921|CE|A new plan was proposed by the Roman Catholic archdiocese, and after the citizens of Rio de Janeiro petitioned the president, it was finally approved.",
+  "7|1922|CE|The foundation of the statue was ceremoniously laid out to commemorate Brazil’s independence from Portugal.",
+  "7|1926|CE|Construction officially began after the initial design was chosen via a competition and amended by Brazilian artists and engineers.",
+  "7|1931|CE|Construction of the statue was completed, standing 98’ tall with a 92’ wide arm span.",
+  "7|2006|CE|A chapel was consecrated at the statue’s base to Our Lady of Aparecida to mark the statue’s 75th anniversary.",
 ];
 
 List<String> _collectibleRows() => const [
@@ -231,7 +247,7 @@ ArtifactData _parseArtifact(List<String> c) =>
     ArtifactData(_intField(c, 0), _field(c, 1), _field(c, 2), _field(c, 3), _field(c, 4), _field(c, 5));
 
 TimelineEvent _parseEvent(List<String> c) =>
-    TimelineEvent(wonderId: _intField(c, 0), year: _field(c, 1), title: _field(c, 2), detail: _field(c, 3));
+    TimelineEvent(wonderId: _intField(c, 0), year: _field(c, 1), suffix: _field(c, 2), detail: _field(c, 3));
 
 CollectibleData _parseCollectible(List<String> c) =>
     CollectibleData(_intField(c, 0), _intField(c, 1), _field(c, 2), _field(c, 3));

@@ -25,13 +25,6 @@ Widget framedBox({
   child: child,
 );
 
-/// Shared dark gold-bordered era/year badge used on both the hero arch and timeline cards.
-Widget eraBadge(String label, double width, double radius, int bg, int fg, {double? height, double padV = 5.0}) => framedBox(
-  width: width, height: height, alignment: Alignment.center,
-  bg: bg, border: AppColors.accent1, radius: radius, padH: 6.0, padV: padV,
-  child: Text(label, style: wonderStyle(11.0, fg, weight: 500, letterSpacing: 0.5)),
-);
-
 /// Compact styled pill label (wrapped in `GestureDetector` by `AppState`).
 Widget wonderPillView(String label, bool active, int activeBg, int activeFg, int idleFg) => framedBox(
   bg: active ? activeBg : AppColors.panelDark, border: active ? activeBg : AppColors.borderGold,
@@ -126,18 +119,6 @@ Widget artifactTileView(ArtifactData item, bool active) => iconListCard(
   bottomText: '${item.date} · ${item.category}', bottomStyle: wonderStyle(11.0, AppColors.accent2, weight: 500),
   trailing: Icon(Icons.chevron_right, size: 18.0, color: AppColors.accent2),
   bg: active ? AppColors.panelDark : AppColors.greyStrong, border: active ? AppColors.accent1 : AppColors.panelDark,
-);
-
-/// Single milestone card along the vertical Timeline rail.
-Widget timelineCard(TimelineEvent event) => framedBox(
-  bg: AppColors.greyStrong, border: AppColors.panelDark, radius: 12.0, padV: 12.0,
-  child: Row(
-    crossAxisAlignment: CrossAxisAlignment.start, spacing: 12.0,
-    children: [
-      eraBadge(event.year, 78.0, 8.0, AppColors.black, AppColors.accent1),
-      Expanded(child: textStack(event.title, wonderStyle(14.0, AppColors.offWhite, weight: 700), event.detail, wonderStyle(12.0, AppColors.accent2, height: 1.38), wrap: true, gap: 3.0)),
-    ],
-  ),
 );
 
 /// Global era list row for jumping directly to any of the 8 Wonders.

@@ -7,6 +7,7 @@ import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
 import 'wonderous_art.dart';
 import 'wonderous_widgets.dart';
+import 'wonderous_timeline.dart';
 
 /// [FLUTTER-APP-WONDEROUS] Selected screens from gskinner's Wonderous.
 class WonderousApp extends StatefulWidget {
@@ -24,6 +25,7 @@ class AppState extends State<WonderousApp> {
   int artifactFilter = 0;
   int selectedArtifact = 0;
   bool globalTimeline = false;
+  double eventScroll = 0.0;
   int collectionFilter = 0;
   List<int> discovered = const <int>[];
   bool menu = false;
@@ -55,6 +57,7 @@ class AppState extends State<WonderousApp> {
   void _motion() {
     final delta = dragOffset();
     if (isDragging() || menu) return;
+    if (inDetails && tabIndex == 2) return;
     if (delta.dy > 75.0) {
       if (inDetails) goHome();
       if (cover) _showCover(false);
@@ -179,10 +182,12 @@ class AppState extends State<WonderousApp> {
     cover = false;
     menu = false;
     tabIndex = tab;
+    globalTimeline = false;
+    eventScroll = 0.0;
+    started = frameTimeMs();
   });
 
   void goHome() => setState(() { inDetails = false; direction = 0.0; returning = false; started = frameTimeMs(); });
-  void setTab(int idx) => setState(() { tabIndex = idx; });
   void pickArtifact(int idx) => setState(() { selectedArtifact = idx; });
   void discoverItem(int id) => setState(() { discovered = markCollectible(discovered, id); });
 
@@ -264,6 +269,7 @@ class AppState extends State<WonderousApp> {
       framedBox(bg: AppColors.creamCard, border: AppColors.creamCard, radius: 14.0, padH: 14.0, padV: 14.0, child: Text(copy, style: wonderStyle(14.0, AppColors.body, height: 1.42), softWrap: true)),
       quoteCard(w.quote, w.quoteAuthor),
       _editorialLead(w),
+      _navPill('Collection', false, 3),
     ]);
   }
 
@@ -291,13 +297,42 @@ class AppState extends State<WonderousApp> {
     };
   }
 
-  Widget _timelineTab(WonderData w) {
-    final rows = globalTimeline
-        ? mapList(allWonders(), (item) => GestureDetector(onTap: () => jumpToWonder(item.id), child: worldEraRowView(item, item.id == w.id)))
-        : mapList(eventsFor(w.id), (ev) => timelineCard(ev));
-    return _tabShell(AppColors.black, [
-      Row(spacing: 8.0, children: [_darkPill('Wonder Era', !globalTimeline, 2, 0), _darkPill('All 8 Wonders', globalTimeline, 2, 1)]),
-      Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8.0, children: rows),
+  Widget _globalTimeline(WonderData w) => _tabShell(AppColors.black, [
+    GestureDetector(onTap: () => _applyChoice(2, 0), child: Row(spacing: 12.0, children: [
+      Icon(Icons.arrow_back, color: AppColors.offWhite), Text('All 8 Wonders', style: wonderStyle(19.0, AppColors.offWhite)),
+    ])),
+    Text(w.title, style: TextStyle(fontFamily: 'Yeseva', fontSize: 23.0, color: AppColors.offWhite)),
+    ...mapList(allWonders(), (item) => GestureDetector(onTap: () => jumpToWonder(item.id),
+      child: worldEraRowView(item, item.id == w.id))),
+  ]);
+
+  Widget _timelineAction(Widget child) => GestureDetector(onTap: () => _applyChoice(2, 1),
+    child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.greyStrong,
+      borderRadius: BorderRadius.circular(child is Text ? 8.0 : 20.0)), child: child));
+
+  Widget _eventSheet(WonderTimeline view) {
+    final offset = eventScroll - dragOffset().dy;
+    final scroll = offset < 0.0 ? 0.0 : offset;
+    if (!isDragging()) eventScroll = scroll;
+    final t = easeOut(unit((view.elapsed - 100.0) / 600.0));
+    return Stack(fit: StackFit.expand, children: [
+      view.header(),
+      Opacity(opacity: t, child: Transform.translate(offset: Offset(0.0, 100.0 * (1.0 - t)),
+        child: view.events(scroll))),
+    ]);
+  }
+
+  Widget _timelineTab(WonderData w, Size size) {
+    if (globalTimeline) return _globalTimeline(w);
+    final view = WonderTimeline(w, size.width, size.height - 16.0, _elapsed());
+    return Stack(fit: StackFit.expand, children: [
+      placed(0.0, 16.0, size.width, size.height - 127.0,
+        _eventSheet(view)),
+      placed(size.width - 56.0, 12.0, 40.0, 40.0, _timelineAction(
+        Image.asset('assets/images/_common/icons/3.0x/icon-timeline.png', width: 32.0, height: 32.0))),
+      placed(24.0, size.height - 79.0, size.width - 48.0, 47.0, _timelineAction(
+        Text('OPEN GLOBAL TIMELINE', style: TextStyle(fontFamily: 'Raleway', fontSize: 14.0,
+          weight: 700, color: Colors.white, letterSpacing: .6)))),
     ]);
   }
 
@@ -326,25 +361,41 @@ class AppState extends State<WonderousApp> {
   Widget _detailsBody(WonderData w, double width) => switch (tabIndex) {
     0 => _editorialTab(w),
     1 => _artifactsTab(w),
-    2 => _timelineTab(w),
     4 => Center(child: Image.asset('assets/images/${w.folder}/2.0x/photo-1.jpg', width: width, height: width * 1376.0 / 1200.0)),
     _ => _collectionTab(w),
   };
 
-  Widget _detailsNavBar() => BottomNavigationBar(
-    backgroundColor: AppColors.black, selectedItemColor: AppColors.accent1, unselectedItemColor: AppColors.greyMedium,
-    currentIndex: tabIndex, onTap: (idx) => setTab(idx),
-    items: const [
-      BottomNavigationBarItem(icon: Icon(Icons.auto_stories, size: 20.0), label: 'Editorial'),
-      BottomNavigationBarItem(icon: Icon(Icons.museum, size: 20.0), label: 'Artifacts'),
-      BottomNavigationBarItem(icon: Icon(Icons.timeline, size: 20.0), label: 'Timeline'),
-      BottomNavigationBarItem(icon: Icon(Icons.collections_bookmark, size: 20.0), label: 'Collection'),
-    ],
-  );
+  Widget _homeButton(WonderData w) => GestureDetector(onTap: () => goHome(),
+    child: Container(width: 74.0, height: 74.0, padding: EdgeInsets.all(6.0),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(37.0)),
+      child: ClipRRect(borderRadius: BorderRadius.circular(31.0), child: Container(color: w.fgColor,
+        child: Image.asset('assets/images/${w.folder}/3.0x/wonder-button.png', width: 62.0, height: 62.0)))));
 
-  Widget _buildDetails(WonderData w, Size size) => Container(
-    color: w.bgColor, padding: EdgeInsets.only(top: _top(size), bottom: 24.0),
-    child: Scaffold(
+  Widget _tabButton(String name, int tab, double width) {
+    final state = tabIndex == tab ? '-active' : '';
+    return GestureDetector(onTap: () => openDetails(tab),
+      child: Container(width: width, height: 60.0, alignment: Alignment.center,
+        child: Image.asset('assets/images/_common/3.0x/tab-$name$state.png', width: 32.0, height: 32.0)));
+  }
+
+  Widget _detailsNavBar(WonderData w, Size size, double top) {
+    final available = (size.width - 98.0) * .25;
+    final span = available > 100.0 ? 100.0 : available;
+    final gap = span > 74.0 ? span - 74.0 : 0.0;
+    final x = (size.width - 74.0 - gap - span * 4.0) * .5;
+    return Stack(fit: StackFit.expand, children: [
+      placed(0.0, top, size.width, size.height - top, Container(color: Colors.white)),
+      placed(x, top - 12.0, 74.0, 74.0, _homeButton(w)),
+      placed(x + 74.0 + gap, top + 5.0, span * 4.0, 60.0, Row(children: [
+        _tabButton('editorial', 0, span), _tabButton('photos', 4, span),
+        _tabButton('artifacts', 1, span), _tabButton('timeline', 2, span),
+      ])),
+    ]);
+  }
+
+  Widget _detailPage(WonderData w, Size size) {
+    if (tabIndex == 2) return _timelineTab(w, size);
+    return Scaffold(
       backgroundColor: Color(tabIndex == 0 ? AppColors.offWhite : AppColors.black),
       appBar: AppBar(
         backgroundColor: w.bgColor,
@@ -353,9 +404,19 @@ class AppState extends State<WonderousApp> {
         actions: [GestureDetector(onTap: () => goHome(), child: wonderPillView('Wonders', false, AppColors.accent1, AppColors.black, AppColors.offWhite))],
       ),
       body: _detailsBody(w, size.width < size.height * .65 ? size.width : size.height * .65),
-      bottomNavigationBar: tabIndex == 4 ? null : _detailsNavBar(),
-    ),
-  );
+    );
+  }
+
+  Widget _buildDetails(WonderData w, Size size) {
+    final top = _top(size);
+    final bottom = size.height - (size.height > 760.0 ? 104.0 : 78.0);
+    return Stack(fit: StackFit.expand, children: [
+      Container(color: tabIndex == 2 ? AppColors.black : w.bgColor),
+      placed(0.0, top, size.width, bottom - top,
+        ClipRect(child: _detailPage(w, Size(size.width, bottom - top)))),
+      _detailsNavBar(w, size, bottom),
+    ]);
+  }
 
   @override
   Widget build(BuildContext _context) {
