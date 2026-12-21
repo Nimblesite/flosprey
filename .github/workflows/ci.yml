@@ -41,7 +41,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.cache/osprey-flutter
+            ~/.cache/flosprey
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
       - &capi-cache
         name: Restore FerroUI's C ABI library on macOS
@@ -109,7 +109,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.cache/osprey-flutter
+            ~/.cache/flosprey
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
           fail-on-cache-miss: true
       - name: timeout on macOS

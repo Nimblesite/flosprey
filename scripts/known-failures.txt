@@ -5,14 +5,14 @@ upstream widgets/center_test.dart [arc]           # FLUTTER-DIRECT-PORT: osprey#
 upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: osprey#755 `this as Animation<double>`
 upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE: osprey#755
 check src/osprey/packages/dart_ui                 # FLUTTER-DIRECT-PORT: osprey#758, osprey#754, osprey#726 (Flutter's verbatim dart:ui)
-check src/osprey/packages/flutter                 # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
-check src/osprey/packages/flutter/tests           # osprey#687, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
+check src/osprey/packages/flosprey                 # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
+check src/osprey/packages/flosprey/tests           # osprey#687, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
 check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/window_size             # osprey#689, osprey#692, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/material_color_utilities # osprey#716, osprey#692, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
 check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export]
-check src/osprey/packages/flutter_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-private]
-check src/osprey/packages/flutter_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
+check src/osprey/packages/flosprey_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-private]
+check src/osprey/packages/flosprey_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
 
 # Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
 upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index

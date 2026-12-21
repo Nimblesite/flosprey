@@ -35,14 +35,14 @@ const upstreamPackage = (local, upstream, root, extra = []) => [
 ]
 
 const PACKAGE_CHECKS = [
-  { upstream: FLUTTER, mode: 'tree', local: 'flutter/lib', path: 'packages/flutter/lib', keep: dart },
-  { upstream: FLUTTER, mode: 'tree', local: 'flutter_test/lib', path: 'packages/flutter_test/lib', keep: dart },
-  { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests/material', path: 'packages/flutter/test/material' },
-  { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests/widgets', path: 'packages/flutter/test/widgets' },
-  { upstream: FLUTTER, mode: 'files', local: 'flutter_test/tests', path: 'packages/flutter', only: ['LICENSE'] },
-  { upstream: FLUTTER, mode: 'files', local: 'flutter', path: '', only: ['AUTHORS'] },
+  { upstream: FLUTTER, mode: 'tree', local: 'flosprey/lib', path: 'packages/flutter/lib', keep: dart },
+  { upstream: FLUTTER, mode: 'tree', local: 'flosprey_test/lib', path: 'packages/flutter_test/lib', keep: dart },
+  { upstream: FLUTTER, mode: 'files', local: 'flosprey_test/tests/material', path: 'packages/flutter/test/material' },
+  { upstream: FLUTTER, mode: 'files', local: 'flosprey_test/tests/widgets', path: 'packages/flutter/test/widgets' },
+  { upstream: FLUTTER, mode: 'files', local: 'flosprey_test/tests', path: 'packages/flutter', only: ['LICENSE'] },
+  { upstream: FLUTTER, mode: 'files', local: 'flosprey', path: '', only: ['AUTHORS'] },
   { upstream: FLUTTER, mode: 'tree', local: 'dart_ui/lib', path: 'engine/src/flutter/lib/ui', keep: (path) => dart(path) && !path.includes('/') },
-  { upstream: FLUTTER, mode: 'files', local: 'flutter_test', path: '', only: ['AUTHORS'] },
+  { upstream: FLUTTER, mode: 'files', local: 'flosprey_test', path: '', only: ['AUTHORS'] },
   ...upstreamPackage('go_router', GO_ROUTER, 'packages/go_router'),
   ...upstreamPackage('url_launcher', URL_LAUNCHER, 'packages/url_launcher/url_launcher'),
   ...upstreamPackage('window_size', WINDOW_SIZE, 'plugins/window_size').map((check) =>

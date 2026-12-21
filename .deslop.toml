@@ -16,8 +16,8 @@ exclude = [
   "src/osprey/packages/material_color_utilities/src/**",
   # Direct ports of Flutter's libraries and apps stay as close to upstream as the compiler allows, so they are
   # never deduplicated: the framework and plugin ports, and the fixtures copied from Flutter's samples.
-  "src/osprey/packages/flutter/src/**",
-  "src/osprey/packages/flutter_test/src/**",
+  "src/osprey/packages/flosprey/src/**",
+  "src/osprey/packages/flosprey_test/src/**",
   "src/osprey/packages/go_router/src/**",
   "src/osprey/packages/url_launcher/src/**",
   "src/osprey/packages/window_size/src/**",
@@ -32,7 +32,7 @@ exclude = [
   "src/osprey/packages/url_launcher_platform_interface/**",
   "src/osprey/packages/adaptive_breakpoints/**",
   "src/osprey/packages/adaptive_navigation/**",
-  "src/osprey/packages/flutter_test/tests/**",
+  "src/osprey/packages/flosprey_test/tests/**",
   "src/osprey/examples/bookstore/**",
   "scripts/stock-flutter/fidelity-project/lib/upstream/**",
 ]

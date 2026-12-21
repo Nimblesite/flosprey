@@ -29,7 +29,7 @@ COVERAGE_SUMMARY_LINES = 2
 WARNING = re.compile(r"^\s*(?:\d+:\d+\s+warning:|\d+ warnings? \()", re.MULTILINE)
 WARNING_SUMMARY = re.compile(r"\b\d+ warnings? \(([^)]+)\)")
 LEDGER_WARNINGS = re.compile(r"\[warnings:\s*([^\]]+)\]")
-FLUTTER_TESTS = Path("src/osprey/packages/flutter_test/tests")
+FLUTTER_TESTS = Path("src/osprey/packages/flosprey_test/tests")
 
 
 def execute(command: list[str], cwd: Path, memory: str = "") -> subprocess.CompletedProcess[str]:

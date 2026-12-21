@@ -1,6 +1,6 @@
 ---
 name: release
-description: "Tags a GitHub release of osprey-flutter. Use when the user says 'release' or 'ship'."
+description: "Tags a GitHub release of Flosprey. Use when the user says 'release' or 'ship'."
 ---
 
 # Release 📦

@@ -18,9 +18,9 @@ static void after(double seconds, dispatch_block_t block) {
 }
 
 static FerroStatus render(__unused void *data, __unused FerroHandle object, int64_t context) {
-    int64_t action = osprey_flutter_ferroui_render(context);
-    if (action > 0) after(action / 1000.0, ^{ osprey_flutter_ferroui_benchMeasure(); });
-    else if (action == -1) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_benchNext(); });
+    int64_t action = osprey_flosprey_ferroui_render(context);
+    if (action > 0) after(action / 1000.0, ^{ osprey_flosprey_ferroui_benchMeasure(); });
+    else if (action == -1) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_benchNext(); });
     else if (action == -2 && finish) finish(0);
     return FERRO_OK;
 }
@@ -41,40 +41,40 @@ static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int
     bool moving = kind == FERRO_POINTER_MOVED;
     down = moving;
     dragged |= dx * dx + dy * dy >= 18 * 18;
-    if (dragged) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_drag(dx, dy, moving); });
-    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_tap(x, y); });
+    if (dragged) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(dx, dy, moving); });
+    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_tap(x, y); });
     return 1;
 }
 
 bool host_start(const char *folder, double ratio) {
-    return ensure_osprey() && osprey_flutter_ferroui_start(folder, ratio) == 0;
+    return ensure_osprey() && osprey_flosprey_ferroui_start(folder, ratio) == 0;
 }
 
 void host_show(FerroHandle view) {
     int64_t cls = ferro_class_register("FlutterView", -1, FERRO_BASE_CONTROL);
     ferro_class_on_render(cls, render);
     ferro_class_on_pointer(cls, pointer);
-    osprey_flutter_ferroui_attach(view, cls);
+    osprey_flosprey_ferroui_attach(view, cls);
 }
 
-void host_resize(double w, double h, double t) { osprey_flutter_ferroui_resize(w, h, t); }
+void host_resize(double w, double h, double t) { osprey_flosprey_ferroui_resize(w, h, t); }
 
 static void smoke(int64_t step, int64_t taps) {
     after(step == 0 ? 1.5 : 0.7, ^{
-        int64_t more = osprey_flutter_ferroui_smoke(step, taps);
+        int64_t more = osprey_flosprey_ferroui_smoke(step, taps);
         fflush(stdout);
         if (more > 0) smoke(step + 1, taps);
         else if (finish) finish(0);
     });
 }
 
-bool host_benchmarking(void) { return ensure_osprey() && osprey_flutter_ferroui_benchmarking() != 0; }
+bool host_benchmarking(void) { return ensure_osprey() && osprey_flosprey_ferroui_benchmarking() != 0; }
 
 void host_drive(const char *name, void (*done)(int status)) {
     finish = done;
-    int64_t taps = osprey_flutter_ferroui_smokeTaps(name);
+    int64_t taps = osprey_flosprey_ferroui_smokeTaps(name);
     if (taps >= 0) smoke(0, taps);
-    if (host_benchmarking()) osprey_flutter_ferroui_benchStart();
+    if (host_benchmarking()) osprey_flosprey_ferroui_benchStart();
 }
 
 // The Apple app ABI cannot pass FerroGradientStop or FerroBuffer by value.

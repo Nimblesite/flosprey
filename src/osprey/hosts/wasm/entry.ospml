@@ -2,9 +2,9 @@
 // `osprey_web_dispatch(payload)` and keeps the Dart app's `AppState` between browser frames.
 namespace flutter_wasm
 
-import flutter_wasm_view
+import flosprey_wasm_view
 
-mut snap = flutter_wasm_view::empty ()
+mut snap = flosprey_wasm_view::empty ()
 
 intField (parts, index) = match listGet (parts, index)
     Success raw => parseInt (trim raw) ?: 0
@@ -14,7 +14,7 @@ milliField (parts, index) = toFloat (intField (parts, index)) / 1000.0
 
 parseRequest payload =
     parts = split (payload, "\t") ?: []
-    flutter_wasm_view::Request(
+    flosprey_wasm_view::Request(
         w = milliField (parts, 0),
         h = milliField (parts, 1),
         tapped = intField (parts, 2) == 1,
@@ -31,8 +31,8 @@ osprey_web_dispatch payload =
     match req.w > 0.0 && req.h > 0.0
         false => 0
         true =>
-            handle flutter_wasm_view::KeepWasmSnap
+            handle flosprey_wasm_view::KeepWasmSnap
                 keepWasmSnap next => snap := next
-            flutter_wasm_view::frame (snap, req)
+            flosprey_wasm_view::frame (snap, req)
 
 main () = 0

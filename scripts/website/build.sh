@@ -11,12 +11,12 @@ rm -rf "$out"
 mkdir -p "$out/wasm" "$out/assets"
 
 cp -R "$repo/src/website/." "$out/"
-cp -R "$repo/src/osprey/examples/flutter_wonderous/assets/images" "$out/assets/images"
+cp -R "$repo/src/osprey/examples/flosprey_wonderous/assets/images" "$out/assets/images"
 mkdir -p "$out/assets/fonts"
-cp "$repo/src/osprey/examples/flutter_wonderous/assets/fonts/"*.ttf "$out/assets/fonts/"
-cp "$repo/src/osprey/examples/flutter_wonderous/assets/FontManifest.json" "$out/assets/FontManifest.json"
+cp "$repo/src/osprey/examples/flosprey_wonderous/assets/fonts/"*.ttf "$out/assets/fonts/"
+cp "$repo/src/osprey/examples/flosprey_wonderous/assets/FontManifest.json" "$out/assets/FontManifest.json"
 
-"$compiler" build "$repo/src/osprey/examples/flutter_wonderous/wasm" \
+"$compiler" build "$repo/src/osprey/examples/flosprey_wonderous/wasm" \
     --target=wasm32 --memory=arc --quiet --warnings-as-errors \
     -o "$out/wasm/wonderous.wasm"
 

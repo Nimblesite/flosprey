@@ -20,7 +20,7 @@ DEFAULT_REPORTS = ROOT / "target/coverage"
 
 def owned_projects(root: Path = ROOT) -> dict[str, str]:
     found: dict[str, str] = {}
-    for folder, pattern in (("src/osprey/packages", "*/osprey.toml"), ("src/osprey/examples", "flutter_*/osprey.toml")):
+    for folder, pattern in (("src/osprey/packages", "*/osprey.toml"), ("src/osprey/examples", "flosprey_*/osprey.toml")):
         for manifest in sorted((root / folder).glob(pattern)):
             found[manifest.parent.name] = f"{folder}/{manifest.parent.name}/src"
     return found

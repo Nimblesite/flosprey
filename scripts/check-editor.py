@@ -24,8 +24,8 @@ SOURCES = ("*.dart", "*.ospml", "*.osp", "osprey.toml")
 VENDORED = (
     "src/osprey/packages/*/lib/**",
     "src/osprey/examples/bookstore/**",
-    "src/osprey/packages/flutter_test/tests/material/**",
-    "src/osprey/packages/flutter_test/tests/widgets/**",
+    "src/osprey/packages/flosprey_test/tests/material/**",
+    "src/osprey/packages/flosprey_test/tests/widgets/**",
     "src/osprey/packages/adaptive_*/**",
 )
 ERROR = 1

@@ -1,0 +1,54 @@
+// [FLUTTER-RENDERER-DISPLAY-LIST] Shared display-list sink: records each `@osprey/flosprey` `DrawOp` of a frame for
+// FerroUI's C ABI (`src/osprey/hosts/ferroui`), its text measured and laid out by FerroUI.
+namespace flosprey_ferroui_sink
+
+import flosprey_display_list
+import flosprey_ferroui_paint
+import flosprey_ferroui_shapes
+import flosprey_ferroui_text
+import flutter::Material
+import flutter::TextEngine
+
+// A frame's recorded commands, which the host keeps until the next frame replaces them.
+type Recorded = Recorded(ops : List<flosprey_ferroui_paint::Op>, shapes : List<flosprey_ferroui_shapes::Shape>, scheduled : bool)
+
+effect KeepOps
+    keepOps : Recorded => Unit
+
+// Records every command of `ops` for the host to keep: how many.
+emit (fonts, ops) = record (fonts, ops, false)
+
+record (fonts, ops, scheduled) =
+    shapes = flosprey_ferroui_shapes::ofDrawOps ops
+    recorded = flosprey_ferroui_paint::record (fonts, shapes)
+    _ = perform KeepOps.keepOps (Recorded(ops = recorded, shapes = shapes, scheduled = scheduled))
+    listLength recorded
+
+// Measures, lays out, dispatches one pointer event, and emits the frame `start` runs the app for.
+renderWith (fonts, w, h, tapped, x, y, start) =
+    handle TextEngine::TextMeasure
+        measure q => flosprey_ferroui_text::measure (fonts, q.text, q.family, q.weight, q.size, q.spacing)
+    frame = flosprey_display_list::draw (w, h, tapped, x, y, start)
+    record (fonts, frame.ops, frame.scheduled)
+
+// One frame for `app`, as `runApp` shows it.
+renderWidget (fonts, w, h, tapped, x, y, app) = renderWith (fonts, w, h, tapped, x, y, \() => Material::runApp app)
+
+// One frame of `app` at the C boundary: the commands drawn, or -1 when refused or faulted.
+frameWidget (fonts, w, h, tapped, x, y, app) = boundary (\() => renderWidget (fonts, w, h, tapped, x, y, app))
+
+// A host whose entry returns between events keeps its app's state in a file-scope cell of its entry source, which
+// only that source's handler arms may write ([FLAVOR-DART-STATE]): a frame asks them to keep what it leaves.
+effect KeepSnap s
+    keepSnap : s => Unit
+
+// One event of a stateful app: `snap` is restored under `scope`, `render` runs, and the state it leaves is kept.
+kept (scope, restore, snapshot, snap, render) =
+    scope (\() =>
+        _ = restore snap
+        drawn = render ()
+        _ = perform KeepSnap.keepSnap (snapshot ())
+        drawn)
+
+// One frame at the C boundary: delegates to `flosprey_display_list::boundary`.
+boundary render = flosprey_display_list::boundary render

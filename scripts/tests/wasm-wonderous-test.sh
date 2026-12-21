@@ -7,8 +7,8 @@ compiler=${1:-$("$repo/scripts/osprey-compiler.sh")}
 out=$(mktemp -d "${TMPDIR:-/tmp}/wonderous-wasm-test.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 
-"$compiler" "$repo/src/osprey/examples/flutter_wonderous/wasm" --check --quiet --warnings-as-errors
-"$compiler" build "$repo/src/osprey/examples/flutter_wonderous/wasm" \
+"$compiler" "$repo/src/osprey/examples/flosprey_wonderous/wasm" --check --quiet --warnings-as-errors
+"$compiler" build "$repo/src/osprey/examples/flosprey_wonderous/wasm" \
     --target=wasm32 --memory=arc --quiet --warnings-as-errors -o "$out/wonderous.wasm"
 
 node - "$out/wonderous.wasm" <<'EOF'

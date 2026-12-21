@@ -4,11 +4,11 @@
 
 ## How to verify the source
 
-1. Use the repository’s pinned compiler and [iOS build script](../../scripts/mobile/flutter-ios.sh). These captures used Osprey 0.49.0 (f14ff5a3), the native FerroUI host and the calculator-ios, counter-ios, stopwatch-ios, todo-ios and wonderous-ios Make targets.
+1. Use the repository’s pinned compiler and [iOS build script](../../scripts/mobile/flosprey-ios.sh). These captures used Osprey 0.49.0 (f14ff5a3), the native FerroUI host and the calculator-ios, counter-ios, stopwatch-ios, todo-ios and wonderous-ios Make targets.
 2. Compare the installed executable with the build. Verify the symbols and dependencies before capturing. For example, after running `make wonderous-ios` on a Mac with a single booted simulator, run the following from the repository root.
 
 ```sh
-app=flutter_wonderous
+app=flosprey_wonderous
 bundle=$(xcrun simctl get_app_container booted org.ospreylang.examples.wonderous app)
 cmp "target/ios/$app/$app.app/$app" "$bundle/$app"
 nm -gU "$bundle/$app" | grep -E ' T _osprey_(main|flutter_ferroui_(start|attach))$'
@@ -30,6 +30,6 @@ org.ospreylang.examples.wonderous 1f42e5f4f17a390bb48d7cbc1a3a05e285a3c96814d69a
 
 The four small examples use `xcrun simctl io booted screenshot`. For Wonderous, a UI test launched the verified bundle, swiped through the eight scenes and saved screenshots with XCUIScreen. It opened the Taj Mahal cover, returned to the carousel, opened Rio and scrolled its Timeline. The installed executable was checked again after recording.
 
-Screenshots were resized proportionally to 600 pixels wide. Two contiguous excerpts from the same `simctl io booted recordVideo` session were trimmed and encoded as H.264, 600 pixels wide at 30 fps. The first starts at 22.40 seconds and runs for 7.60 seconds. The second starts at 34.95 seconds and runs for 7.55 seconds. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flutter_wonderous/NOTICE.md).
+Screenshots were resized proportionally to 600 pixels wide. Two contiguous excerpts from the same `simctl io booted recordVideo` session were trimmed and encoded as H.264, 600 pixels wide at 30 fps. The first starts at 22.40 seconds and runs for 7.60 seconds. The second starts at 34.95 seconds and runs for 7.55 seconds. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flosprey_wonderous/NOTICE.md).
 
 Run `shasum -a 256 -c captures.sha256` in this directory to check the published media against this capture set.

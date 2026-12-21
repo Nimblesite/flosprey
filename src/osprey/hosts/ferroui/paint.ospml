@@ -1,11 +1,11 @@
 // [FLUTTER-RENDERER-DISPLAY-LIST] A frame's display list for FerroUI's C ABI: recorded outside any callback (text laid
 // out, shadows resolved, brushes made), then replayed by a render callback with total drawing calls only.
-namespace flutter_ferroui_paint
+namespace flosprey_ferroui_paint
 
 import ferroui
 import gradient_stops
-import flutter_ferroui_text
-import flutter_ferroui_shapes
+import flosprey_ferroui_text
+import flosprey_ferroui_shapes
 
 type Op = Fill(x : float, y : float, w : float, h : float, radius : float, brush : int) | Stroke(x : float, y : float, w : float, h : float, radius : float, pen : int) | Cast(x : float, y : float, w : float, h : float, radius : float, argb : int, fall : float, blur : float, spread : float) | Oval(x : float, y : float, w : float, h : float, brush : int) | Glyphs(layout : int, x : float, top : float) | Bitmap(bitmapId : int, sx : float, sy : float, sw : float, sh : float, x : float, y : float, w : float, h : float, opacity : float) | PushClip(x : float, y : float, w : float, h : float) | PushClipGeom(geometry : int) | PushOpacity(opacity : float) | PushTransform(m11 : float, m12 : float, m21 : float, m22 : float, dx : float, dy : float) | PushDropShadow(dx : float, dy : float, blur : float, argb : int, x : float, y : float, w : float, h : float) | Pop
 
@@ -300,14 +300,14 @@ layerOp layer = match layer.kind
 
 // One shape recorded with `fonts`.
 recordShape (fonts, shape) = match shape
-    flutter_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
-    flutter_ferroui_shapes::StrokeShape x y w h radius width argb => stroke (x, y, w, h, radius, width, argb)
-    flutter_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (fonts.ratio, x, y, w, h, radius, elevation, argb)
-    flutter_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
-    flutter_ferroui_shapes::TextShape run x y size argb => glyphs (flutter_ferroui_text::glyphs (fonts, run, x, y, size, argb))
-    flutter_ferroui_shapes::ImageShape paint x y w h opacity => bitmapOp (paint, x, y, w, h, opacity)
-    flutter_ferroui_shapes::GradientShape g x y w h radius => gradient (g, x, y, w, h, radius)
-    flutter_ferroui_shapes::LayerShape layer => layerOp layer
+    flosprey_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
+    flosprey_ferroui_shapes::StrokeShape x y w h radius width argb => stroke (x, y, w, h, radius, width, argb)
+    flosprey_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (fonts.ratio, x, y, w, h, radius, elevation, argb)
+    flosprey_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
+    flosprey_ferroui_shapes::TextShape run x y size argb => glyphs (flosprey_ferroui_text::glyphs (fonts, run, x, y, size, argb))
+    flosprey_ferroui_shapes::ImageShape paint x y w h opacity => bitmapOp (paint, x, y, w, h, opacity)
+    flosprey_ferroui_shapes::GradientShape g x y w h radius => gradient (g, x, y, w, h, radius)
+    flosprey_ferroui_shapes::LayerShape layer => layerOp layer
 
 // A laid-out run as ops.
 glyphs laid = mapList (laid.placed, \(placed) => Glyphs(layout = placed.layout, x = placed.x, top = laid.top))
@@ -377,5 +377,5 @@ gradient (g, x, y, w, h, radius) =
                 false => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = brush)]
 
 writeStop (stops, colors, offsets, i, count) = match listGet (colors, i)
-    Success ink => gradient_stops::put (stops, count, i, flutter_ferroui_shapes::stopOffset (offsets, i, count), ink.value)
+    Success ink => gradient_stops::put (stops, count, i, flosprey_ferroui_shapes::stopOffset (offsets, i, count), ink.value)
     Error _ => false

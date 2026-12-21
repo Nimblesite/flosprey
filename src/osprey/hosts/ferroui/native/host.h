@@ -7,18 +7,18 @@
 #include "ferroui.h"
 
 int32_t osprey_main(void);
-int64_t osprey_flutter_ferroui_start(const char *folder, double ratio);
-int64_t osprey_flutter_ferroui_attach(int64_t view, int64_t cls);
-int64_t osprey_flutter_ferroui_resize(double w, double h, double top);
-int64_t osprey_flutter_ferroui_tap(double x, double y);
-int64_t osprey_flutter_ferroui_drag(double dx, double dy, int64_t moving);
-int64_t osprey_flutter_ferroui_render(int64_t context);
-int64_t osprey_flutter_ferroui_smoke(int64_t step, int64_t taps);
-int64_t osprey_flutter_ferroui_smokeTaps(const char *name);
-int64_t osprey_flutter_ferroui_benchmarking(void);
-int64_t osprey_flutter_ferroui_benchStart(void);
-int64_t osprey_flutter_ferroui_benchMeasure(void);
-int64_t osprey_flutter_ferroui_benchNext(void);
+int64_t osprey_flosprey_ferroui_start(const char *folder, double ratio);
+int64_t osprey_flosprey_ferroui_attach(int64_t view, int64_t cls);
+int64_t osprey_flosprey_ferroui_resize(double w, double h, double top);
+int64_t osprey_flosprey_ferroui_tap(double x, double y);
+int64_t osprey_flosprey_ferroui_drag(double dx, double dy, int64_t moving);
+int64_t osprey_flosprey_ferroui_render(int64_t context);
+int64_t osprey_flosprey_ferroui_smoke(int64_t step, int64_t taps);
+int64_t osprey_flosprey_ferroui_smokeTaps(const char *name);
+int64_t osprey_flosprey_ferroui_benchmarking(void);
+int64_t osprey_flosprey_ferroui_benchStart(void);
+int64_t osprey_flosprey_ferroui_benchMeasure(void);
+int64_t osprey_flosprey_ferroui_benchNext(void);
 
 bool host_start(const char *folder, double ratio);
 void host_show(FerroHandle view);

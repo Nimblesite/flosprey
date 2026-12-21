@@ -1,9 +1,9 @@
-// [FLUTTER-WASM-HOST] Encodes `@osprey/flutter` `DrawOp`s directly into tab-separated records and streams them to the
+// [FLUTTER-WASM-HOST] Encodes `@osprey/flosprey` `DrawOp`s directly into tab-separated records and streams them to the
 // browser canvas host over `osprey_web.command`, then signals end-of-frame on `osprey_web.render`.
 namespace flutter_wasm_encode
 
 import flutter::Rendering
-import flutter_ferroui_shapes
+import flosprey_ferroui_shapes
 import flutter_wasm_bridge
 
 row (tag, cols) = foldList (cols, tag, \(acc, col) => "${acc}\t${col}")
@@ -13,7 +13,7 @@ nums xs = mapList (xs, toString)
 box (tag, x, y, w, h, tail) = row (tag, listConcat (nums [x, y, w, h], tail))
 
 stopText (colors, stops, i, count) = match listGet (colors, i)
-    Success ink => "${toString (flutter_ferroui_shapes::stopOffset (stops, i, count))}:${toString ink.value}"
+    Success ink => "${toString (flosprey_ferroui_shapes::stopOffset (stops, i, count))}:${toString ink.value}"
     Error _ => ""
 
 joinComma (acc, part) = match length acc == 0

@@ -1,0 +1,20 @@
+[project]
+name = "flosprey_test"
+source_roots = ["src"]
+dart_sources = ["src/finders.dart", "src/matchers.dart", "src/test_harness.dart", "src/flutter_test.dart"]
+default_namespace = "flutter_test"
+
+[package]
+name = "@osprey/flosprey-test"
+license = "MIT AND BSD-3-Clause"
+summary = "Widget testing framework for @osprey/flosprey in Dart-flavor Osprey"
+keywords = ["dart", "flutter", "testing", "ui"]
+
+[dependencies]
+"@osprey/flosprey" = { epoch = 1, min_release = 1 }
+
+[modules]
+allow_wildcard_imports = true
+
+[analysis]
+diagnostics = false

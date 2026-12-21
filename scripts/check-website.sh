@@ -46,6 +46,6 @@ done
 # Opening the site at its own root must never require serving the repository.
 if grep -nE '(href="|url\()\.\./' ./*.html system.css wasm/wonderous.css; then exit 1; fi
 for font in assets/fonts/*.ttf; do
-  cmp "$font" "../osprey/examples/flutter_wonderous/$font"
+  cmp "$font" "../osprey/examples/flosprey_wonderous/$font"
 done
 bash ../../scripts/website-credits.sh | diff -u credits.html -

@@ -3,7 +3,7 @@
 ## Flutter Licensing
 - Obey all Flutter [TOS](https://docs.flutter.dev/tos) and [Brand Guidelines](https://docs.flutter.dev/brand), keeping the [representation correct](https://flutter.dev/brand).
 
-**This repository:** the Flutter framework ported to Osprey's Dart flavor (`@osprey/flutter`, `@osprey/flutter-test`, `go_router`, `url_launcher`, `window_size`), the upstream Dart packages they need, unchanged, four Flutter example apps and the unchanged Bookstore sample. It moved out of [osprey](https://github.com/Nimblesite/osprey), which keeps the Dart flavor itself (frontend, lowering and its tests).
+**Flosprey:** the Flutter framework ported to Osprey's Dart flavor (`@osprey/flosprey`, `@osprey/flosprey-test`, `go_router`, `url_launcher`, `window_size`), the upstream Dart packages they need, unchanged, four Flutter example apps and the unchanged Bookstore sample. It moved out of [osprey](https://github.com/Nimblesite/osprey), which keeps the Dart flavor itself (frontend, lowering and its tests).
 
 ⚠️ RUST BANNED. USE THE [FERROUI C ABI](https://github.com/wieslawsoltes/FerroUI?utm_source=fossshelf.com&utm_medium=referral&utm_campaign=directory&ref=fossshelf). Also see the Osprey Native repo for use of the FerroUI C Abi
 

@@ -1,28 +1,28 @@
 {
   "_doc": "Minimum merged line coverage of each owned package and example's src/, in percent ([COVERAGE-RATCHET]). Floors only go up.",
   "projects": {
-    "flutter": {
-      "path": "src/osprey/packages/flutter/src",
+    "flosprey": {
+      "path": "src/osprey/packages/flosprey/src",
       "threshold": 60.0
     },
-    "flutter_calculator": {
-      "path": "src/osprey/examples/flutter_calculator/src",
+    "flosprey_calculator": {
+      "path": "src/osprey/examples/flosprey_calculator/src",
       "threshold": 61.6
     },
-    "flutter_counter": {
-      "path": "src/osprey/examples/flutter_counter/src",
+    "flosprey_counter": {
+      "path": "src/osprey/examples/flosprey_counter/src",
       "threshold": 75.7
     },
-    "flutter_stopwatch": {
-      "path": "src/osprey/examples/flutter_stopwatch/src",
+    "flosprey_stopwatch": {
+      "path": "src/osprey/examples/flosprey_stopwatch/src",
       "threshold": 69.5
     },
-    "flutter_todo": {
-      "path": "src/osprey/examples/flutter_todo/src",
+    "flosprey_todo": {
+      "path": "src/osprey/examples/flosprey_todo/src",
       "threshold": 60.2
     },
-    "flutter_wonderous": {
-      "path": "src/osprey/examples/flutter_wonderous/src",
+    "flosprey_wonderous": {
+      "path": "src/osprey/examples/flosprey_wonderous/src",
       "threshold": 72.0
     },
     "go_router": {
@@ -43,8 +43,8 @@
       "path": "src/osprey/packages/dart_ui/lib",
       "reason": "FLUTTER-DIRECT-PORT: Flutter's verbatim dart:ui does not compile yet (osprey#758)"
     },
-    "flutter_test": {
-      "path": "src/osprey/packages/flutter_test/src",
+    "flosprey_test": {
+      "path": "src/osprey/packages/flosprey_test/src",
       "reason": "FLAVOR-DART-STATIC-TYPES: Option==String and field access on any in finders.dart block compilation"
     },
     "url_launcher": {

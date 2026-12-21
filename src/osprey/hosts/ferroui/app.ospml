@@ -2,16 +2,16 @@
 // FerroUI startup, control/property binding, viewport state, safe-area & status-bar rendering, smoke runs, and the
 // benchmark protocol ([FLUTTER-BENCH], [FLUTTER-HOST-VSYNC]). All logic lives here in pure Osprey; the native shell
 // supplies only the Apple UIKit/AppKit view, GCD timers, and C callback thunks (osprey#797).
-namespace flutter_ferroui_app
+namespace flosprey_ferroui_app
 
 import ferroui
-import flutter_ferroui_paint
-import flutter_ferroui_shapes
-import flutter_ferroui_sink
-import flutter_ferroui_text
+import flosprey_ferroui_paint
+import flosprey_ferroui_shapes
+import flosprey_ferroui_sink
+import flosprey_ferroui_text
 
 effect KeepFonts
-    keepFonts : flutter_ferroui_text::Fonts => Unit
+    keepFonts : flosprey_ferroui_text::Fonts => Unit
 
 type Motion = Motion(ms : int, dx : float, dy : float, moving : bool)
 type Viewport = Viewport(width : float, height : float, top : float, content : int, genProp : int, gen : int)
@@ -22,8 +22,8 @@ type RenderStep = RenderStep(next : Host, action : int)
 effect KeepHost
     keepHost : Host => Unit
 
-unserved () = flutter_ferroui_text::Fonts(folder = "", families = {}, ratio = 1.0)
-unrecorded () = flutter_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
+unserved () = flosprey_ferroui_text::Fonts(folder = "", families = {}, ratio = 1.0)
+unrecorded () = flosprey_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
 
 emptyHost () = Host(
     view = Viewport(width = 0.0, height = 0.0, top = 0.0, content = 0, genProp = 0, gen = 0),
@@ -44,7 +44,7 @@ envInt (name, fallback) = match parseInt (trim (envText name))
 // Starts FerroUI (hosted loop) and serves the Material fonts in `folder` at `ratio`: 0, or -1 on failure.
 start (folder, ratio) = match toInt (ferroui::ferro_app_init_hosted 0) == 0
     false => refused "FerroUI: ${ferroui::ferro_last_error ()}"
-    true => match try (flutter_ferroui_text::load (folder, ratio))
+    true => match try (flosprey_ferroui_text::load (folder, ratio))
         Success loaded => served loaded
         Error fault => refused "${fault}"
 
@@ -87,14 +87,14 @@ withBench (cur, phase, buf) =
 
 // The frame `next` that replaces `kept`, whose text layouts are released.
 replaced (kept, next) =
-    _ = flutter_ferroui_paint::release kept.ops
+    _ = flosprey_ferroui_paint::release kept.ops
     next
 
 // Replays `kept` shifted below `cur.view.top` and paints the status-bar strip in `topColour` when `top > 0`.
 renderChrome (context, kept, cur) =
     v = cur.view
     _ = ferroui::ferro_draw_push_transform (context, 1.0, 0.0, 0.0, 1.0, 0.0, v.top)
-    drawn = flutter_ferroui_paint::replay (context, kept.ops)
+    drawn = flosprey_ferroui_paint::replay (context, kept.ops)
     _ = ferroui::ferro_draw_pop context
     _ = drawTopBar (context, kept, v)
     drawn
@@ -107,7 +107,7 @@ drawTopBar (context, kept, v) = match v.top > 0.0
 topColour (kept, width) = foldList (kept.shapes, 4294967295, \(found, shape) => topmost (found, shape, width))
 
 topmost (found, shape, width) = match shape
-    flutter_ferroui_shapes::RectShape x y w _ _ argb => match x <= 0.0 && y <= 0.0 && x + w >= width
+    flosprey_ferroui_shapes::RectShape x y w _ _ argb => match x <= 0.0 && y <= 0.0 && x + w >= width
         true => argb
         false => found
     _ => found
@@ -173,16 +173,16 @@ smokeReport (kept, step, taps) =
     step < taps
 
 shapeText shape = match shape
-    flutter_ferroui_shapes::TextShape run _ _ _ _ => "[${flutter_ferroui_text::shown run}]"
+    flosprey_ferroui_shapes::TextShape run _ _ _ _ => "[${flosprey_ferroui_text::shown run}]"
     _ => ""
 
 fabX kept = foldList (kept.shapes, -1.0, \(found, shape) => raisedX (found, shape))
 fabY kept = foldList (kept.shapes, -1.0, \(found, shape) => raisedY (found, shape))
 
 raisedX (found, shape) = match shape
-    flutter_ferroui_shapes::ShadowShape x _ w _ _ _ _ => x + w / 2.0
+    flosprey_ferroui_shapes::ShadowShape x _ w _ _ _ _ => x + w / 2.0
     _ => found
 
 raisedY (found, shape) = match shape
-    flutter_ferroui_shapes::ShadowShape _ y _ h _ _ _ => y + h / 2.0
+    flosprey_ferroui_shapes::ShadowShape _ y _ h _ _ _ => y + h / 2.0
     _ => found

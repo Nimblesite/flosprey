@@ -11,7 +11,7 @@
 
 @implementation FlutterHostController
 - (BOOL)edgeToEdge {
-    return [[NSBundle.mainBundle objectForInfoDictionaryKey:@"FlutterEdgeToEdge"] boolValue];
+    return [[NSBundle.mainBundle objectForInfoDictionaryKey:@"FlospreyEdgeToEdge"] boolValue];
 }
 
 - (UIStatusBarStyle)preferredStatusBarStyle {

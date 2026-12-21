@@ -1,6 +1,6 @@
-// [FLUTTER-RENDERER-DISPLAY-LIST] The commands of a frame as plain values: read from `@osprey/flutter`'s `DrawOp`s
+// [FLUTTER-RENDERER-DISPLAY-LIST] The commands of a frame as plain values: read from `@osprey/flosprey`'s `DrawOp`s
 // with no effect, so the host records them (text laid out, brushes made) in its own folds.
-namespace flutter_ferroui_shapes
+namespace flosprey_ferroui_shapes
 
 import flutter::Rendering
 import flutter::Painting

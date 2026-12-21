@@ -3,7 +3,7 @@
 # bash scripts/website-credits.sh > src/website/credits.html
 set -euo pipefail
 cd "$(dirname "$0")/../src/website"
-wonder=../osprey/examples/flutter_wonderous
+wonder=../osprey/examples/flosprey_wonderous
 escape() { sed 's/\&/\&amp;/g;s/</\&lt;/g;s/>/\&gt;/g;s/[[:space:]]*$//'; }
 section() {
   printf '<section class="section prose" id="%s">\n<h2>%s</h2>\n' "$1" "$2"
@@ -28,11 +28,11 @@ HTML
 sed -n '/<div class="legal">/,/<\/div>/p' index.html
 echo '</section>'
 grep '^org\.ospreylang\.' captures.md | section captures 'Capture record' \
-  'All 13 screenshots and both recordings came from native Osprey apps on the iOS Simulator. Osprey 0.49.0 compiled the apps and <a href="https://ferroui.com">FerroUI</a> drew the frames. These SHA-256 hashes identify the five installed executables. See the <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/src/website/captures.md">verification steps</a>.'
+  'All 13 screenshots and both recordings came from native Osprey apps on the iOS Simulator. Osprey 0.49.0 compiled the apps and <a href="https://ferroui.com">FerroUI</a> drew the frames. These SHA-256 hashes identify the five installed executables. See the <a href="https://github.com/Nimblesite/flosprey/blob/wonderous-upstream/src/website/captures.md">verification steps</a>.'
 section project 'Project licence' <../../LICENSE
 sed -n "/^MIT License$/,/^SOFTWARE\\.$/p" "$wonder/NOTICE.md" | section wonderous 'Wonderous credits &amp; MIT licence' \
   'The port adapts artwork, text and layouts from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a>. The app uses assets from the initial release and revision 90f5dc3. The project is independent of gskinner.'
 section fonts 'Font licences' <"$wonder/assets/fonts/OFL.txt"
-section framework 'Framework licence' <../osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt
+section framework 'Framework licence' <../osprey/packages/flosprey/LICENSES/Flutter-BSD-3-Clause.txt
 echo '</main>'
 sed -n '/^<footer/,$p' index.html

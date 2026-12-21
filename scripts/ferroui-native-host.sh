@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [FLUTTER-RENDERER-HOST] Links an app built by scripts/flutter-ferroui-app.sh (<out dir>/app.a) into the native host
+# [FLUTTER-RENDERER-HOST] Links an app built by scripts/flosprey-ferroui-app.sh (<out dir>/app.a) into the native host
 # (src/osprey/hosts/ferroui/native) and FerroUI's C ABI library, as the executable <out dir>/<executable>.
 #
 #   scripts/ferroui-native-host.sh <ios-sim|macos> <out dir> <executable>

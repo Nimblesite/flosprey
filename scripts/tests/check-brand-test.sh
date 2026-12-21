@@ -8,10 +8,10 @@ notice='Flutter and the related logo are trademarks of Google LLC. We are not en
 tree() {
   local dir
   dir=$(mktemp -d)
-  mkdir -p "$dir/scripts" "$dir/src/website" "$dir/src/osprey/examples/flutter_demo/src" "$dir/src/osprey/packages/flutter/lib"
+  mkdir -p "$dir/scripts" "$dir/src/website" "$dir/src/osprey/examples/flosprey_demo/src" "$dir/src/osprey/packages/flosprey/lib"
   cp "$gate" "$dir/scripts/check-brand.sh"
   printf '<p>A port of the Flutter™ framework. %s</p>\n' "$notice" | tee "$dir/README.md" >"$dir/src/website/index.html"
-  echo "Upstream's own: Flutter's FlutterLogo('Flutter Demo')" >"$dir/src/osprey/packages/flutter/lib/vendored.dart"
+  echo "Upstream's own: Flutter's FlutterLogo('Flutter Demo')" >"$dir/src/osprey/packages/flosprey/lib/vendored.dart"
   echo "$dir"
 }
 verdict() { # expect(pass|fail) file content
@@ -28,10 +28,11 @@ verdict pass "" ""
 verdict fail docs.md "Built on Flutter's widgets."
 project=Osprey
 verdict fail docs.md "$project Flutter is fast."
-verdict fail src/osprey/examples/flutter_demo/src/app.dart "title: 'Flutter Calculator',"
-verdict fail src/osprey/examples/flutter_demo/src/app.dart "child: FlutterLogo(),"
+verdict fail src/osprey/examples/flosprey_demo/src/app.dart "title: 'Flutter Calculator',"
+verdict fail src/osprey/examples/flosprey_demo/src/app.dart "child: FlutterLogo(),"
 verdict fail docs.md '<img src="https://docs.flutter.dev/logo.png">'
 verdict fail Makefile 'bundle=org.ospreylang.fluttercounter'
 verdict fail README.md "<p>A port of the Flutter framework. $notice</p>"
 verdict fail src/website/index.html '<p>A port of the Flutter™ framework.</p>'
-echo "check-brand: 9 verdicts as expected"
+verdict fail src/website/index.html "<title>Flutter Port</title><p>A port of the Flutter™ framework. $notice</p>"
+echo "check-brand: 10 verdicts as expected"

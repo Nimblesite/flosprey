@@ -1,12 +1,12 @@
 // [FLUTTER-APP-DEMO] FerroUI view of `flutter create`'s counter app (`demo.dart`), its state kept between events
 // by the entry (src/osprey/hosts/ferroui/entry.ospml).
-namespace flutter_ferroui_view
+namespace flosprey_ferroui_view
 
 import fixture::DemoFixture
-import flutter_ferroui_sink
+import flosprey_ferroui_sink
 
 empty () = DemoFixture::MyHomePageState_empty ()
 
-frame (fonts, snap, w, h, tapped, x, y, _) = flutter_ferroui_sink::boundary (\() =>
-    flutter_ferroui_sink::kept (DemoFixture::MyHomePageState_scope, DemoFixture::MyHomePageState_restore, DemoFixture::MyHomePageState_snapshot, snap,
-    \() => flutter_ferroui_sink::renderWidget (fonts, w, h, tapped, x, y, DemoFixture::buildDemo ())))
+frame (fonts, snap, w, h, tapped, x, y, _) = flosprey_ferroui_sink::boundary (\() =>
+    flosprey_ferroui_sink::kept (DemoFixture::MyHomePageState_scope, DemoFixture::MyHomePageState_restore, DemoFixture::MyHomePageState_snapshot, snap,
+    \() => flosprey_ferroui_sink::renderWidget (fonts, w, h, tapped, x, y, DemoFixture::buildDemo ())))

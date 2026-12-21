@@ -9,20 +9,20 @@ namespace frame_main
 
 import ferroui
 import ferroui_headless
-import flutter_ferroui_cells
-import flutter_ferroui_paint
-import flutter_ferroui_sink
-import flutter_ferroui_text
+import flosprey_ferroui_cells
+import flosprey_ferroui_paint
+import flosprey_ferroui_sink
+import flosprey_ferroui_text
 import frame
 import flutter::TextEngine
 
-mut kept = flutter_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
-mut images = flutter_ferroui_paint::emptyImages ()
+mut kept = flosprey_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
+mut images = flosprey_ferroui_paint::emptyImages ()
 
 // The render callback of the view: replays the recorded frame.
 render : (Ptr, int, int) -> int32
 render (_, _, context) =
-    _ = flutter_ferroui_paint::replay (context, kept.ops)
+    _ = flosprey_ferroui_paint::replay (context, kept.ops)
     0
 
 type Request = Request(fixture : string, width : float, height : float, ratio : float, fonts : string, out : string)
@@ -41,17 +41,17 @@ request arguments = match arguments
 
 // Records the fixture, keeping its frame: the commands it drew, or an Error when it was refused.
 recordFixture (fonts, ask) =
-    handle flutter_ferroui_sink::KeepOps
+    handle flosprey_ferroui_sink::KeepOps
         keepOps next =>
             kept := next
-            images := flutter_ferroui_paint::pruneImages (images, next.ops)
-    handle flutter_ferroui_paint::ImageCache
+            images := flosprey_ferroui_paint::pruneImages (images, next.ops)
+    handle flosprey_ferroui_paint::ImageCache
         getImage asset =>
-            got = flutter_ferroui_paint::cachedBitmap (images, fonts.folder, asset)
+            got = flosprey_ferroui_paint::cachedBitmap (images, fonts.folder, asset)
             images := got.cache
             got.bitmapId
     handle TextEngine::TextMeasure
-        measure q => flutter_ferroui_text::measure (fonts, q.text, q.family, q.weight, q.size, q.spacing)
+        measure q => flosprey_ferroui_text::measure (fonts, q.text, q.family, q.weight, q.size, q.spacing)
     match frame::fixture (fonts, ask.fixture, ask.width, ask.height) >= 0
         true => Success(value = listLength kept.ops)
         false => Error(message = "the frame refused fixture ${ask.fixture}")
@@ -73,7 +73,7 @@ write (shown, out) = match ferroui_headless::ferro_headless_render shown > 0 && 
 
 draw ask =
     _ = ferroui_headless::ferro_headless_init (0, 0)
-    match flutter_ferroui_text::load (ask.fonts, ask.ratio)
+    match flosprey_ferroui_text::load (ask.fonts, ask.ratio)
         Success fonts => match recordFixture (fonts, ask)
             Success drawn => written (fonts, ask, drawn)
             Error message => Error(message = message)
@@ -81,7 +81,7 @@ draw ask =
 
 // The recorded frame rendered to its PNG, with its glyph cells beside it.
 written (fonts, ask, drawn) = match write (window ask, ask.out)
-    Success _ => match writeFile ("${ask.out}.glyphs", flutter_ferroui_cells::lines (flutter_ferroui_cells::cells (fonts, ask.ratio, kept.shapes)))
+    Success _ => match writeFile ("${ask.out}.glyphs", flosprey_ferroui_cells::lines (flosprey_ferroui_cells::cells (fonts, ask.ratio, kept.shapes)))
         Success _ => Success(value = drawn)
         Error message => Error(message = message)
     Error message => Error(message = message)

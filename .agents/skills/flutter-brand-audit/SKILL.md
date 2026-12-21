@@ -36,6 +36,6 @@ The same word rules as the website. The README hero SVG counts as a page. Genera
 
 ## 5. 🛠️ Fix, gate, report
 1. Fix every finding at its source: generator, app string or capture. Media that show a violation are re-captured from the fixed Osprey build, and `captures.md` and `captures.sha256` are updated.
-2. Anything that can't be fixed in this repo goes to the user as a **decision**, with a recommendation: renaming the GitHub repo, a registry package name such as `@osprey/flutter` or a published URL.
+2. Anything that can't be fixed in this repo goes to the user as a **decision**, with a recommendation: renaming the GitHub repo, a registry package name such as `@osprey/flosprey` or a published URL.
 3. When a new pattern can be caught mechanically, add it to `scripts/check-brand.sh`.
 4. Write `docs/audits/flutter-brand.md`. Each finding gets the rule it breaks (with a source link), `file:line`, severity (🔴 violation, 🟠 risk, 🟡 style) and its fix or decision. Commit only explicit paths.

@@ -27,7 +27,7 @@ todo-macos:
 ## wonderous-macos: Run Wonderous on macOS with FerroUI's C ABI.
 wonderous-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
+	FLOSPREY_APP=src/osprey/examples/flosprey_$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flosprey-macos.sh
 
 ## demo-macos: Run flutter create's counter app on macOS with FerroUI's C ABI.
 demo-macos:
@@ -36,7 +36,7 @@ cards-macos:
 ## buttons-macos: Run the Flutter SDK's FilledButton sample on macOS with FerroUI's C ABI.
 buttons-macos:
 $(_MACOS_APPS): %-macos: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
+	FLOSPREY_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flosprey-macos.sh
 
 ## counter-ios: Run Counter on the iOS Simulator with FerroUI's C ABI.
 counter-ios:
@@ -49,7 +49,7 @@ todo-ios:
 ## wonderous-ios: Run Wonderous on the iOS Simulator with FerroUI's C ABI.
 wonderous-ios:
 $(_IOS_EXAMPLES): %-ios: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* bash scripts/mobile/flutter-ios.sh
+	FLOSPREY_APP=src/osprey/examples/flosprey_$* bash scripts/mobile/flosprey-ios.sh
 
 ## demo-ios: Run flutter create's counter app on the iOS Simulator with FerroUI's C ABI.
 demo-ios:
@@ -58,7 +58,7 @@ cards-ios:
 ## buttons-ios: Run the Flutter SDK's FilledButton sample on the iOS Simulator with FerroUI's C ABI.
 buttons-ios:
 $(_IOS_APPS): %-ios: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* bash scripts/mobile/flutter-ios.sh
+	FLOSPREY_APP=scripts/fidelity/live/$* bash scripts/mobile/flosprey-ios.sh
 
 ## _help: List the targets.
 _help:
@@ -75,7 +75,7 @@ _lint: _setup
 
 ## _host: Build the native FerroUI host (C ABI) with the counter app for macOS, warnings as errors.
 _host: _setup
-	BUILD_ONLY=1 bash scripts/desktop/flutter-macos.sh
+	BUILD_ONLY=1 bash scripts/desktop/flosprey-macos.sh
 
 ## _test: Suites under GC (with coverage) and ARC and project checks, against scripts/known-failures.txt. ONLY="go_router" narrows it.
 _test: _setup

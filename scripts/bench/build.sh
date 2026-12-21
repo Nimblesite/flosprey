@@ -9,9 +9,9 @@ out=$PWD/target/bench
 for app in ${BENCH_APPS:-demo cards buttons wonderous}; do
     echo "==> $app: the Osprey port in the desktop host"
     path=scripts/fidelity/live/$app
-    [ "$app" = wonderous ] && path=src/osprey/examples/flutter_wonderous
-    BUILD_ONLY=1 OSPREY_FLUTTER_APP="$path" OSPREY_FLUTTER_FONTS="$(cat "$out/fonts.txt")" \
-        bash scripts/desktop/flutter-macos.sh
+    [ "$app" = wonderous ] && path=src/osprey/examples/flosprey_wonderous
+    BUILD_ONLY=1 FLOSPREY_APP="$path" OSPREY_FLUTTER_FONTS="$(cat "$out/fonts.txt")" \
+        bash scripts/desktop/flosprey-macos.sh
     cp "target/macos/$(basename "$path")/$(basename "$path")" "$out/osprey-$app"
     # The folder the host serves fonts and assets from: an app with an asset bundle has its own.
     folder=target/macos/$(basename "$path")/fonts

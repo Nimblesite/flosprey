@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 notice='Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.'
-ours=(':!src/osprey/examples/bookstore/**' ':!src/osprey/packages/*/lib/**' ':!src/osprey/packages/flutter_test/tests/**'
+ours=(':!src/osprey/examples/bookstore/**' ':!src/osprey/packages/*/lib/**' ':!src/osprey/packages/flosprey_test/tests/**'
   ':!scripts/fidelity/frame/fixtures/**' ':!scripts/fidelity/live/**' ':!scripts/stock-flutter/*-project/**'
   ':!.agents/skills/flutter-brand-audit/**' ':!scripts/check-brand.sh')
 prose=('*.md' '*.html' '*.svg' Makefile scripts/bench/bench.py 'src/osprey/packages/*/osprey.toml')
@@ -17,6 +17,7 @@ match() { git grep -nIE "$1" -- "${@:2}" "${ours[@]}" || true; }
 
 found "Possessive or plural mark; write 'the Flutter SDK's':" "$(match "Flutter['’]s|Flutters\b" "${prose[@]}")"
 found "The mark in a product or app name:" "$(match "Osprey Flutter|Google['’]?s? Flutter" .)$(match "['\"@]Flutter [A-Za-z]|TITLE=\"Flutter" "${apps[@]}")"
+found "Use Flosprey for the project, repository and package names:" "$(match '@osprey/flutter|[Nn]imblesite/osprey-flutter|<(title|h1)>[^<]*Flutter' README.md 'src/website/*.html' 'src/osprey/packages/*/osprey.toml')"
 found "Flutter logo or Dash:" "$(match "flutter\.dev/[^\" ]*logo|/branding/flutter|FlutterLogo|dash-?mascot" "${prose[@]}" "${apps[@]}")"
 found "Bundle IDs name our apps, not the mark:" "$(match 'ospreylang\.flutter' "${apps[@]}")"
 for page in README.md src/website/*.html; do

@@ -1,7 +1,7 @@
 // [FLUTTER-RENDERER-TEXT] The fonts a host serves to FerroUI's text: Flutter's Material fonts and the families of the
 // app's FontManifest.json, each file served through CoreText and read for the face it holds. A family's face for a
 // weight is chosen as Flutter's engine chooses it: by the weight and style the file itself holds, not the manifest's.
-namespace flutter_ferroui_fonts
+namespace flosprey_ferroui_fonts
 
 import ferroui
 

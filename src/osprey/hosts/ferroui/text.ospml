@@ -1,14 +1,14 @@
 // [FLUTTER-RENDERER-TEXT] Text as FerroUI lays it out: runs measured and shaped by its text layouts, in the faces the
-// host serves (flutter_ferroui_fonts), with each glyph followed by the run's letter spacing.
-namespace flutter_ferroui_text
+// host serves (flosprey_ferroui_fonts), with each glyph followed by the run's letter spacing.
+namespace flosprey_ferroui_text
 
 import ferroui
-import flutter_ferroui_fonts
+import flosprey_ferroui_fonts
 import flutter::Painting
 
 // The fonts a host serves (their folder and each Flutter family's faces) and the device pixels per logical pixel it
 // renders at.
-type Fonts = Fonts(folder : string, families : Map<string, List<flutter_ferroui_fonts::Face>>, ratio : float)
+type Fonts = Fonts(folder : string, families : Map<string, List<flosprey_ferroui_fonts::Face>>, ratio : float)
 
 // A layout placed at its left edge, and the layouts of a run with the top of their line.
 type Placed = Placed(layout : int, x : float)
@@ -16,7 +16,7 @@ type Laid = Laid(placed : List<Placed>, top : float)
 
 // Serves the fonts in `folder` for a host at `ratio`. Each face other than 400 is laid out once before any 400 so
 // FerroUI's font cache keeps a distinct face per weight of a family.
-load (folder, ratio) = match flutter_ferroui_fonts::load folder
+load (folder, ratio) = match flosprey_ferroui_fonts::load folder
     Success families =>
         _ = prime (families, \(face) => face.weight != 400)
         _ = prime (families, \(face) => face.weight == 400)
@@ -27,12 +27,12 @@ prime (families, chosen) = foldList (mapValues families, 0, \(count, faces) => s
 
 // The face a style of `family` at `weight` draws in, asked of FerroUI at `weight` itself: a face lighter than 600
 // asked at 600 or more is emboldened, as Flutter's engine does.
-face (fonts, family, weight) = asked (flutter_ferroui_fonts::chosen (fonts.families, family, weight), weight)
+face (fonts, family, weight) = asked (flosprey_ferroui_fonts::chosen (fonts.families, family, weight), weight)
 
-asked (served, weight) = flutter_ferroui_fonts::Face(path = served.path, family = served.family, weight = weight, italic = served.italic, metrics = served.metrics)
+asked (served, weight) = flosprey_ferroui_fonts::Face(path = served.path, family = served.family, weight = weight, italic = served.italic, metrics = served.metrics)
 
 // The metrics of `face` scaled to `size`.
-metrics (face, size) = flutter_ferroui_fonts::Metrics(ascent = face.metrics.ascent * size, descent = face.metrics.descent * size)
+metrics (face, size) = flosprey_ferroui_fonts::Metrics(ascent = face.metrics.ascent * size, descent = face.metrics.descent * size)
 
 // A layout of `text` in `face` at `size`.
 layout (text, face, size) =
