@@ -28,7 +28,7 @@ HTML
 sed -n '/<div class="legal">/,/<\/div>/p' index.html
 echo '</section>'
 grep '^org\.ospreylang\.' captures.md | section captures 'Capture record' \
-  'All 13 screenshots and both recordings came from native Osprey apps on the iOS Simulator. Osprey 0.49.0 compiled the apps and <a href="https://ferroui.com">FerroUI</a> drew the frames. These SHA-256 hashes identify the five installed executables. See the <a href="https://github.com/Nimblesite/flosprey/blob/main/src/website/captures.md">verification steps</a>.'
+  'All six screenshots came from native Osprey apps on the iOS Simulator. Osprey 0.49.0 compiled the apps and <a href="https://ferroui.com">FerroUI</a> drew the frames. These SHA-256 hashes identify the five installed executables. See the <a href="https://github.com/Nimblesite/flosprey/blob/main/src/website/captures.md">verification steps</a>.'
 section project 'Project licence' <../../LICENSE
 sed -n "/^MIT License$/,/^SOFTWARE\\.$/p" "$wonder/NOTICE.md" | section wonderous 'Wonderous credits &amp; MIT licence' \
   'The port adapts artwork, text and layouts from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a>. The app uses assets from the initial release and revision 90f5dc3. Wonder photographs: photography from <a href="https://unsplash.com">Unsplash</a>, under the <a href="https://unsplash.com/license">Unsplash License</a>. The project is independent of gskinner.'

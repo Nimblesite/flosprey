@@ -39,4 +39,7 @@ verdict fail src/website/index.html "<h1>Wonderous <em>live</em></h1><p>A port o
 verdict pass src/website/index.html "<h1>Wonderous port</h1><p>A port of the Flutter™ framework. $notice The port is independent of gskinner.</p>"
 verdict fail src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gskinner, MIT."
 verdict pass src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gskinner, MIT. Photography from Unsplash."
-echo "check-brand: 14 verdicts as expected"
+live="<div data-wonderous-wasm></div><p>A port of the Flutter™ framework. $notice"
+verdict fail src/website/index.html "$live</p>"
+verdict pass src/website/index.html "$live Our port of Wonderous by gskinner, independent of gskinner. © 2022 gskinner.com, MIT; photography from Unsplash.</p>"
+echo "check-brand: 16 verdicts as expected"

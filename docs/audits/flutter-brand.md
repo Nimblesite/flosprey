@@ -57,6 +57,7 @@ Sources read fresh: the [Wonderous LICENSE](https://github.com/gskinnerTeam/flut
 | 🟠 | `benchmarks.html` said "official Flutter SDK samples". | No "official" | "sample apps from the Flutter SDK" (the `flutter create` app and two API examples) |
 | 🟡 | `docs/benchmarks/README.md` labelled the SDK side "Flutter" (a noun) in its tables (`scripts/bench/bench.py:252,257`). | Adjective only | Now "Flutter SDK" in the generator and the generated page (53c02de), matching `benchmarks.html` |
 | 🟡 | Locally built iOS and macOS apps are labelled "Wonderous" (`scripts/mobile/flosprey-ios.sh` title, bundle ID `org.ospreylang.examples.wonderous`). | Name use | Kept. These builds are made on the user's own machine and never distributed. Renaming the bundle ID would invalidate the recorded capture hashes. |
+| 🔴 | After the Wonderous panel was removed (9b0eda7), the home page ran the live port at the top with its only credit in the footer. | MIT notice and credit beside the work; no implied affiliation | A credit line in the hero intro now names Wonderous by gskinner, © 2022 gskinner.com (MIT), Unsplash and the OFL fonts, and says the port is independent of gskinner. `check-brand.sh` fails any page with `data-wonderous-wasm` that lacks this credit. The iOS videos and their posters are off the site and out of the capture record. |
 
 ### Do we need to rename to "Wondrous For Flosprey"? No.
 

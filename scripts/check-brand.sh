@@ -29,6 +29,8 @@ for page in README.md src/website/*.html; do
   [[ $first == 'Flutter™' ]] || found "$page: the first \"Flutter\" needs ™:" "$first"
   ! grep -qE '<h[12][^>]*>[^<]*Wonderous' "$page" || [[ $text =~ $gskinner ]] ||
     found "$page heads a section with Wonderous; say the port is independent of gskinner:" "$page"
+  ! grep -q 'data-wonderous-wasm' "$page" || [[ $text =~ $gskinner && $text == *"© 2022 gskinner.com"*Unsplash* ]] ||
+    found "$page runs the Wonderous port; credit gskinner (©, MIT), Unsplash and independence beside it:" "$page"
 done
 [ ! -f "$wonder" ] || grep -q Unsplash "$wonder" || found "Credit upstream Wonderous' Unsplash photography:" "$wonder"
 exit "$fail"
