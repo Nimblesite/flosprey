@@ -2,6 +2,10 @@
 # [WEB-DESIGN-SYSTEM] [WEB-FLAVORS] Keep the static site tied to verified simulator media and compiled source.
 set -euo pipefail
 cd "$(dirname "$0")/../src/website"
+if [[ -e system.html || -e design-system.html ]] || grep -Ei 'href="[^"]*system\.html' ./*.html; then
+  echo "Keep the internal design reference outside src/website." >&2
+  exit 1
+fi
 shasum -a 256 -c captures.sha256
 diff -u <(awk '{print $2}' captures.sha256 | sort) <(
   grep -hoE '(src|poster)="[^"]+"' ./*.html | cut -d'"' -f2 | sort -u

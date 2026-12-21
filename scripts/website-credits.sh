@@ -13,7 +13,11 @@ section() {
   echo '</pre>'
   echo '<a class="link" href="#main">Back to credits ↑</a></section>'
 }
-sed -n '1,/<main /p' system.html | sed -E 's|<title>.*</title>|<title>Credits and licences · Framework port for Osprey</title>|;s/ aria-current="page"//;s/docs wrap/docs wrap credits/'
+sed -n '1,/<main /p' index.html | sed -E '
+  s|<title>.*</title>|<title>Credits and licences · Framework port for Osprey</title>|
+  /<nav /,/<\/nav>/s/href="#/href="index.html#/g
+  s/<main id="main">/<main id="main" class="docs wrap credits">/
+'
 cat <<'HTML'
 <section class="section">
   <p class="eyebrow">Framework port for Osprey</p>

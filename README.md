@@ -63,7 +63,7 @@
 
 <h2>Website and examples</h2>
 
-<p>Run <code>git lfs pull</code> and open <a href="src/website/index.html">the framework port website</a> locally. Its <a href="src/website/system.html">design system</a> shares the same CSS. The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
+<p>Run <code>git lfs pull</code> and open <a href="src/website/index.html">the framework port website</a> locally. The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
 
 <h2>Wonderous</h2>
 
