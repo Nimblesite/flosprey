@@ -4,16 +4,18 @@ Foundational Flutter framework ported to Dart-flavor Osprey ([FLAVOR-DART-FLUTTE
 
 ## Architecture
 
-Modeled on Flutter's layered architecture with an immutable frame and control-ordinal dispatch model:
+Modeled on Flutter's layered architecture with `RootBinding`, `StatelessWidget`/`StatefulWidget`, Material 3 layout, and pointer hit testing:
 
 | File | Layer | Contents |
 | --- | --- | --- |
-| `src/foundation.dart` | Foundation | `Key`, `DiagnosticLevel`, immutable state helpers |
-| `src/painting.dart` | Painting | `Color`, `Colors`, `Offset`, `Size`, `Rect`, `EdgeInsets`, `FontWeight`, `TextStyle`, `Alignment`, `MainAxisAlignment`, `CrossAxisAlignment`, `Axis`, `BoxConstraints` |
-| `src/widgets.dart` | Widgets | `BuildContext`, `IconData`, `Icons`, `Widget` algebraic sum type, `ThemeData`, `ColorScheme` |
-| `src/rendering.dart` | Rendering | `RenderNode`, box layout engine (`layoutWidget`), control binding table, structured frame tree |
-| `src/material.dart` | Material | `FlutterApp`, `runApp`, `tapControl`, Material app/scaffold/FAB helpers |
-| `tests/main.dart` | E2E Suite | Basic Flutter counter app mounted, laid out, tapped, and verified end to end |
+| `src/foundation.dart` | Foundation | `Key`, `ChangeNotifier`, `DiagnosticLevel`, immutable state helpers |
+| `src/painting.dart` | Painting | `Color`, `Colors`, `Offset`, `Size`, `Rect`, `EdgeInsets`, `FontWeight`, `TextAlign`, `TextOverflow`, `TextStyle`, `BoxDecoration`, `Border`, `BorderRadius`, `Alignment`, `MainAxisAlignment`, `CrossAxisAlignment`, `Axis`, `StackFit`, `FlexFit`, `BoxConstraints` |
+| `src/gestures.dart` | Gestures | `tapRenderTree` hit-test and callback dispatch for buttons, `ListTile`, `GestureDetector`, and `BottomNavigationBar` |
+| `src/widgets.dart` | Widgets | `BuildContext`, `StatelessWidget`, `StatefulWidget`, `State`, `IconData`, `Icons`, `ThemeData`, `ColorScheme.fromSeed`, `TabController`, Material & layout widgets |
+| `src/rendering.dart` | Rendering | `DrawOp` canvas commands, `RenderNode`, box/flex/`Stack`/`Positioned`/wrapped-text layout engine (`layoutWidget`), `paintRenderTree`, `mapDrawOps` |
+| `src/material.dart` | Material | `RootBinding`, `runApp`, `layoutRootMeasured`, barrel re-exports matching `package:flutter/material.dart` |
+| `src/text_engine.ospml` | Text Engine | Host text measurement effect bridge (`TextMeasure`, `withEstimatedText`) |
+| `tests/main.dart` | E2E Suite | Widget layout, tap dispatch, ellipsis, Material 3 seeded schemes, `FilledButton.tonal`, `Card` variants, and `TabController` tests |
 
 ## License
 
