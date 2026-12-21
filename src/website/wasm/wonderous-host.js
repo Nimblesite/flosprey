@@ -87,16 +87,19 @@ function drawIcon(ctx, code, x, y, size, argb) {
     ctx.moveTo(5, 12); ctx.lineTo(19, 12);
     if (code === 0xe047) { ctx.moveTo(12, 5); ctx.lineTo(12, 19); }
     ctx.stroke();
-  } else if (code === 0xe15f) {
-    ctx.moveTo(9, 6); ctx.lineTo(15, 12); ctx.lineTo(9, 18); ctx.stroke();
-  } else if (code === 0xe15e) {
-    ctx.moveTo(15, 6); ctx.lineTo(9, 12); ctx.lineTo(15, 18); ctx.stroke();
-  } else if (code === 0xe092) {
-    ctx.moveTo(19, 12); ctx.lineTo(5, 12);
-    ctx.moveTo(11, 6); ctx.lineTo(5, 12); ctx.lineTo(11, 18); ctx.stroke();
-  } else if (code === 0xe09b) {
-    ctx.moveTo(5, 12); ctx.lineTo(19, 12);
-    ctx.moveTo(13, 6); ctx.lineTo(19, 12); ctx.lineTo(13, 18); ctx.stroke();
+  } else if ([0xe15f, 0xe15e, 0xe092, 0xe09b].includes(code)) {
+    const arrow = code === 0xe092 || code === 0xe09b;
+    const right = code === 0xe15f || code === 0xe09b;
+    const tip = 12 + (right ? 1 : -1) * (arrow ? 7 : 3);
+    const tail = tip + (right ? -6 : 6);
+    if (arrow) {
+      ctx.moveTo(24 - tip, 12);
+      ctx.lineTo(tip, 12);
+    }
+    ctx.moveTo(tail, 6);
+    ctx.lineTo(tip, 12);
+    ctx.lineTo(tail, 18);
+    ctx.stroke();
   } else if (code === 0xe16a) {
     ctx.moveTo(6, 6); ctx.lineTo(18, 18);
     ctx.moveTo(18, 6); ctx.lineTo(6, 18); ctx.stroke();
