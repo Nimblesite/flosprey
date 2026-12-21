@@ -23,19 +23,19 @@
 <main id="main" class="docs wrap bench">
 <section class="section top" id="macos">
   <h1>Benchmarks</h1>
-  <p>The stock Flutter™ SDK against the Osprey port: same apps, release builds, same machine. <strong>macOS:</strong> Mac16,6 (M4 Max), macOS 26.7.1, 120 Hz built-in display; Flutter SDK 3.50.3, Osprey v0.49.0; medians of 10 launches per side. Both sides hit the display’s frame rate, so <em>work per frame</em> shows the difference: the time to build and draw one frame, lower is better.</p>
+  <p>The stock Flutter™ SDK against the Osprey port: same apps, release builds, same machine. <strong>macOS:</strong> Mac16,6 (M4 Max), macOS 26.7.1, 60 Hz 4K external display; Flutter SDK 3.50.3, Osprey v0.49.0; medians of 10 launches per side. Both sides hit the display’s frame rate, so <em>work per frame</em> shows the difference: the mean time to build and draw one frame, lower is better.</p>
   <div class="table" tabindex="0">
     <table>
-      <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Work per frame, typical (ms)</th><th>Work per frame, worst 1% (ms)</th><th>Peak memory (MiB)</th></tr></thead>
+      <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Work per frame, mean (ms)</th><th>Peak memory (MiB)</th></tr></thead>
       <tbody>
-          <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>182</td><td>120</td><td>0.89</td><td>2.42</td><td>467.9</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>147</td><td>122</td><td>0.41</td><td>1.43</td><td>1,118.8</td></tr>
-          <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>162</td><td>120</td><td>0.89</td><td>2.75</td><td>412.9</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>138</td><td>120</td><td>3.63</td><td>4.40</td><td>394.5</td></tr>
-          <tr><th rowspan="2">Cards</th><td>Flutter SDK</td><td>174</td><td>120</td><td>0.54</td><td>1.50</td><td>413.2</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>135</td><td>120</td><td>0.48</td><td>1.85</td><td>390.7</td></tr>
-          <tr><th rowspan="2">Buttons</th><td>Flutter SDK</td><td>162</td><td>120</td><td>1.02</td><td>2.88</td><td>429.4</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>136</td><td>120</td><td>3.58</td><td>4.29</td><td>381.7</td></tr>
+          <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>201</td><td>60</td><td>2.11</td><td>471.2</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>168</td><td>61</td><td>1.42</td><td>1,131.1</td></tr>
+          <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>173</td><td>60</td><td>1.68</td><td>402.5</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>171</td><td>60</td><td>4.87</td><td>397.7</td></tr>
+          <tr><th rowspan="2">Cards</th><td>Flutter SDK</td><td>189</td><td>60</td><td>1.08</td><td>401.6</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>167</td><td>60</td><td>1.18</td><td>393.5</td></tr>
+          <tr><th rowspan="2">Buttons</th><td>Flutter SDK</td><td>187</td><td>60</td><td>2.07</td><td>418.6</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>166</td><td>60</td><td>5.22</td><td>385.7</td></tr>
 
       </tbody>
     </table>
@@ -92,7 +92,7 @@
     <dt>Package size</dt>
     <dd>iOS: the bytes of every file in each signed <code>.app</code>, and the same bundle zipped (<code>zip -9</code>) as an <code>.ipa</code>. Both sides are release builds without symbol tables; the SDK side leaves out Wonderous’s home-screen widget extension, which the bench never runs. Osprey links FerroUI’s Skia statically into the app binary; the SDK ships its engine as <code>Flutter.framework</code>. WebAssembly: upstream Wonderous built with <code>flutter build web --wasm --release</code>, against the Osprey port the home page runs; the files counted are the ones Chrome’s net log shows each page fetching. The SDK side brings its own renderer (<code>skwasm</code>); the Osprey side draws with the browser’s 2D canvas. Both Wonderous rows compare the original app with a port still in progress, so the two bundles carry different features, artwork and data.</dd>
     <dt>Reported</dt>
-    <dd>Startup, frames/s and memory are medians over the 10 launches. Work per frame, typical and worst 1%, is the 50th and 99th percentile over every frame of every launch.</dd>
+    <dd>Startup, frames/s and memory are medians over the 10 launches. Work per frame is the mean over every frame of every launch; the raw report also gives its 50th and 99th percentiles.</dd>
     <dt>Caveats</dt>
     <dd>The machine was shared: the 5-minute load average was 15.3 when the run started, with other projects compiling. Read medians, not single runs.</dd>
     <dt>Reproduce</dt>
