@@ -73,7 +73,7 @@
 
 <p>Run <code>make wonderous-ios</code> on the iOS Simulator or <code>make wonderous-macos</code> on a Mac. Swipe sideways or tap a dot to visit another wonder. Swipe up or tap the prompt to open the cover, then tap the title to read the story. The menu opens the timeline and collection.</p>
 
-<p><img src="src/website/screens/great_wall_of_china.png" width="32%" alt="The Great Wall in the Osprey port on the iOS Simulator"> <img src="src/website/screens/taj_mahal.png" width="32%" alt="The Taj Mahal in the Osprey port on the iOS Simulator"> <img src="src/website/screens/colosseum.png" width="32%" alt="The Colosseum in the Osprey port on the iOS Simulator"></p>
+<p><img src="src/website/screens/great_wall_of_china.png" width="32%" alt="The Great Wall in the Osprey port on the iOS Simulator"> <img src="src/website/screens/machu_picchu.png" width="32%" alt="Machu Picchu in the Osprey port on the iOS Simulator"> <img src="src/website/screens/colosseum.png" width="32%" alt="The Colosseum in the Osprey port on the iOS Simulator"></p>
 
 <p><a href="src/website/screens/wonderous.mp4">Watch the transitions on iOS</a>. This port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a> uses its original illustration layers, typefaces and Unsplash photography; it is independent of gskinner. The portrait screens above were matched visually. The typography fixture measures text separately.</p>
 

@@ -17,8 +17,7 @@
 body,h1,h2,h3,p,fieldset,pre{margin:0}
 body{overflow-x:clip;background:radial-gradient(ellipse 50% 46rem at 88% 11rem,#d9f3ff,transparent 98%)}
 a{color:inherit;text-decoration:none}
-:focus-visible,.gallery input:focus-visible+label{outline:3px solid var(--blue);outline-offset:5px}
-.night :focus-visible,.gallery input:focus-visible+label{outline-color:var(--sky)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:5px}
 .sr,.skip:not(:focus){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .skip:focus{position:fixed;top:12px;left:16px;z-index:10;background:white;padding:10px}
 .wrap{width:min(1320px,100% - 2 * var(--gutter));margin:auto}
@@ -50,7 +49,7 @@ h3{font-size:1.6rem;letter-spacing:-.04em}
 .button:hover{background:#0044b0;transform:translateY(-2px)}
 .button:active{transform:translateY(1px)}
 .link span{color:var(--blue)}
-.notice,.credit,.legal,.byline span{font:400 13px/1.55 var(--display);color:#536781}
+.notice,.legal,.byline span{font:400 13px/1.55 var(--display);color:#536781}
 .notice{margin-top:32px}
 .art{position:relative;isolation:isolate;display:block;aspect-ratio:1.045;width:100%}
 .print{position:absolute;width:36%;aspect-ratio:600/1304;top:5%;border-radius:14% / 6.44%;object-fit:contain;box-shadow:0 15px 35px #05225524,0 0 0 5px white;transition:transform var(--reveal) var(--ease)}
@@ -68,22 +67,10 @@ h3{font-size:1.6rem;letter-spacing:-.04em}
 .spark{width:7%;left:14%;top:1%}
 .art::before{width:3%;left:9%;top:9%;background:#00b7ed}
 .art::after{width:5%;right:5%;bottom:9%}
-.night,.terminal{background:var(--ink);color:white}
-.night{background:radial-gradient(ellipse at 80% 70%,#11396c,transparent 58%),var(--ink)}
-.feature,.start{display:grid;grid-template-columns:.95fr 1.25fr;align-items:center;gap:7%;padding-block:clamp(64px,7vw,108px)}
-.night .eyebrow,.night .link span,.night .link:hover,.bar span,code span{color:var(--sky)}
-.night h2{font:400 clamp(47px,5.4vw,86px)/1.1 Yeseva,Georgia,serif;letter-spacing:-.04em}
-.night .lead{color:#daeafb;max-width:38ch}
-.night .link,.credit{margin-top:28px}
-.credit{color:#c2d7ec}
-.credit a,.byline span a,.legal a:hover{text-decoration:underline;text-underline-offset:.2em}
-.gallery{display:flex;gap:8px;min-width:0;padding:0;border:0;position:relative;height:clamp(370px,34vw,530px)}
-.gallery label{flex:1 1 0;min-width:0;overflow:hidden;border-radius:var(--radius);cursor:pointer;position:relative;transition:flex-grow var(--reveal) var(--ease)}
-.gallery input:checked+label{flex-grow:6}
-.gallery img{width:100%;height:100%;object-fit:cover}
-.gallery label span{position:absolute;bottom:12px;left:50%;translate:-50%;border-radius:24px;padding:7px 14px;background:#061e3ce6;color:white;font:600 14px var(--display);width:max-content;max-width:95%;text-align:center;opacity:0}
-.gallery input:checked+label span{opacity:1;transition:opacity var(--quick) var(--quick)}
-.gallery label:hover{box-shadow:0 0 0 2px white}
+.terminal{background:var(--ink);color:white}
+.start{display:grid;grid-template-columns:.95fr 1.25fr;align-items:center;gap:7%;padding-block:clamp(64px,7vw,108px)}
+.bar span,code span{color:var(--sky)}
+.byline span a,.legal a:hover{text-decoration:underline;text-underline-offset:.2em}
 .start{grid-template-columns:1fr 1fr}
 .prose a,.section-head a{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
 .terminal{border-radius:var(--radius);min-width:0;overflow:hidden}
@@ -96,7 +83,6 @@ footer{padding:40px 0 52px;border-top:1px solid var(--line)}
 .masthead .brand{font-size:24px;letter-spacing:-1px}
 .brand img{filter:drop-shadow(0 3px 4px #00409030)}
 .intro code,.prose code{font:90% var(--mono);overflow-wrap:anywhere}
-.feature-copy .link{display:inline-flex;margin-right:22px}
 .section{padding-block:clamp(64px,7vw,108px)}
 .section-head,.films,.samples,.playground{display:grid;gap:calc(3 * var(--space))}
 .section-head{grid-template-columns:1.45fr 1fr;align-items:end}
@@ -169,33 +155,22 @@ summary{font:700 20px var(--display);cursor:pointer}
   h1{font-size:5.9vw}
   .masthead{gap:16px}
   .actions{gap:16px}
-  .feature{gap:5%;grid-template-columns:1fr 1.2fr}
-  .gallery{gap:5px}
-  .gallery input:checked+label{flex-grow:7}
 }
 @media(max-width:800px){
   .masthead{flex-wrap:wrap;height:auto;padding:18px 0;row-gap:18px}
   nav{order:3;justify-content:space-between;width:100%;gap:8px}
   nav a{font-size:14px}
-  .hero,.feature,.start{grid-template-columns:1fr;gap:48px}
+  .hero,.start{grid-template-columns:1fr;gap:48px}
   .hero{padding-block:48px 64px}
   h1{font-size:clamp(40px,11.8vw,74px)}
   .art{max-width:540px;margin:auto}
   .eyebrow{font-size:11px;margin-bottom:20px}
-  .intro .lead,.night .lead,.prose p:not(.eyebrow){max-width:56ch;margin-top:18px}
+  .intro .lead,.prose p:not(.eyebrow){max-width:56ch;margin-top:18px}
   .actions,.notice{margin-top:22px}
   .actions{gap:20px}
   .button{gap:10px;padding:0 18px;font-size:14px}
   .link{gap:6px;font-size:14px}
-  .gallery{height:440px}
-  .gallery input:checked+label{flex-grow:5}
   .legal{flex-direction:column;align-items:start}
-}
-@media(max-width:550px){
-  .gallery{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,1fr));height:99vw;gap:9px}
-  .gallery label{border-radius:12px}
-  .gallery input:checked+label{grid-area:1 / 1 / 5 / 3}
-  .gallery label span{bottom:6%;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){
   :root{scroll-behavior:auto}
@@ -224,10 +199,8 @@ summary{font:700 20px var(--display);cursor:pointer}
   video{width:min(90%,260px)}
   .samples a{font-size:1rem}
   .byline{flex-wrap:wrap}
-  .gallery img{object-position:50% 40%}
   .masthead .brand{font-size:19px}
   nav a{font-size:clamp(12px,3.6vw,14px)}
-  .night h2{font-size:12vw}
   .actions{gap:10px}
 }
 .eyebrow code{font:700 16px var(--mono);letter-spacing:0;text-transform:none}
@@ -239,7 +212,6 @@ summary{font:700 20px var(--display);cursor:pointer}
 }
 @media(max-width:430px){
   .snippet pre{font-size:clamp(11px,3.4vw,14px);white-space:pre-wrap;overflow-wrap:anywhere}
-  .feature-copy .link{margin-right:8px}
 }
 .credits{max-width:970px}
 .credits h2{font-size:clamp(34px,4vw,52px)}
