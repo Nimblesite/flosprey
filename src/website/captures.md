@@ -9,27 +9,27 @@
 
 ```sh
 app=flutter_wonderous
-bundle=$(xcrun simctl get_app_container booted org.ospreylang.flutterwonderous app)
+bundle=$(xcrun simctl get_app_container booted org.ospreylang.examples.wonderous app)
 cmp "target/ios/$app/$app.app/$app" "$bundle/$app"
 nm -gU "$bundle/$app" | grep -E ' T _osprey_(main|flutter_ferroui_(start|attach))$'
 otool -L "$bundle/$app"
 shasum -a 256 "$bundle/$app"
 ```
 
-All five installed binaries matched their build outputs. Each exported all three symbols. None linked a Dart runtime or Flutter engine. The SHA-256 values below identify these specific simulator builds. A fresh build can have a different hash.
+All five installed binaries matched their build outputs. Each exported all three symbols. None linked a Dart runtime or the Flutter engine. The SHA-256 values below identify these specific simulator builds. A fresh build can have a different hash.
 
 ```text
-org.ospreylang.fluttercalculator 1c2908aa3a401c243cf3f8ab98c6232c0aceb794f6a98a7808be93b875dc7172
-org.ospreylang.fluttercounter 421d6521789d63d1bcc030f1aa5dffbe508248518a2138e114d7b33b3dce1502
-org.ospreylang.flutterstopwatch ba8da1576e06513ea6d2363ab5f33a64daa4682f0a3ce199e96135abb1ebe55d
-org.ospreylang.fluttertodo 3da2b13c7c5c695a821caaf00dc05392614279c22b7017685823dc9dec2efd98
-org.ospreylang.flutterwonderous 13f340bcf6394e91fb56795518c9ef147187bfaa9f00181f47d14253c3c1ef76
+org.ospreylang.examples.calculator 6da5ecf0c73b092e6260685e8e295813a734c8596a143ba229c44acafc23cc4c
+org.ospreylang.examples.counter a5cc15f263dd563302fd98167102add73cfb8448a4732eaed68a44070f3f2281
+org.ospreylang.examples.stopwatch d48eb6bdda39b23f6f84959b1041eaafc361cbf90fd65c0b5f847c1eb53affb7
+org.ospreylang.examples.todo 49f9f90543c719773a1b159273e6d483fa58094f427c602b2cf36e55a1c051d5
+org.ospreylang.examples.wonderous 1f42e5f4f17a390bb48d7cbc1a3a05e285a3c96814d69afbbd28afa1e3353b9d
 ```
 
 ## Capture and processing
 
 The four small examples use `xcrun simctl io booted screenshot`. For Wonderous, a UI test launched the verified bundle, swiped through the eight scenes and saved screenshots with XCUIScreen. It opened the Taj Mahal cover, returned to the carousel, opened Rio and scrolled its Timeline. The installed executable was checked again after recording.
 
-Screenshots were resized proportionally to 600 pixels wide. Two contiguous excerpts from the same `simctl io booted recordVideo` session were trimmed and encoded as H.264, 600 pixels wide at 30 fps. The first starts at 23.20 seconds and runs for 8.52 seconds. The second starts at 36.25 seconds and runs for 7.35 seconds. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flutter_wonderous/NOTICE.md).
+Screenshots were resized proportionally to 600 pixels wide. Two contiguous excerpts from the same `simctl io booted recordVideo` session were trimmed and encoded as H.264, 600 pixels wide at 30 fps. The first starts at 22.40 seconds and runs for 7.60 seconds. The second starts at 34.95 seconds and runs for 7.55 seconds. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flutter_wonderous/NOTICE.md).
 
 Run `shasum -a 256 -c captures.sha256` in this directory to check the published media against this capture set.
