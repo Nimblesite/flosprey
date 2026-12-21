@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 source scripts/stock-flutter/banner.sh
 upstream=${1:?Pass the Flutter clone}
 revision=${2:?Pass the pinned Flutter revision}
-tests=src/osprey/packages/flutter_test/tests
+tests=src/osprey/packages/flosprey_test/tests
 packages=src/osprey/packages
 mkdir -p target
 project=$(mktemp -d "$PWD/target/stock-flutter-adaptive.XXXXXXXX")

@@ -263,6 +263,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+      - uses: ./.github/actions/setup-wasi
       - name: Run Wonderous WebAssembly end-to-end test and build website bundle
         run: |
           bash scripts/tests/wasm-wonderous-test.sh "$(scripts/osprey-compiler.sh)"

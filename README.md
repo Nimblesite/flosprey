@@ -63,7 +63,9 @@
 
 <h2>Website and examples</h2>
 
-<p>Run <code>git lfs pull</code> and open <a href="src/website/index.html">the Flosprey website</a> locally. The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
+<p>To preview Flosprey locally, install a WASI SDK and set <code>WASI_SDK_PATH</code> to its directory. Run <code>git lfs pull</code>, then <code>make _website</code>. Serve the build with <code>python3 -m http.server --bind 127.0.0.1 --directory target/website 42765</code> and open <a href="http://127.0.0.1:42765/">the local preview</a>. The build includes the interactive Wonderous demo.</p>
+
+<p>The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
 
 <h2>Wonderous</h2>
 
