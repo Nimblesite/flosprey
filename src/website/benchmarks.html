@@ -43,6 +43,35 @@
   <div class="legal"><a href="#size">Package size</a> <a href="#method">Method</a> <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/macos.md">Raw macOS report ↗</a></div>
   <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
 </section>
+<section class="section" id="size">
+  <h2>Package size</h2>
+  <p>iOS: each signed release <code>.app</code> as installed, and zipped as the <code>.ipa</code> a phone downloads. WebAssembly: the JavaScript and WebAssembly files Chrome fetches to run Wonderous; images and fonts, the same files on both sides, are left out. MiB = 2<sup>20</sup> bytes.</p>
+  <div class="table" tabindex="0">
+    <table>
+      <thead><tr><th>iOS app</th><th>Side</th><th>Installed (MiB)</th><th>Download .ipa (MiB)</th></tr></thead>
+      <tbody>
+          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>84.0</td><td>57.1</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>68.3</td><td>36.0</td></tr>
+          <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>14.2</td><td>6.1</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>48.0</td><td>16.3</td></tr>
+          <tr><th rowspan="2">Cards</th><td>Flutter SDK</td><td>14.1</td><td>6.1</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>48.0</td><td>16.3</td></tr>
+          <tr><th rowspan="2">Buttons</th><td>Flutter SDK</td><td>14.1</td><td>6.1</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>48.0</td><td>16.3</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table" tabindex="0">
+    <table>
+      <thead><tr><th>WebAssembly</th><th>Side</th><th>Files</th><th>Raw (MiB)</th><th>gzip -9 (MiB)</th></tr></thead>
+      <tbody>
+          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>main.dart.wasm, main.dart.mjs, skwasm.wasm, skwasm.js</td><td>7.3</td><td>2.8</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>wonderous.wasm, wonderous-host.js</td><td>0.8</td><td>0.2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="legal"><a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/sizes.md">Raw size report ↗</a></div>
+</section>
 <section class="section" id="method">
   <h2>Method</h2>
   <dl class="method">
@@ -58,12 +87,14 @@
     <dd>For 5 s, every frame rebuilds, lays out and repaints the whole widget tree. The SDK side marks every element and render object dirty each frame. Frame cost is build plus raster time for one frame. SDK: <code>FrameTiming</code> build and raster durations. Osprey: the time to build its display list plus the time FerroUI takes to draw it. Frames/s counts frames between the first and last frame. Both sides pace frames to the display’s vsync, so frames/s mostly reflects the display; frame cost shows the work.</dd>
     <dt>Memory</dt>
     <dd>The process’s peak physical footprint (<code>ri_lifetime_max_phys_footprint</code>), the figure Activity Monitor and Xcode show. Each app reads it from the kernel as it exits. On macOS it matches <code>/usr/bin/time -l</code> byte for byte; both sides were checked.</dd>
+    <dt>Package size</dt>
+    <dd>iOS: the bytes of every file in each signed <code>.app</code>, and the same bundle zipped (<code>zip -9</code>) as an <code>.ipa</code>. Both sides are release builds without symbol tables; the SDK side leaves out Wonderous’s home-screen widget extension, which the bench never runs. Osprey links FerroUI’s Skia statically into the app binary; the SDK ships its engine as <code>Flutter.framework</code>. WebAssembly: upstream Wonderous built with <code>flutter build web --wasm --release</code>, against the Osprey port the home page runs; the files counted are the ones Chrome’s net log shows each page fetching. The SDK side brings its own renderer (<code>skwasm</code>); the Osprey side draws with the browser’s 2D canvas. Both Wonderous rows compare the whole app with a partial port.</dd>
     <dt>Reported</dt>
     <dd>Startup, frames/s and memory are medians over the 10 launches. Frame p50 and p99 are taken over every frame of every launch.</dd>
     <dt>Caveats</dt>
     <dd>The machine was shared: the 5-minute load average was 15.3 when the run started, with other projects compiling. Read medians, not single runs.</dd>
     <dt>Reproduce</dt>
-    <dd><code>make _stock-flutter-bench</code> builds the SDK side. <code>make _bench</code> builds the Osprey side, runs both and rewrites the raw report.</dd>
+    <dd><code>make _stock-flutter-bench</code> builds the SDK side. <code>make _bench</code> builds the Osprey side, runs both and rewrites the raw report. For sizes, after <code>make _stock-flutter-bench-ios _stock-flutter-bench-web _bench-ios</code>, <code>make _bench-sizes</code> rewrites the raw size report.</dd>
   </dl>
 </section>
 </main>

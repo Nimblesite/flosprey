@@ -23,6 +23,8 @@ edge=""
 [ "$name" != flosprey_wonderous ] || edge="<key>FlospreyEdgeToEdge</key><true/>"
 rm -rf "$bundle" && mkdir -p "$bundle"
 "$repo/scripts/ferroui-native-host.sh" "$platform" "$out" "$name.app/$name"
+# A device build ships without its symbol table, as the SDK's release bundle does (its frameworks export symbols only).
+[ "$platform" = ios-sim ] || xcrun strip "$bundle/$name"
 cat > "$bundle/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
