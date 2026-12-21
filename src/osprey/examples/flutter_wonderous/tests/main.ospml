@@ -14,6 +14,31 @@ medallion = "Rose Sandstone Medallion"
 
 main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
+    flutter_tap_tests::Expect ["Swipe up to explore"] ["Next", "Prev"] "unobstructed artwork",
+    flutter_tap_tests::Asset "assets/images/pyramids/3.0x/pyramids.png" "Giza",
+    flutter_tap_tests::Swipe -160.0 5.0,
+    flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/great-wall.png" "Great Wall",
+    flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/foreground-right.png" "maple branches",
+    flutter_tap_tests::Swipe -140.0 0.0,
+    flutter_tap_tests::Asset "assets/images/petra/3.0x/petra.png" "Petra",
+    flutter_tap_tests::Swipe -140.0 0.0,
+    flutter_tap_tests::Asset "assets/images/colosseum/3.0x/colosseum.png" "Colosseum",
+    flutter_tap_tests::Asset "assets/images/colosseum/3.0x/foreground-left.png" "poppies",
+    flutter_tap_tests::Swipe -140.0 0.0,
+    flutter_tap_tests::Asset "assets/images/chichen_itza/3.0x/chichen.png" "Chichen Itza",
+    flutter_tap_tests::Swipe -140.0 0.0,
+    flutter_tap_tests::Asset "assets/images/machu_picchu/3.0x/machu-picchu.png" "Machu Picchu",
+    flutter_tap_tests::Swipe -140.0 0.0,
+    flutter_tap_tests::Asset "assets/images/taj_mahal/3.0x/pool.png" "reflection",
+    flutter_tap_tests::Swipe 0.0 -150.0,
+    flutter_tap_tests::Expect ["A SYMBOL OF LOVE", "Taj", "Mahal", "AGRA, INDIA", "1632 CE - 1653 CE", "About", "Photos", "Artifacts", "Timeline"] ["Swipe up to explore"] "Taj Mahal cover",
+    flutter_tap_tests::Tap "Photos" "Taj Mahal photo",
+    flutter_tap_tests::Asset "assets/images/taj_mahal/2.0x/photo-1.jpg" "Agra",
+    flutter_tap_tests::Tap "Wonders" "return to Taj Mahal",
+    flutter_tap_tests::Swipe -160.0 0.0,
+    flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/redeemer.png" "Redeemer",
+    flutter_tap_tests::Swipe -160.0 0.0,
+    flutter_tap_tests::TapAt 44.0 75.0 "open menu",
     flutter_tap_tests::Expect ["WONDEROUS", giza, "c. 2560 BCE", "0 / 24", explore] [] "home giza",
     // 2. Walk through all 8 wonders via Next, exercising every monument artwork and wrapping around.
     flutter_tap_tests::Tap "Next" "to great wall",
@@ -82,5 +107,6 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Tap "This Wonder" "filter this wonder",
     // 7. Return to Home carousel from Details; verify collection counter persisted (2 / 24) and Petra is active.
     flutter_tap_tests::Tap "Wonders" "return home",
+    flutter_tap_tests::TapAt 44.0 75.0 "open menu again",
     flutter_tap_tests::Expect ["WONDEROUS", "Petra", "2 / 24", explore] [] "back home on petra"
 ])
