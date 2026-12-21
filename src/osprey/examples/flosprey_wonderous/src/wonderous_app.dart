@@ -33,6 +33,8 @@ class AppState extends State<WonderousApp> {
   bool menu = false;
   bool cover = false;
   int started = -1;
+  int built = -1;
+  int fadeFrom = -1;
   double direction = 0.0;
   int previous = 0;
   double released = 0.0;
@@ -45,7 +47,7 @@ class AppState extends State<WonderousApp> {
     selectWonder(satAdd(wonderIndex, step));
     direction = step < 0 ? -1.0 : 1.0;
     returning = false;
-    started = frameTimeMs();
+    _restart();
   }
 
   void _showCover(bool value) => setState(() {
@@ -53,7 +55,7 @@ class AppState extends State<WonderousApp> {
     returning = !value;
     menu = false;
     direction = 0.0;
-    started = frameTimeMs();
+    _restart();
   });
 
   void _motion() {
@@ -73,6 +75,18 @@ class AppState extends State<WonderousApp> {
         _turn(delta.dx < 0.0 ? 1 : -1);
       }
     }
+  }
+
+  void _restart() { started = frameTimeMs(); built = -1; fadeFrom = -1; }
+
+  /// Ms since `fadeIn()` began: flutter_animate plays it from `Future.delayed(Duration.zero)`, the frame after the
+  /// screen first built, while the illustration's controller starts on the build frame itself.
+  double _fade() {
+    final now = frameTimeMs();
+    if (now == 0) return 1500.0;
+    if (built < 0) built = now;
+    if (fadeFrom < 0 && now > built) fadeFrom = now;
+    return fadeFrom < 0 ? 0.0 : toFloat(satSub(now, fadeFrom));
   }
 
   double _elapsed() {
@@ -173,12 +187,11 @@ class AppState extends State<WonderousApp> {
     GestureDetector(onTap: () => _handleHome(action), child: Container(color: Colors.transparent)));
 
   Widget _interactiveHome(WonderData w, Size size, double elapsed) {
-    final index = upstreamIndex(w.id);
     return Stack(fit: StackFit.expand, children: [
-      homeScreen(w.id, w.bgColor, size.width, size.height, elapsed),
+      homeScreen(w.id, w.bgColor, size.width, size.height, elapsed, _fade()),
       _target(menuBox, -1),
       _target(arrowBox(size.width, size.height), -2),
-      for (final i in [0,1,2,3,4,5,6,7]) _target(dotBox(i, index, size.width, size.height), i),
+      for (final i in [0,1,2,3,4,5,6,7]) _target(dotBox(i, size.width, size.height), i),
     ]);
   }
 
@@ -214,10 +227,10 @@ class AppState extends State<WonderousApp> {
     tabIndex = tab;
     globalTimeline = false;
     eventScroll = 0.0;
-    started = frameTimeMs();
+    _restart();
   });
 
-  void goHome() => setState(() { inDetails = false; direction = 0.0; returning = false; started = frameTimeMs(); });
+  void goHome() => setState(() { inDetails = false; direction = 0.0; returning = false; _restart(); });
   void pickArtifact(int idx) => setState(() { selectedArtifact = idx; });
   void discoverItem(int id) => setState(() { discovered = markCollectible(discovered, id); });
 

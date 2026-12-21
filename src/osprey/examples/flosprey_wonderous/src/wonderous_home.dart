@@ -209,39 +209,24 @@ Widget buildSwipeableBgGradient(int bgColor, double alpha, Size size) => placed(
   size.height * .6, DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter,
     end: Alignment.bottomCenter, colors: [Color(fadeInk(bgColor, 0.0)), Color(fadeInk(bgColor, alpha))]))));
 
-/// A run of `WonderTitleText`: "of" and "the" are set small.
-class TitleRun {
-  final String text;
-  final bool small;
-  const TitleRun(this.text, {this.small = false});
-}
-
-List<List<TitleRun>> _titleOf(int id) => switch (id) {
-  1 => const [[TitleRun('the', small: true)], [TitleRun('Great Wall')]],
-  3 => const [[TitleRun('Colosseum')]],
-  _ => const [[TitleRun('Pyramids')], [TitleRun('of ', small: true), TitleRun('Giza')]],
-};
-
-double _titleSize(int id) => id == 3 ? 56.0 : 64.0;
-
 /// `$styles.text.wonderTitle` with `$styles.shadows.textSoft`.
 TextStyle _titleStyle(double size) => TextStyle(fontFamily: 'Yeseva', fontSize: size, height: .875,
   color: AppColors.offWhite, shadows: [Shadow(color: Color(0x40000000), offset: Offset(0.0, 2.0), blurRadius: 4.0)]);
 
-double _runSize(int id, TitleRun r) => r.small ? 20.0 : _titleSize(id);
-
-Widget _titleLine(int id, List<TitleRun> runs) => Row(mainAxisAlignment: MainAxisAlignment.center,
-  crossAxisAlignment: CrossAxisAlignment.end, children: mapList(runs, (r) => Text(r.text, style: _titleStyle(_runSize(id, r)))));
-
-double _lineHeight(int id, List<TitleRun> runs) => foldList(runs, 0.0, (tallest, r) => _larger(tallest, _runSize(id, r) * .875));
-
-/// `WonderTitleText`, its column ending 152 above the bottom of the view.
-Widget wonderTitleText(int id, Size size) {
-  final lines = _titleOf(id);
-  final tall = foldList(lines, 0.0, (sum, line) => sum + _lineHeight(id, line));
-  return placed(0.0, size.height - 152.0 - tall, size.width, tall,
-    Column(mainAxisSize: MainAxisSize.min, children: mapList(lines, (line) => _titleLine(id, line))));
+/// `WonderTitleText`'s spans: a line break after the first word, "of" and "the" at 20.
+List<TextSpan> _titleSpans(int id) {
+  final small = TextStyle(fontFamily: 'Yeseva', fontSize: 20.0, height: .875, color: AppColors.offWhite);
+  return switch (id) {
+    1 => [TextSpan(text: 'the\n', style: small), TextSpan(text: 'Great '), TextSpan(text: 'Wall')],
+    3 => [TextSpan(text: 'Colosseum')],
+    _ => [TextSpan(text: 'Pyramids\n'), TextSpan(text: 'of ', style: small), TextSpan(text: 'Giza')],
+  };
 }
+
+/// `WonderTitleText` with shadows, a centred `RichText` ending 152 above the bottom of the view.
+Widget wonderTitleText(int id, Size size) => placed(0.0, 0.0, size.width, size.height - 152.0, Align(
+  alignment: Alignment.bottomCenter, child: RichText(textAlign: TextAlign.center,
+    text: TextSpan(style: _titleStyle(id == 3 ? 56.0 : 64.0), children: _titleSpans(id)))));
 
 /// Where a control sits: the app lays its tap targets over what this module draws.
 class Box {
@@ -252,17 +237,17 @@ class Box {
   const Box(this.x, this.y, this.w, this.h);
 }
 
-/// Dot `i` of `AppPageIndicator`'s `ExpandingDotsEffect` when `current` is shown, in upstream order.
-Box dotBox(int i, int current, double w, double h) =>
-    Box((w - 128.0) * .5 + toFloat(i) * 16.0 + (i > current ? 8.0 : 0.0), h - 117.0, i == current ? 16.0 : 8.0, 8.0);
+/// Dot `i` of `AppPageIndicator`. Upstream's `PageView` starts at page `8 * 100 + index`, and `ExpandingDotsEffect`
+/// widens the dot at `page.floor()`, which is never 0 to 7, so every dot stays 8 px, the row centred as if one were 16.
+Box dotBox(int i, double w, double h) => Box((w - 128.0) * .5 + toFloat(i) * 16.0, h - 117.0, 8.0, 8.0);
 
 Box arrowBox(double w, double h) => Box(w * .5 - 25.0, h - 104.0, 50.0, 80.0);
 
 const Box menuBox = Box(16.0, 67.0, 48.0, 48.0);
 
-/// `AppPageIndicator`: eight white 8-px dots 8 apart, the current one twice as wide.
-List<Widget> appPageIndicator(int current, Size size) => [for (final i in [0, 1, 2, 3, 4, 5, 6, 7])
-  _dot(dotBox(i, current, size.width, size.height))];
+/// `AppPageIndicator`: eight white 8-px dots 8 apart.
+List<Widget> appPageIndicator(Size size) => [for (final i in [0, 1, 2, 3, 4, 5, 6, 7])
+  _dot(dotBox(i, size.width, size.height))];
 
 Widget _dot(Box b) => placed(b.x, b.y, b.w, b.h,
   Container(decoration: BoxDecoration(color: 0xFFFFFFFF, borderRadius: BorderRadius.circular(4.0))));
@@ -287,17 +272,20 @@ Widget menuButton() => placed(menuBox.x, menuBox.y, menuBox.w, menuBox.h, Contai
 /// Upstream's wonder order: Great Wall first, the Pyramids last; the port keeps the Pyramids first.
 int upstreamIndex(int id) => id == 0 ? 7 : id - 1;
 
-/// `_HomeScreenState.build` for the wonder `id`, `elapsed` ms after it came on screen; the stack fades in over 300 ms.
-Widget homeScreen(int id, int bgColor, double w, double h, double elapsed) {
+/// `_HomeScreenState.build` for the wonder `id`, `elapsed` ms after it came on screen. The stack's `fadeIn()` runs
+/// 300 ms from `fade`, the ms since the frame after the screen first drew ([FLUTTER-APP-WONDEROUS]). Flutter fades
+/// the composited stack (one saveLayer); FerroUI's `ferro_draw_push_opacity` fades each draw, so overlapping layers
+/// show through. Over the opaque black backdrop a black scrim at `1 - opacity` gives the same pixels exactly.
+Widget homeScreen(int id, int bgColor, double w, double h, double elapsed, double fade) {
   final size = Size(w, h);
   final anim = _smaller(elapsed / 450.0, 1.0);
   final bg = wonderIllustration(id, anim, size);
   return Stack(fit: StackFit.expand, children: [
     Container(color: AppColors.black),
-    Opacity(opacity: _smaller(elapsed / 300.0, 1.0), child: Stack(fit: StackFit.expand, children: [
-      ...bg.bg, animatedClouds(id, elapsed, size), ...bg.mg, buildSwipeableBgGradient(bgColor, .6625, size), ...bg.fg,
-      buildSwipeableBgGradient(bgColor, .75, size), wonderTitleText(id, size), ...appPageIndicator(upstreamIndex(id), size),
-      animatedArrowButton(elapsed, size), menuButton()])),
+    ...bg.bg, animatedClouds(id, elapsed, size), ...bg.mg, buildSwipeableBgGradient(bgColor, .6625, size), ...bg.fg,
+    buildSwipeableBgGradient(bgColor, .75, size), wonderTitleText(id, size), ...appPageIndicator(size),
+    animatedArrowButton(elapsed, size), menuButton(),
+    Container(color: fadeInk(AppColors.black, 1.0 - _smaller(fade / 300.0, 1.0))),
   ]);
 }
 

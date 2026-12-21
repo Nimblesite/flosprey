@@ -540,9 +540,9 @@ RenderNode _layoutSpanLine(Widget w, List<_StyledPiece> line, BuildContext ctx, 
   return RenderNode(widget: w, kind: 'RichTextLine', size: Size(width: lineW, height: maxBase + maxDesc), children: placed.nodes);
 }
 
+/// `RichText` starts from the root span's own style: unlike `Text`, Flutter's never merges `DefaultTextStyle`.
 RenderNode _layoutRichText(Widget w, TextSpan root, TextAlign textAlign, BuildContext ctx, BoxConstraints constraints) {
-  final base = ctx.textStyle ?? defaultTextStyle();
-  final pieces = _flattenSpan(root, base, []);
+  final pieces = _flattenSpan(root, defaultTextStyle(), []);
   final lines = _splitSpanLines(pieces);
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
   final List<RenderNode> lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
