@@ -50,7 +50,10 @@ class StatefulState extends State<Stateful> {
   @override
   void initState() {
     super.initState();
-    count = widget.view.initial;
+    // The shared count is the default. A tally can request its own nonzero start.
+    if (widget.view.initial != 0) {
+      count = widget.view.initial;
+    }
   }
 
   List<Widget> renderAll(List<UiNode> nodes) => mapList(nodes, render);
