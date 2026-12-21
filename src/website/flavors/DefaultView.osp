@@ -1,0 +1,1 @@
+fn defaultGreeting() = Ui::center(Ui::text("Hello, Osprey!"))

@@ -1,0 +1,8 @@
+// [WEB-FLAVORS] The five snippets on the site are one compiled project.
+namespace samples
+
+main () =
+    screens = [DartView::greeting (), defaultGreeting (), mlGreeting (), PyView::greeting (), TsView::greeting ()]
+    matches = listLength (filterList (screens, \(screen) => Ui::isGreeting screen))
+    _ = print "${matches}/5 returned Center with the expected Text"
+    satSub (5, matches)
