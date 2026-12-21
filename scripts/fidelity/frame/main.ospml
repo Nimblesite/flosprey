@@ -16,7 +16,7 @@ import flutter_ferroui_text
 import frame
 import flutter::TextEngine
 
-mut kept = flutter_ferroui_sink::Recorded(ops = [], shapes = [])
+mut kept = flutter_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
 
 // The render callback of the view: replays the recorded frame.
 render : (Ptr, int, int) -> int32

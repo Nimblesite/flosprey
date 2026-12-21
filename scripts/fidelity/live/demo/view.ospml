@@ -7,6 +7,6 @@ import flutter_ferroui_sink
 
 empty () = DemoFixture::MyHomePageState_empty ()
 
-frame (fonts, snap, w, h, tapped, x, y) = flutter_ferroui_sink::boundary (\() =>
+frame (fonts, snap, w, h, tapped, x, y, _) = flutter_ferroui_sink::boundary (\() =>
     flutter_ferroui_sink::kept (DemoFixture::MyHomePageState_scope, DemoFixture::MyHomePageState_restore, DemoFixture::MyHomePageState_snapshot, snap,
     \() => flutter_ferroui_sink::renderWidget (fonts, w, h, tapped, x, y, DemoFixture::buildDemo ())))

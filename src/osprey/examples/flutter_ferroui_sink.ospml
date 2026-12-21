@@ -11,23 +11,26 @@ import flutter::TextEngine
 import dart_core::Errors
 
 // A frame's recorded commands, which the host keeps until the next frame replaces them.
-type Recorded = Recorded(ops : List<flutter_ferroui_paint::Op>, shapes : List<flutter_ferroui_shapes::Shape>)
+type Recorded = Recorded(ops : List<flutter_ferroui_paint::Op>, shapes : List<flutter_ferroui_shapes::Shape>, scheduled : bool)
 
 effect KeepOps
     keepOps : Recorded => Unit
 
 // Records every command of `ops` for the host to keep: how many.
-emit (fonts, ops) =
+emit (fonts, ops) = record (fonts, ops, false)
+
+record (fonts, ops, scheduled) =
     shapes = flutter_ferroui_shapes::ofDrawOps ops
     recorded = flutter_ferroui_paint::record (fonts, shapes)
-    _ = perform KeepOps.keepOps (Recorded(ops = recorded, shapes = shapes))
+    _ = perform KeepOps.keepOps (Recorded(ops = recorded, shapes = shapes, scheduled = scheduled))
     listLength recorded
 
 // Measures, lays out, dispatches one pointer event, and emits the frame `start` runs the app for.
 renderWith (fonts, w, h, tapped, x, y, start) =
     handle TextEngine::TextMeasure
         measure q => flutter_ferroui_text::measure (fonts, q.text, q.family, q.weight, q.size, q.spacing)
-    emit (fonts, flutter_display_list::ofFrame (w, h, tapped, x, y, start))
+    frame = flutter_display_list::draw (w, h, tapped, x, y, start)
+    record (fonts, frame.ops, frame.scheduled)
 
 // One frame for `app`, as `runApp` shows it.
 renderWidget (fonts, w, h, tapped, x, y, app) = renderWith (fonts, w, h, tapped, x, y, \() => Material::runApp app)

@@ -44,6 +44,25 @@ class RootBinding extends ChangeNotifier {
   bool pointerDown = false;
   Offset pointer = const Offset(0.0, 0.0);
   List<DrawOp> frame = [];
+  // [FLUTTER-HOST-VSYNC] A monotonic frame timestamp and displacement from
+  // pointer down. A release with displacement is a drag, never also a tap.
+  int stamp = 0;
+  Offset displacement = const Offset(0.0, 0.0);
+  bool tracking = false;
+  bool scheduled = false;
+
+  void setMotion(int ms, double dx, double dy, bool moving) {
+    stamp = ms;
+    displacement = Offset(dx, dy);
+    tracking = moving;
+    scheduled = false;
+  }
+
+  int frameTimeMs() => stamp;
+  Offset dragOffset() => displacement;
+  bool isDragging() => tracking;
+  void scheduleFrame() { scheduled = true; }
+  bool hasScheduledFrame() => scheduled;
 
   /// Sets the host viewport surface `size` used by subsequent `drawFrame` calls.
   void setSurface(Size size) {

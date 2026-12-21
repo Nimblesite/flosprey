@@ -3,10 +3,13 @@
 namespace flutter_ferroui_view
 
 import flutter_app::App
+import flutter::Material
 import flutter_ferroui_sink
 
 empty () = App::AppState_empty ()
 
-frame (fonts, snap, w, h, tapped, x, y) = flutter_ferroui_sink::boundary (\() =>
+frame (fonts, snap, w, h, tapped, x, y, motion) = flutter_ferroui_sink::boundary (\() =>
     flutter_ferroui_sink::kept (App::AppState_scope, App::AppState_restore, App::AppState_snapshot, snap,
-    \() => flutter_ferroui_sink::renderWith (fonts, w, h, tapped, x, y, App::main)))
+    \() => flutter_ferroui_sink::renderWith (fonts, w, h, tapped, x, y, \() =>
+        _ = Material::setMotion (motion.ms, motion.dx, motion.dy, motion.moving)
+        App::main ())))

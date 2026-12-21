@@ -12,12 +12,12 @@ mut kept = flutter_ferroui_app::unrecorded ()
 mut snap = flutter_ferroui_view::empty ()
 mut host = flutter_ferroui_app::emptyHost ()
 
-runFrame (w, h, tapped, x, y) =
+runFrame (w, h, tapped, x, y, motion) =
     handle flutter_ferroui_sink::KeepOps
         keepOps next => kept := flutter_ferroui_app::replaced (kept, next)
     handle flutter_ferroui_sink::KeepSnap
         keepSnap next => snap := next
-    flutter_ferroui_view::frame (served, snap, w, h, tapped, x, y)
+    flutter_ferroui_view::frame (served, snap, w, h, tapped, x, y, motion)
 
 setHost next =
     handle flutter_ferroui_app::KeepHost
@@ -25,13 +25,19 @@ setHost next =
     _ = perform flutter_ferroui_app::KeepHost.keepHost next
     0
 
-drawNow (tapped, x, y) =
+drawNow (tapped, x, y) = dispatch (tapped, x, y, 0.0, 0.0, false)
+
+drag : (float, float, int) -> int
+drag (dx, dy, moving) = dispatch (false, 0.0, 0.0, dx, dy, moving == 1)
+
+dispatch (tapped, x, y, dx, dy, moving) =
     v = host.view
     match v.width > 0.0 && v.height > v.top
         false => 0
         true =>
             started = flutter_ferroui_app::uptimeNs ()
-            drawn = runFrame (v.width, v.height - v.top, tapped, x, y - v.top)
+            motion = flutter_ferroui_app::Motion(ms = intDiv (started, 1000000), dx = dx, dy = dy, moving = moving)
+            drawn = runFrame (v.width, v.height - v.top, tapped, x, y - v.top, motion)
             elapsed = satSub (flutter_ferroui_app::uptimeNs (), started)
             _ = setHost (flutter_ferroui_app::bump (flutter_ferroui_app::withBuild (host, elapsed)))
             drawn
@@ -56,7 +62,9 @@ render context =
     raster = satSub (flutter_ferroui_app::uptimeNs (), started)
     step = flutter_ferroui_app::onRendered (host, raster)
     _ = setHost step.next
-    step.action
+    match step.action == 0 && kept.scheduled
+        true => -1
+        false => step.action
 
 // Smoke step `step` of `taps`: reports the frame's texts, taps the FAB if more steps remain, and returns 1 or 0.
 smoke : (int, int) -> int

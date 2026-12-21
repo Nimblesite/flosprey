@@ -6,4 +6,4 @@ import flutter_ferroui_sink
 
 empty () = 0
 
-frame (fonts, snap, w, h, tapped, x, y) = flutter_ferroui_sink::frameWidget (fonts, w, h, tapped, x, y, ButtonsFixture::buildButtons ())
+frame (fonts, snap, w, h, tapped, x, y, _) = flutter_ferroui_sink::frameWidget (fonts, w, h, tapped, x, y, ButtonsFixture::buildButtons ())
