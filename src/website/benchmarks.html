@@ -23,10 +23,13 @@
 <main id="main" class="docs wrap bench">
 <section class="section top" id="macos">
   <h1>Benchmarks</h1>
-  <p>The stock Flutter™ SDK against the Osprey port: same apps, release builds, same machine. <strong>macOS:</strong> Mac16,6 (M4 Max), macOS 26.7.1, 60 Hz 4K external display; Flutter SDK 3.50.3, Osprey v0.49.0; medians of 10 launches per side. Both sides hit the display’s frame rate, so <em>work per frame</em> shows the difference: the mean time to build and draw one frame, lower is better.</p>
+  <p>The stock Flutter™ SDK against the Osprey port: same apps, release builds, same device. Each table names its platform.</p>
+  <h2>macOS desktop: speed and memory</h2>
+  <p>Mac16,6 (M4 Max), macOS 26.7.1, 60 Hz 4K external display; Flutter SDK 3.50.3, Osprey v0.49.0; medians of 10 launches per side. Both sides hit the display’s frame rate, so <em>work per frame</em> shows the difference: the mean time to build and draw one frame, lower is better.</p>
   <div class="table" tabindex="0">
     <table>
-      <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Work per frame, mean (ms)</th><th>Peak memory (MiB)</th></tr></thead>
+      <caption class="sr">macOS desktop app, native (not WebAssembly)</caption>
+      <thead><tr><th>macOS app</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Work per frame, mean (ms)</th><th>Peak memory (MiB)</th></tr></thead>
       <tbody>
           <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>201</td><td>60</td><td>2.11</td><td>471.2</td></tr>
           <tr class="osprey"><td>Osprey</td><td>168</td><td>61</td><td>1.42</td><td>1,131.1</td></tr>
@@ -45,11 +48,12 @@
   <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
 </section>
 <section class="section" id="size">
-  <h2>Package size</h2>
-  <p>iOS: each signed release <code>.app</code> as installed, and zipped as the <code>.ipa</code> a phone downloads. WebAssembly: the JavaScript and WebAssembly files Chrome fetches to run Wonderous; images and fonts, the same files on both sides, are left out. MiB = 2<sup>20</sup> bytes.</p>
+  <h2>iPhone (iOS): app size</h2>
+  <p>Native iOS apps, not WebAssembly: each signed release <code>.app</code> as installed on the iPhone, and zipped as the <code>.ipa</code> the iPhone downloads. MiB = 2<sup>20</sup> bytes.</p>
   <div class="table" tabindex="0">
     <table>
-      <thead><tr><th>iOS app</th><th>Side</th><th>Installed (MiB)</th><th>Download .ipa (MiB)</th></tr></thead>
+      <caption class="sr">iPhone (iOS) native app size</caption>
+      <thead><tr><th>iOS app</th><th>Side</th><th>Installed on iPhone, .app (MiB)</th><th>iPhone download, .ipa (MiB)</th></tr></thead>
       <tbody>
           <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>84.0</td><td>57.1</td></tr>
           <tr class="osprey"><td>Osprey</td><td>68.3</td><td>36.0</td></tr>
@@ -62,9 +66,12 @@
       </tbody>
     </table>
   </div>
+  <h2>Web browser (WebAssembly): download size</h2>
+  <p>The JavaScript and WebAssembly files Chrome fetches to run Wonderous in a web page; images and fonts, the same files on both sides, are left out. MiB = 2<sup>20</sup> bytes.</p>
   <div class="table" tabindex="0">
     <table>
-      <thead><tr><th>WebAssembly</th><th>Side</th><th>Files</th><th>Raw (MiB)</th><th>gzip -9 (MiB)</th></tr></thead>
+      <caption class="sr">Web (WebAssembly in Chrome) download size</caption>
+      <thead><tr><th>Web app</th><th>Side</th><th>Files in the WASM bundle</th><th>WASM bundle (MiB)</th><th>WASM bundle, gzip -9 (MiB)</th></tr></thead>
       <tbody>
           <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>main.dart.wasm, main.dart.mjs, skwasm.wasm, skwasm.js</td><td>7.3</td><td>2.8</td></tr>
           <tr class="osprey"><td>Osprey</td><td>wonderous.wasm, wonderous-host.js</td><td>0.8</td><td>0.2</td></tr>
