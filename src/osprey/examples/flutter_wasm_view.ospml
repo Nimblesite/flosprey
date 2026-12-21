@@ -1,0 +1,29 @@
+// [FLUTTER-WASM-HOST] WebAssembly view of a Dart-flavor Flutter example app: runs its verbatim `App::main ()` with
+// persistent `AppState`, browser text measurement, and streaming display-list output.
+namespace flutter_wasm_view
+
+import flutter_app::App
+import flutter::Material
+import flutter::TextEngine
+import flutter_display_list
+import flutter_wasm_bridge
+import flutter_wasm_encode
+
+type Request = Request(w : float, h : float, tapped : bool, x : float, y : float, ms : int, dx : float, dy : float, moving : bool)
+
+effect KeepWasmSnap s
+    keepWasmSnap : s => Unit
+
+empty () = App::AppState_empty ()
+
+runApp (snap, req) = App::AppState_scope (\() =>
+    _ = App::AppState_restore snap
+    handle TextEngine::TextMeasure
+        measure q => flutter_wasm_bridge::measure (q.text, q.family, q.weight, q.size, q.spacing)
+    frame = flutter_display_list::draw (req.w, req.h, req.tapped, req.x, req.y, \() =>
+        _ = Material::setMotion (req.ms, req.dx, req.dy, req.moving)
+        App::main ())
+    _ = perform KeepWasmSnap.keepWasmSnap (App::AppState_snapshot ())
+    flutter_wasm_encode::stream (frame.ops, frame.scheduled))
+
+frame (snap, req) = flutter_display_list::boundary (\() => runApp (snap, req))

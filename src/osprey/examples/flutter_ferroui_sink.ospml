@@ -8,7 +8,6 @@ import flutter_ferroui_shapes
 import flutter_ferroui_text
 import flutter::Material
 import flutter::TextEngine
-import dart_core::Errors
 
 // A frame's recorded commands, which the host keeps until the next frame replaces them.
 type Recorded = Recorded(ops : List<flutter_ferroui_paint::Op>, shapes : List<flutter_ferroui_shapes::Shape>, scheduled : bool)
@@ -51,10 +50,5 @@ kept (scope, restore, snapshot, snap, render) =
         _ = perform KeepSnap.keepSnap (snapshot ())
         drawn)
 
-// One frame at the C boundary: the commands `render` drew, or -1 when it faulted. `dartRun` scopes every store
-// the port and the app keep to the frame ([FLAVOR-DART-ENTRY]); a store `render` scopes itself shadows it. Both an
-// `ArithFault` and a Dart `throw` (list indexing in material_color_utilities; osprey#747) refuse the frame.
-boundary render =
-    handle Errors::DartThrow
-        raise _ => -1
-    try (dartRun render) ?: -1
+// One frame at the C boundary: delegates to `flutter_display_list::boundary`.
+boundary render = flutter_display_list::boundary render

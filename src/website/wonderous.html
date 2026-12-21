@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wonderous in WebAssembly · Framework port for Osprey</title>
+  <meta name="description" content="Try Wonderous compiled from Dart-flavor Osprey to WebAssembly directly in your browser.">
+  <link rel="icon" href="osprey.png">
+  <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="wasm/wonderous.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap masthead">
+  <a class="brand" href="index.html"><img src="osprey.png" width="54" height="54" alt=""> <span>Framework port<small>for Osprey</small></span></a>
+  <nav aria-label="Primary">
+    <a href="index.html#wonderous">Wonderous</a>
+    <a href="wonderous.html" aria-current="page">Try live</a>
+    <a href="index.html#apps">Apps</a>
+    <a href="index.html#flavors">Flavors</a>
+  </nav>
+  <a class="repo" href="https://github.com/Nimblesite/osprey-flutter">GitHub <span aria-hidden="true">↗</span></a>
+</header>
+<main id="main" class="wrap wasm-page">
+  <div class="wasm-grid">
+    <section class="prose">
+      <p class="eyebrow"><span class="signal"></span> WebAssembly · ARC</p>
+      <h1>Wonderous <em>in the browser.</em></h1>
+      <p class="lead">This live canvas runs the same Dart-flavor Wonderous app and independent Flutter™ framework port compiled by Osprey to a single WebAssembly module — no Dart VM and no stock engine.</p>
+      <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
+      <ul class="wasm-tips">
+        <li>Drag left or right on the phone canvas (or use the buttons) to switch across all eight world wonders.</li>
+        <li>Swipe up or choose <strong>Open story</strong> to explore editorial history, photos, collectibles and the era timeline.</li>
+        <li>Use your mouse wheel, trackpad or drag vertically to scroll editorial and timeline screens.</li>
+      </ul>
+      <div class="wasm-meta">
+        Built with <code>osprey build src/osprey/examples/flutter_wonderous/wasm --target=wasm32 --memory=arc</code>. Every widget layout, gesture and display-list frame runs inside <code>wonderous.wasm</code> and paints onto HTML5 Canvas 2D.
+      </div>
+      <div class="actions">
+        <a class="button" href="index.html#start">Run native builds <span aria-hidden="true">→</span></a>
+        <a class="link" href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_wonderous">View the source <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="credit">Artwork © 2022 gskinner.com · <a href="credits.html#wonderous">MIT licence</a> · <a href="credits.html#fonts">Font licences</a></p>
+      <noscript>
+        <p class="wasm-noscript">JavaScript and WebAssembly are required to run the live browser canvas. You can still view the iOS Simulator screenshots and recordings on the <a href="index.html#wonderous">home page</a>.</p>
+      </noscript>
+    </section>
+    <div class="wasm-stage" data-wonderous-wasm>
+      <div class="phone-shell">
+        <canvas tabindex="0" role="application" aria-label="Interactive Wonderous app canvas. Use left and right arrow keys to switch wonders, Enter to open a wonder story, and Escape to return." data-logical-width="390" data-logical-height="844" data-wasm-src="wasm/wonderous.wasm">
+          Interactive Wonderous app compiled to WebAssembly by Osprey.
+        </canvas>
+        <progress class="wasm-progress" aria-label="Loading Wonderous WebAssembly module"></progress>
+        <p class="wasm-error" data-wasm-error role="alert" hidden></p>
+      </div>
+      <div class="wasm-controls" role="group" aria-label="Wonderous navigation controls">
+        <button class="wasm-btn" type="button" data-wasm-action="prev">← Prev</button>
+        <button class="wasm-btn wasm-btn-primary" type="button" data-wasm-action="open">Open story ↑</button>
+        <button class="wasm-btn" type="button" data-wasm-action="next">Next →</button>
+        <button class="wasm-btn" type="button" data-wasm-action="home">Home</button>
+      </div>
+      <p class="sr" data-wasm-status aria-live="polite"></p>
+    </div>
+  </div>
+</main>
+<footer class="wrap" id="credits">
+  <div class="byline"><a class="brand" href="https://www.ospreylang.dev/"><img src="osprey.png" alt="" width="48" height="48">Osprey</a> <span>© 2026 <a href="https://nimblesite.co">Nimblesite Pty Ltd</a></span></div>
+  <div class="legal">
+    <a href="credits.html#captures">Capture record</a> <a href="credits.html#project">Project licence</a>
+    <a href="credits.html#wonderous">Wonderous credits &amp; MIT licence</a>
+    <a href="credits.html#fonts">Font licences</a>
+    <a href="credits.html#framework">Framework licence</a>
+  </div>
+</footer>
+<script type="module" src="wasm/wonderous-host.js"></script>
+</body>
+</html>

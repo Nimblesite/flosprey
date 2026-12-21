@@ -8,11 +8,17 @@ if [[ -e system.html || -e design-system.html ]] || grep -Ei 'href="[^"]*system\
 fi
 shasum -a 256 -c captures.sha256
 diff -u <(awk '{print $2}' captures.sha256 | sort) <(
-  grep -hoE '(src|poster)="[^"]+"' ./*.html | cut -d'"' -f2 | sort -u
+  grep -hoE ' (src|poster)="[^"]+"' ./*.html | cut -d'"' -f2 | grep -v '^wasm/wonderous-host\.js$' | sort -u
 )
-if grep -inE 'srcset=|<svg|<iframe|<script|url\(' ./*.html ||
-  grep -iE 'url\(' system.css | grep -vE 'assets/fonts/[A-Za-z-]+\.ttf\)'; then
-  echo "Only use verified captures, the project logo and bundled fonts." >&2
+if grep -inE 'srcset=|<svg|<iframe|url\(' ./*.html ||
+  (grep -inE '<script' ./*.html | grep -vE '^\./wonderous\.html:[0-9]+:<script type="module" src="wasm/wonderous-host\.js"></script>$') ||
+  grep -iE 'url\(' system.css wasm/wonderous.css | grep -vE 'assets/fonts/[A-Za-z-]+\.ttf\)'; then
+  echo "Only use verified captures, the project logo, the local WASM host module and bundled fonts." >&2
+  exit 1
+fi
+[[ -f wasm/wonderous-host.js && -f wasm/wonderous.css ]] || { echo "Missing local WASM host assets." >&2; exit 1; }
+if grep -nE 'https?://|innerHTML|outerHTML|document\.write|\beval\(' wasm/wonderous-host.js; then
+  echo "Keep wasm/wonderous-host.js self-hosted and free of unsafe DOM sinks." >&2
   exit 1
 fi
 
@@ -38,7 +44,7 @@ for file in flavors/{tally.dart,tally.ts,TallyMl.ospml,TallyDefault.osp,tally.py
 done
 
 # Opening the site at its own root must never require serving the repository.
-if grep -nE '(href="|url\()\.\./' ./*.html system.css; then exit 1; fi
+if grep -nE '(href="|url\()\.\./' ./*.html system.css wasm/wonderous.css; then exit 1; fi
 for font in assets/fonts/*.ttf; do
   cmp "$font" "../osprey/examples/flutter_wonderous/$font"
 done

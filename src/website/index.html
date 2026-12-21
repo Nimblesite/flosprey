@@ -14,6 +14,7 @@
   <a class="brand" href="index.html"><img src="osprey.png" width="54" height="54" alt=""> <span>Framework port<small>for Osprey</small></span></a>
   <nav aria-label="Primary">
     <a href="#wonderous">Wonderous</a>
+    <a href="wonderous.html">Try live</a>
     <a href="#apps">Apps</a>
     <a href="#flavors">Flavors</a>
   </nav>
@@ -26,8 +27,8 @@
       <h1>From widgets<br>to <em>native code.</em></h1>
       <p class="lead">Osprey compiles Dart as a syntax flavor. Our independent port includes parts of six Flutter™ framework layers, from foundation types to Material widgets.</p>
       <div class="actions">
-        <a class="button" href="#start">Get started <span aria-hidden="true">→</span></a>
-        <a class="link" href="#wonderous">Explore Wonderous <span aria-hidden="true">↓</span></a>
+        <a class="button" href="wonderous.html">Try Wonderous live <span aria-hidden="true">→</span></a>
+        <a class="link" href="#start">Get started <span aria-hidden="true">↓</span></a>
       </div>
       <p class="notice">Flutter and the related logo are trademarks of Google LLC.<br>We are not endorsed by or affiliated with Google LLC.</p>
     </div>
@@ -44,7 +45,8 @@
       <div class="feature-copy">
         <p class="eyebrow">Featured sample</p>
         <h2 id="wonder-heading">Wonderous</h2>
-        <p class="lead">Explore all eight landmarks in our port of gskinner’s travel app. Each screen here was captured from the Osprey build on the iOS Simulator.</p>
+        <p class="lead">Explore all eight landmarks in our port of gskinner’s travel app. Run the WebAssembly build directly in your browser or inspect iOS Simulator captures below.</p>
+        <a class="link" href="wonderous.html">Try live in WebAssembly <span aria-hidden="true">→</span></a>
         <a class="link" href="#apps">Watch recordings <span aria-hidden="true">↓</span></a>
         <a class="link" href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_wonderous">View the source <span aria-hidden="true">↗</span></a>
         <p class="credit">Artwork © 2022 gskinner.com · <a href="credits.html#wonderous">MIT licence</a></p>
@@ -264,7 +266,10 @@ git lfs pull
 make wonderous-macos
 
 <span># Or launch the iOS Simulator</span>
-make wonderous-ios</code></pre>
+make wonderous-ios
+
+<span># Build the WebAssembly website locally</span>
+make _website</code></pre>
     </div>
   </section>
 </main>

@@ -1,0 +1,38 @@
+// [FLUTTER-WASM-HOST] Browser WebAssembly bridge: imports `osprey_web.command` and `osprey_web.render` and reads
+// synchronous text metrics from the JS WASI host through virtual path `"m"`.
+namespace flutter_wasm_bridge
+
+import flutter::Painting
+
+extern osprey_web_command (payload : string) -> int ![]
+extern osprey_web_render (payload : string) -> int ![]
+
+emit payload = osprey_web_command payload
+
+finish scheduled = match scheduled
+    true => osprey_web_render "1"
+    false => osprey_web_render "0"
+
+milliAt (parts, index) = match listGet (parts, index)
+    Success raw => match parseInt (trim raw)
+        Success n => Some(value = toFloat n / 1000.0)
+        Error _ => None
+    Error _ => None
+
+parseMetrics (raw, fallback) =
+    parts = split (raw, "\t") ?: []
+    match milliAt (parts, 0)
+        Some w => match milliAt (parts, 1)
+            Some a => match milliAt (parts, 2)
+                Some d => Painting::TextMetrics(width = w, ascent = a, descent = d)
+                None => fallback
+            None => fallback
+        None => fallback
+
+// Asks the browser canvas host to measure one text run and returns its metrics, falling back if no host answers.
+measure (text, family, weight, size, spacing) =
+    _ = osprey_web_command "M\t${family}\t${toString weight}\t${toString size}\t${toString spacing}\t${text}"
+    fallback = Painting::estimateTextMetrics (text, family, weight, size, spacing)
+    match readFile "m"
+        Success raw => parseMetrics (raw, fallback)
+        Error _ => fallback

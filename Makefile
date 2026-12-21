@@ -10,7 +10,7 @@ _IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios wonderous-ios
 _MACOS_APPS = demo-macos cards-macos buttons-macos
 _IOS_APPS = demo-ios cards-ios buttons-ios
 
-.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _clean \
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _website _wasm-test _clean \
 	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore _stock-flutter-bench
 
 # ⚠️ Every target here runs Osprey, except the `_stock-flutter-*` ones at the end: those run Google's real
@@ -97,6 +97,14 @@ _bench: _setup
 	bash scripts/bench/build.sh
 	bash scripts/desktop/paced.sh
 	"$(_COMPILER)" scripts/bench/bench.py --run
+
+## _website: Build the publishable static website with Wonderous WebAssembly into target/website.
+_website: _setup
+	bash scripts/website/build.sh target/website
+
+## _wasm-test: Compile Wonderous for WebAssembly (ARC) and run its end-to-end interaction test.
+_wasm-test: _setup
+	bash scripts/tests/wasm-wonderous-test.sh "$(_COMPILER)"
 
 ## _clean: Delete everything the build writes.
 _clean:

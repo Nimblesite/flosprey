@@ -12,6 +12,11 @@ type Shape = RectShape(x : float, y : float, w : float, h : float, radius : floa
 
 runOf run = Run(text = run.text, codePoint = run.codePoint, family = run.fontFamily, weight = run.weight, spacing = run.letterSpacing, baseline = run.baseline)
 
+// Gradient stop position at index `i` of `count`, defaulting to evenly spaced `[0..1]`.
+stopOffset (stops, i, count) = match stops
+    Some list => listGet (list, i) ?: (toFloat i / toFloat (satSub (count, 1)))
+    None => toFloat i / toFloat (satSub (count, 1))
+
 // Every command of `ops`, in paint order.
 ofDrawOps ops = Rendering::mapDrawOps (
     ops,

@@ -360,10 +360,6 @@ releaseOp (released, op) = match op
 // Flutter alignment coordinates run from -1 to 1 across a box.
 axis (origin, span, alignment) = origin + (alignment + 1.0) * span * 0.5
 
-stopOffset (stops, i, count) = match stops
-    Some list => listGet (list, i) ?: (toFloat i / toFloat (satSub (count, 1)))
-    None => toFloat i / toFloat (satSub (count, 1))
-
 gradient (g, x, y, w, h, radius) =
     count = listLength g.colors
     match count < 2
@@ -381,5 +377,5 @@ gradient (g, x, y, w, h, radius) =
                 false => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = brush)]
 
 writeStop (stops, colors, offsets, i, count) = match listGet (colors, i)
-    Success ink => gradient_stops::put (stops, count, i, stopOffset (offsets, i, count), ink.value)
+    Success ink => gradient_stops::put (stops, count, i, flutter_ferroui_shapes::stopOffset (offsets, i, count), ink.value)
     Error _ => false
