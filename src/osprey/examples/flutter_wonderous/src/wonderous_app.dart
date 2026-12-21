@@ -182,7 +182,7 @@ class AppState extends State<WonderousApp> {
     final pull = isDragging() ? unit(-dragOffset().dy / 150.0) : 0.0;
     final progress = easeOut(unit(elapsed / 600.0));
     final t = cover ? progress : (returning ? 1.0 - progress : 0.0);
-    if (!cover && !returning && sceneOf(w.id).folder == w.folder) return _interactiveHome(w, size, elapsed);
+    if (!cover && !returning && hasHomeScreen(w.id)) return _interactiveHome(w, size, elapsed);
     return Stack(fit: StackFit.expand, children: [
       _illustration(w, size, elapsed, pull, t),
       if (returning && t > 0.0) EditorialCover(w, size, t, 1500.0).build(),
