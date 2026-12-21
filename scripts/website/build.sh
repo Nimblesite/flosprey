@@ -88,6 +88,7 @@ const manifest = [
 
 const files = [
   ["packages/flosprey/src/text_engine.ospml", read("src/osprey/packages/flosprey/src/text_engine.ospml")],
+  ["flavors/ui.dart", read("src/website/flavors/ui.dart")],
   ["flavors/tally.dart", read("src/website/flavors/tally.dart")],
   ["flavors/tally.ts", read("src/website/flavors/tally.ts")],
   ["flavors/TallyMl.ospml", read("src/website/flavors/TallyMl.ospml")],
@@ -106,6 +107,21 @@ const files = [
 
 fs.writeFileSync(dest, JSON.stringify({ manifest, files }));
 EOF
+
+# [WEB-FLAVORS-EDITOR] A cached worker can silently drop the editor's ui.dart draft.
+# Pin every import and fetch in the playground to the same build, including WebKit's fallback.
+(
+    cd "$out"
+    revision=$(shasum -a 256 playground.html system.css flavors/ui.dart wasm/{*.js,*.css,compiler/*,flosprey-bundle.json,tally-starter.wasm} |
+        shasum -a 256 | cut -c1-16)
+    for file in playground.html wasm/playground{,-worker}.js wasm/project.js wasm/compiler/browser-compiler.js; do
+        sed -E -e "s@((from |import\\(|new URL\\(|asset\\(|loadAsset\\(|src=|href=)['\"][a-zA-Z0-9_./-]+\\.(js|wasm|json|css))(['\"])@\\1?v=$revision\\4@g" \
+            -e "s@\"\\.\\./flavors/ui\\.dart\"@\"../flavors/ui.dart?v=$revision\"@g" \
+            -e "s@loadAsset\\(\"\\.\\./\" \\+ bridge\\.path,@loadAsset(\"../\" + bridge.path + \"?v=$revision\",@" \
+            "$file" > "$file.tmp"
+        mv "$file.tmp" "$file"
+    done
+)
 
 # Internal design references stay outside the published site.
 if [ -e "$out/system.html" ] || [ -e "$out/design-system.html" ]; then
