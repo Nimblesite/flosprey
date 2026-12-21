@@ -346,10 +346,14 @@ editor.addEventListener("scroll", () => {
 for (const tab of tabs) tab.input.addEventListener("change", () => select(tab));
 find("[data-action-reset]").addEventListener("click", () => {
   selected.draft = selected.original;
+  if (selected !== bridge && bridge.original !== null && !bridge.draft?.trim()) {
+    bridge.draft = bridge.original;
+  }
   showFile(selected);
   startExample();
 });
 run.addEventListener("click", compile);
+loadBridge().catch(() => {});
 select(tabs.find(tab => tab.input.checked));
 new ResizeObserver(revealTab).observe(fileTabs);
 fonts.then(paint);
