@@ -200,12 +200,15 @@ for (let i = 0; i < 6; i++) w.dispatch(390, 844, false, 0, 0, 0, 0, false);
 assert(!w.texts().includes("OPEN GLOBAL TIMELINE"), "expected return to home carousel");
 assert(w.memMb() < 32, `Wonderous WASM RAM grew too large: ${w.memMb().toFixed(2)} MB`);
 
-// ── 2. Five-flavor Tally WASM independent-state verification ─────────────────
+// ── 2. Five-flavor Tally WASM identical-UI & independent-state verification ──
 const f = bootWasm(process.argv[3]);
 const flavors = ["DART", "TYPESCRIPT", "ML", "DEFAULT", "PYTHON"];
+f.dispatch(320, 300, false, 0, 0, 0, 0, false, 0);
+const dartInitialOps = JSON.stringify(f.textOps());
 for (let id = 0; id < flavors.length; id++) {
   f.dispatch(320, 300, false, 0, 0, 0, 0, false, id);
-  assert(f.texts().includes(flavors[id]) && f.texts().includes("0 taps"), `${flavors[id]} initial render failed: ${f.texts()}`);
+  assert.strictEqual(JSON.stringify(f.textOps()), dartInitialOps, `${flavors[id]} UI does not match Dart UI: ${f.texts()}`);
+  assert(f.texts().includes("0 taps"), `${flavors[id]} initial render failed: ${f.texts()}`);
   const plus = f.textOps().find((t) => t.text === "+1");
   const reset = f.textOps().find((t) => t.text === "Reset");
   assert(plus && reset, `${flavors[id]} missing +1/Reset buttons`);

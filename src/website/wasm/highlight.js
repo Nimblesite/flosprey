@@ -1,19 +1,20 @@
 // Mirror the editable buffer as text nodes. Never interpret pasted source as HTML.
-const words = new Set(("abstract as async await break case catch class const def else enum export extends false final fn for from fun function if " +
-  "implements import in interface is late let match mut new null of override public return static super switch this throw true try type var void while with yield lambda None True False").split(" "));
+const words = new Set(("abstract and as assert async await base break case catch class const continue def default del do effect elif else enum except export extends extern factory false final finally fn for from fun function get global handle hide if " +
+  "implements import in interface is lambda late let match mixin mut namespace new nonlocal not of on operator or override part pass perform pub public raise readonly rethrow return sealed set show static super switch this throw true try type typedef var where while with yield None True False").split(" "));
+const primitives = new Set(["int", "double", "bool", "num", "void", "dynamic", "string", "number", "boolean", "any", "unknown", "never", "undefined"]);
 
 function kind(token) {
   if (words.has(token)) return "keyword";
+  if (primitives.has(token) || /^[@A-Z]/.test(token)) return "type";
   if (/^(?:#|\/\/|\/\*)/.test(token)) return "comment";
-  if (/^['"`]/.test(token)) return "string";
+  if (/^(?:[frbFRB]?['"`])/.test(token)) return "string";
   if (/^[0-9]/.test(token)) return "number";
-  if (/^[@A-Z]/.test(token)) return "type";
   return "";
 }
 
 export function highlight(editor, layer, flavor) {
   const comment = flavor === "py" ? "#[^\\n]*" : "\\/\\/[^\\n]*";
-  const token = new RegExp(comment + /|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|@?\w+/g.source, "g");
+  const token = new RegExp(comment + /|\/\*[\s\S]*?\*\/|[frbFRB]?'(?:\\.|[^'\\\n])*'|[frbFRB]?"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|@?\w+/g.source, "g");
   const fragment = document.createDocumentFragment();
   const source = editor.value;
   let start = 0;

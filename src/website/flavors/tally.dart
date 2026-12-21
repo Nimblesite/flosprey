@@ -13,17 +13,21 @@ class TallyState extends State<Tally> {
   int count = 0;
 
   @override
-  Widget build(BuildContext _context) => Column(children: [
-    Text(count == 1 ? '1 tap' : '$count taps'),
-    ElevatedButton(
-      onPressed: () => setState(() { count = count + 1; }),
-      child: const Text('+1'),
-    ),
-    ElevatedButton(
-      onPressed: () => setState(() { count = 0; }),
-      child: const Text('Reset'),
-    ),
-  ]);
+  Widget build(BuildContext _context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 12.0,
+    children: [
+      Text(count == 1 ? '1 tap' : '$count taps'),
+      ElevatedButton(
+        onPressed: () => setState(() { count = count + 1; }),
+        child: const Text('+1'),
+      ),
+      ElevatedButton(
+        onPressed: () => setState(() { count = 0; }),
+        child: const Text('Reset'),
+      ),
+    ],
+  );
 }
 
 Widget tally() => const Tally();

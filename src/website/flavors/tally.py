@@ -1,7 +1,7 @@
 # osprey: flavor=python
 # osprey: namespace=samples
 # osprey: module=PyTally
-from samples.Ui import stateful, View, Step
+from samples.Ui import stateful, View, column, text, Button
 
 __all__ = ["tally"]
 
@@ -11,7 +11,8 @@ def label(count):
 
 
 def tally():
-    return stateful(View(initial=0, show=label, steps=[
-        Step(label="+1", next=lambda n: satAdd(n, 1)),
-        Step(label="Reset", next=lambda _: 0),
-    ]))
+    return stateful(View(initial=0, build=lambda count: column([
+        text(label(count)),
+        Button(onPressed=lambda n: satAdd(n, 1), child=text("+1")),
+        Button(onPressed=lambda _: 0, child=text("Reset")),
+    ])))
