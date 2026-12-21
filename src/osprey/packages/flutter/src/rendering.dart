@@ -596,6 +596,18 @@ RenderNode _layoutLayer(Widget w, String kind, NodeLayer layer, Widget? child, B
   return RenderNode(widget: w, kind: kind, size: inner.size, layer: layer, children: [inner]);
 }
 
+// A vertical viewport gives its child the cross-axis constraints only, then
+// clips the translated content to the viewport, including at both scroll limits.
+RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, BuildContext ctx, BoxConstraints box) {
+  final inner = _layoutOptional(child, ctx, BoxConstraints(minWidth: box.minWidth, maxWidth: box.maxWidth));
+  final size = constrainSize(box, inner.size);
+  final maxScroll = _max0(inner.size.height - size.height);
+  final requested = _max0((controller ?? const ScrollController()).initialScrollOffset);
+  final pixels = requested > maxScroll ? maxScroll : requested;
+  return RenderNode(widget: w, kind: 'SingleChildScrollView', size: size, layer: const _NodeClipRect(),
+    children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
+}
+
 RenderNode _layoutFractionallySized(
   Widget w,
   Alignment alignment,
@@ -1493,7 +1505,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, null, null, d, null, ch, ctx, constraints),
     Directionality(textDirection: _, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, ctx, constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
-    SingleChildScrollView(child: final ch) => _wrapChild(widget, 'SingleChildScrollView', _layoutOptional(ch, ctx, constraints)),
+    SingleChildScrollView(child: final ch, controller: final ctrl) => _layoutScroll(widget, ch, ctrl, ctx, constraints),
     Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
       _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
     Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>

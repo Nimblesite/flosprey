@@ -1051,10 +1051,17 @@ class SafeArea extends Widget {
   const SafeArea({required this.child});
 }
 
+/// Initial scroll position in logical pixels for a newly built viewport.
+class ScrollController {
+  final double initialScrollOffset;
+  const ScrollController({this.initialScrollOffset = 0.0});
+}
+
 /// A box in which a single widget can be scrolled.
 class SingleChildScrollView extends Widget {
   final Widget? child;
-  const SingleChildScrollView({this.child});
+  final ScrollController? controller;
+  const SingleChildScrollView({this.child, this.controller});
 }
 
 /// Displays its children in a vertical array, matching Flutter's `Column`.
