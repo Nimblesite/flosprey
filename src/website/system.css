@@ -80,7 +80,7 @@ h3{font-size:1.6rem;letter-spacing:-.04em}
 .night .lead{color:#daeafb;max-width:38ch}
 .night .link,.credit{margin-top:28px}
 .credit{color:#c2d7ec}
-.credit a,.legal a:hover{text-decoration:underline;text-underline-offset:.2em}
+.credit a,.byline span a,.legal a:hover{text-decoration:underline;text-underline-offset:.2em}
 .gallery{display:flex;gap:8px;min-width:0;padding:0;border:0;position:relative;height:clamp(370px,34vw,530px)}
 .gallery label{flex:1 1 0;min-width:0;overflow:hidden;border-radius:var(--radius);cursor:pointer;position:relative;transition:flex-grow var(--reveal) var(--ease)}
 .gallery input:checked+label{flex-grow:6}
