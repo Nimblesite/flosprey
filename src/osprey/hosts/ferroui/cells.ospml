@@ -13,12 +13,13 @@ edge (logical, ratio) = floatToInt (round (max (0.0, logical * ratio))) ?: 0
 // The cells of one run of text with its baseline at `y`.
 runCells (fonts, ratio, run, x, y, size) =
     characters = flutter_ferroui_text::characters (flutter_ferroui_text::shown run, 0)
-    rise = flutter_ferroui_text::metrics (fonts, run.family, run.weight, size)
+    served = flutter_ferroui_text::face (fonts, run.family, run.weight)
+    rise = flutter_ferroui_text::metrics (served, size)
     baseline = y + run.baseline
     origin = x + run.spacing / 2.0
     top = edge (baseline - rise.ascent, ratio)
     bottom = edge (baseline + rise.descent, ratio)
-    lefts = mapList (flutter_ferroui_text::edges (characters, run.family, run.weight, size, run.spacing), \(left) => edge (origin + left, ratio))
+    lefts = mapList (flutter_ferroui_text::edges (characters, served, size, run.spacing), \(left) => edge (origin + left, ratio))
     mapList (toList (range (0, listLength characters)), \(index) => cellAt (lefts, index, top, bottom))
 
 cellAt (lefts, index, top, bottom) = Cell(left = listGet (lefts, index) ?: 0, top = top, right = listGet (lefts, satAdd (index, 1)) ?: 0, bottom = bottom)

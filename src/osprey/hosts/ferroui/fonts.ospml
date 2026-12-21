@@ -1,34 +1,53 @@
-// [FLUTTER-RENDERER-TEXT] The Material fonts, served to FerroUI's text from their files and measured from their tables.
+// [FLUTTER-RENDERER-TEXT] The fonts a host serves to FerroUI's text: Flutter's Material fonts and the families of the
+// app's FontManifest.json, each file served through CoreText and read for the face it holds. A family's face for a
+// weight is chosen as Flutter's engine chooses it: by the weight and style the file itself holds, not the manifest's.
 namespace flutter_ferroui_fonts
 
 import ferroui
 
 type Metrics = Metrics(ascent : float, descent : float)
 
-// The font files of Flutter's Material fonts the port draws with.
-files = ["Roboto-Regular.ttf", "Roboto-Medium.ttf", "Roboto-Bold.ttf", "MaterialIcons-Regular.otf"]
+// One served font file: its path, the family and weight class CoreText knows it by, whether it is italic, and its
+// ascent and descent per unit of size.
+type Face = Face(path : string, family : string, weight : int, italic : bool, metrics : Metrics)
 
-// The face a Flutter family takes at a weight: its file, the family FerroUI knows it by, and the weight it has.
-file (family, weight) = match family == "MaterialIcons"
-    true => "MaterialIcons-Regular.otf"
-    false => match weight >= 700
-        true => "Roboto-Bold.ttf"
-        false => match weight >= 500
-            true => "Roboto-Medium.ttf"
-            false => "Roboto-Regular.ttf"
+// A Flutter family and one font file it names, relative to the served folder.
+type Declared = Declared(alias : string, file : string)
 
-familyName family = match family == "MaterialIcons"
-    true => "Material Icons"
-    false => "Roboto"
+// Flutter's Material fonts: Roboto, the family a style with none draws in, and the Material icons.
+material = [
+    Declared(alias = "Roboto", file = "Roboto-Regular.ttf"),
+    Declared(alias = "Roboto", file = "Roboto-Medium.ttf"),
+    Declared(alias = "Roboto", file = "Roboto-Bold.ttf"),
+    Declared(alias = "MaterialIcons", file = "MaterialIcons-Regular.otf")
+]
 
-faceWeight (family, weight) = match file (family, weight)
-    "Roboto-Bold.ttf" => 700
-    "Roboto-Medium.ttf" => 500
-    _ => 400
+// The family a style draws in when its own family serves no face.
+fallback = "Roboto"
 
-// Serves one font file to this process's text: the file's path, or an Error naming it.
-registerFile (folder, name) =
-    path = "${folder}/${name}"
+// The face a family serves nothing in: CoreText's own Roboto, an ascent of the whole size.
+unserved (family, weight) = Face(path = "", family = family, weight = weight, italic = false, metrics = Metrics(ascent = 1.0, descent = 0.0))
+
+// The text before the first quote of `text`.
+quoted text = listGet (split (text, "\"") ?: [], 0) ?: ""
+
+// The files of one family entry of a FontManifest.json, the text after its `"family":"`.
+entryFiles entry =
+    alias = quoted entry
+    mapList (listDrop (split (entry, "\"asset\":\"") ?: [], 1), \(asset) => Declared(alias = alias, file = quoted asset))
+
+// The families of a FontManifest.json as Flutter's tool writes it: compact JSON, one `family` per entry, each with
+// its `asset` paths. Only those count: the engine ignores the manifest's weights and styles.
+manifest json = foldList (listDrop (split (json, "\"family\":\"") ?: [], 1), [], \(found, entry) => listConcat (found, entryFiles entry))
+
+// The fonts the host serves from `folder`: the Material fonts, then those of `assets/FontManifest.json` when the app
+// bundles one.
+declared folder = match readFile "${folder}/assets/FontManifest.json"
+    Success json => listConcat (material, manifest json)
+    Error _ => material
+
+// Serves one font file to this process's text: its path, or an Error naming it.
+registerFile path =
     url = ferroui::CFURLCreateFromFileSystemRepresentation (ferroui::osprey_ffi_null (), path, length path, false)
     served = ferroui::CTFontManagerRegisterFontsForURL (url, ferroui::scopeProcess, ferroui::osprey_ffi_null ())
     ferroui::CFRelease url
@@ -36,14 +55,70 @@ registerFile (folder, name) =
         true => Success(value = path)
         false => Error(message = "the font ${path} could not be served")
 
-// Serves every Material font in `folder`: how many, or the first that failed.
-register folder = foldList (files, Success(value = 0), \(served, name) => serveNext (served, folder, name))
-
-serveNext (served, folder, name) = match served
-    Success count => match registerFile (folder, name)
-        Success _ => Success(value = satAdd (count, 1))
+// The face of the font file at `path`, served: or an Error naming what failed.
+face path = match registerFile path
+    Success _ => match unitMetrics path
+        Success metrics => styled (path, metrics)
         Error message => Error(message = message)
     Error message => Error(message = message)
+
+styled (path, metrics) = match style path
+    Success held => match familyName path
+        Success family => Success(value = Face(path = path, family = family, weight = held.weight, italic = held.italic, metrics = metrics))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// Every family `folder` serves, each with its faces: or the first file that failed.
+load folder = foldList (declared folder, Success(value = {}), \(loaded, entry) => withFace (loaded, folder, entry))
+
+withFace (loaded, folder, entry) = match loaded
+    Success families => match face "${folder}/${entry.file}"
+        Success served => Success(value = mapSet (families, entry.alias, listAppend (mapGet (families, entry.alias) ?: [], served)))
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+// How far `have` is from `want` in CSS's font matching, which Flutter's engine follows: from 400 to 500 the heavier
+// weights up to 500 first, then the lighter, then the heavier; below 400 the lighter first; above 500 the heavier.
+distance (want, have) = match want < 400
+    true => lighterFirst (want, have)
+    false => match want > 500
+        true => heavierFirst (want, have)
+        false => normalFirst (want, have)
+
+lighterFirst (want, have) = match have <= want
+    true => satSub (want, have)
+    false => satAdd (1000, satSub (have, want))
+
+heavierFirst (want, have) = match have >= want
+    true => satSub (have, want)
+    false => satAdd (1000, satSub (want, have))
+
+normalFirst (want, have) = match have >= want && have <= 500
+    true => satSub (have, want)
+    false => match have < want
+        true => satAdd (1000, satSub (want, have))
+        false => satAdd (2000, satSub (have, want))
+
+// Upright faces before italic ones, then by weight.
+rank (want, face) = match face.italic
+    true => satAdd (10000, distance (want, face.weight))
+    false => distance (want, face.weight)
+
+closer (want, best, face) = match rank (want, face) < rank (want, best)
+    true => face
+    false => best
+
+// The face of `faces` Flutter draws `weight` in, or an Error when there is none.
+nearest (faces, weight) = match listGet (faces, 0)
+    Success first => Success(value = foldList (faces, first, \(best, face) => closer (weight, best, face)))
+    Error message => Error(message = message)
+
+// The face a style of `family` at `weight` draws in: its own family's, else Roboto's, else CoreText's own.
+chosen (families, family, weight) = match nearest (mapGet (families, family) ?: [], weight)
+    Success found => found
+    Error _ => match nearest (mapGet (families, fallback) ?: [], weight)
+        Success found => found
+        Error _ => unserved (fallback, weight)
 
 // The big-endian unsigned number of `count` bytes at `at` of `bytes`, whose length the caller checked.
 unsigned (bytes, at, count) = foldList (toList (range (at, satAdd (at, count))), 0, \(sum, index) => satAdd (satMul (sum, 256), listGet (bytes, index) ?: 0))
@@ -60,7 +135,7 @@ atLeast (bytes, count, what) = match listLength bytes >= count
     true => Success(value = bytes)
     false => Error(message = "${what}: ${listLength bytes} bytes, wanted ${count}")
 
-// The `tag` (four ASCII bytes as one number) of the table record `index`, and its offset.
+// The offset of table `tag` in the table directory `bytes` (four ASCII bytes as one number), or -1.
 recordOffset (bytes, tag, index) =
     at = satAdd (12, satMul (index, 16))
     match unsigned (bytes, at, 4) == tag
@@ -71,7 +146,6 @@ firstOffset (bytes, tag, found, index) = match found >= 0
     true => found
     false => recordOffset (bytes, tag, index)
 
-// The offset of table `tag` in the table directory `bytes`, whose length the caller checked, or an Error.
 tableOffset (bytes, tag) =
     found = foldList (toList (range (0, unsigned (bytes, 4, 2))), -1, \(offset, index) => firstOffset (bytes, tag, offset, index))
     match found >= 0
@@ -81,28 +155,30 @@ tableOffset (bytes, tag) =
 // The table directory of the font at `path`: its header, then one 16-byte record per table.
 directory path = match readFileBytes (path, 0, 12)
     Success header => match atLeast (header, 12, path)
-        Success _ => records (path, satAdd (12, satMul (unsigned (header, 4, 2), 16)))
+        Success _ => bytesAt (path, 0, satAdd (12, satMul (unsigned (header, 4, 2), 16)))
         Error message => Error(message = message)
     Error message => Error(message = message)
 
-records (path, count) = match readFileBytes (path, 0, count)
+// `count` bytes from `offset` of the file at `path`, or an Error when it ends first.
+bytesAt (path, offset, count) = match readFileBytes (path, offset, count)
     Success bytes => atLeast (bytes, count, path)
+    Error message => Error(message = message)
+
+// The offset of table `tag` of the font at `path`.
+tableAt (path, tag) = match directory path
+    Success bytes => tableOffset (bytes, tag)
     Error message => Error(message = message)
 
 // `count` bytes of table `tag` of the font at `path`.
-table (path, tag, count) = match directory path
-    Success bytes => match tableOffset (bytes, tag)
-        Success offset => tableAt (path, offset, count)
-        Error message => Error(message = message)
+table (path, tag, count) = match tableAt (path, tag)
+    Success offset => bytesAt (path, offset, count)
     Error message => Error(message = message)
 
-tableAt (path, offset, count) = match readFileBytes (path, offset, count)
-    Success bytes => atLeast (bytes, count, path)
-    Error message => Error(message = message)
-
-// The tags `head` and `hhea`.
+// The tags `head`, `hhea`, `OS/2` and `name`.
 headTag = 1751474532
 hheaTag = 1751672161
+os2Tag = 1330851634
+nameTag = 1851878757
 
 // The ascent and descent of the font at `path` per unit of size: its `hhea` metrics over its `head` units per em.
 unitMetrics path = match table (path, headTag, 20)
@@ -114,3 +190,51 @@ unitMetrics path = match table (path, headTag, 20)
 scaled (em, ascender, descender) = match em > 0
     true => Success(value = Metrics(ascent = toFloat ascender / toFloat em, descent = toFloat (satSub (0, descender)) / toFloat em))
     false => Error(message = "a font with no units per em")
+
+type Style = Style(weight : int, italic : bool)
+
+// The weight class and italic bit of the font at `path`, from its `OS/2` table.
+style path = match table (path, os2Tag, 64)
+    Success os2 => Success(value = Style(weight = unsigned (os2, 4, 2), italic = unsigned (os2, 63, 1) % 2 == 1))
+    Error message => Error(message = message)
+
+// A `name` record: its platform, language and name IDs, and where its string sits from the start of the table.
+type NameRecord = NameRecord(platform : int, language : int, id : int, length : int, offset : int)
+
+recordAt (header, index) =
+    at = satAdd (6, satMul (index, 12))
+    NameRecord(platform = unsigned (header, at, 2), language = unsigned (header, satAdd (at, 4), 2), id = unsigned (header, satAdd (at, 6), 2), length = unsigned (header, satAdd (at, 8), 2), offset = unsigned (header, satAdd (at, 10), 2))
+
+// The family CoreText knows the font at `path` by: its typographic family (name 16), else its family (name 1), in
+// US English.
+familyName path = match tableAt (path, nameTag)
+    Success at => match readFileBytes (path, at, 6)
+        Success head => nameRecords (path, at, head)
+        Error message => Error(message = message)
+    Error message => Error(message = message)
+
+nameRecords (path, at, head) = match bytesAt (path, at, satAdd (6, satMul (unsigned (head, 2, 2), 12)))
+    Success header => familyOf (path, satAdd (at, unsigned (head, 4, 2)), mapList (toList (range (0, unsigned (head, 2, 2))), \(index) => recordAt (header, index)))
+    Error message => Error(message = message)
+
+// The Windows (platform 3) US English (0x409) record of name `id`, if any.
+englishName (records, id) = foldList (records, Error(message = "no name ${id}"), \(found, record) => englishRecord (found, record, id))
+
+englishRecord (found, record, id) = match found
+    Success _ => found
+    Error _ => match record.platform == 3 && record.language == 1033 && record.id == id
+        true => Success(value = record)
+        false => found
+
+familyOf (path, strings, records) = match englishName (records, 16)
+    Success record => decoded (path, strings, record)
+    Error _ => match englishName (records, 1)
+        Success record => decoded (path, strings, record)
+        Error message => Error(message = message)
+
+// A Windows name's UTF-16BE string as text (its Basic Multilingual Plane characters).
+decoded (path, strings, record) = match bytesAt (path, satAdd (strings, record.offset), record.length)
+    Success bytes => Success(value = foldList (toList (range (0, intDiv (record.length, 2))), "", \(text, index) => "${text}${unit (bytes, index)}"))
+    Error message => Error(message = message)
+
+unit (bytes, index) = fromCodePoint (unsigned (bytes, satMul (index, 2), 2)) ?: ""

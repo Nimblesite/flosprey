@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # [FLUTTER-RENDERER-HOST] Shared by the FerroUI launchers (scripts/desktop/flutter-macos.sh,
 # scripts/mobile/flutter-ios.sh): builds the example app at OSPREY_FLUTTER_APP, whose manifest's entry is the shared
-# FerroUI host, into <out dir>/app.a for one target, and prints the folder of the Material fonts (empty when none).
+# FerroUI host, into <out dir>/app.a for one target, and prints the folder it serves fonts and assets from (empty when
+# there are no Material fonts).
 #
 #   scripts/flutter-ferroui-app.sh <osprey target> <out dir>
 set -euo pipefail
@@ -16,8 +17,17 @@ mkdir -p "$out"
     --target="$target" --memory=arc --quiet --no-warnings -o "$out/app.a" >&2
 
 if [ -n "${OSPREY_FLUTTER_FONTS:-}" ]; then
-    echo "$OSPREY_FLUTTER_FONTS"
+    material=$OSPREY_FLUTTER_FONTS
 elif command -v "${FLUTTER:-flutter}" >/dev/null 2>&1; then
     flutter=$(command -v "${FLUTTER:-flutter}")
-    echo "$(cd "$(dirname "$(readlink -f "$flutter")")/.." && pwd)/bin/cache/artifacts/material_fonts"
+    material="$(cd "$(dirname "$(readlink -f "$flutter")")/.." && pwd)/bin/cache/artifacts/material_fonts"
+else
+    exit 0
 fi
+# An app with an asset bundle (`assets/`, its fonts named by assets/FontManifest.json) is served from one folder:
+# the Material fonts with the bundle beside them, as Flutter's asset keys name its files.
+[ -d "$app/assets" ] || { echo "$material"; exit 0; }
+rm -rf "$out/fonts" && mkdir -p "$out/fonts"
+cp "$material"/* "$out/fonts/"
+cp -R "$app/assets" "$out/fonts/assets"
+echo "$out/fonts"

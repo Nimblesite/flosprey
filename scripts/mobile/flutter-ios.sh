@@ -13,6 +13,9 @@ out="$repo/target/ios/$name"
 fonts=$("$repo/scripts/flutter-ferroui-app.sh" ios-sim "$out")
 [ -n "$fonts" ] || { echo "no Material fonts: set OSPREY_FLUTTER_FONTS or put flutter on PATH" >&2; exit 1; }
 bundle="$out/$name.app"
+# Wonderous draws under the status bar, as the original does: the host gives it the whole screen.
+edge=""
+[ "$name" != flutter_wonderous ] || edge="<key>FlutterEdgeToEdge</key><true/>"
 rm -rf "$bundle" && mkdir -p "$bundle"
 "$repo/scripts/ferroui-native-host.sh" ios-sim "$out" "$name.app/$name"
 cat > "$bundle/Info.plist" <<EOF
@@ -30,6 +33,7 @@ cat > "$bundle/Info.plist" <<EOF
 <key>MinimumOSVersion</key><string>16.0</string>
 <key>UIDeviceFamily</key><array><integer>1</integer></array>
 <key>UILaunchScreen</key><dict/>
+$edge
 <key>UIApplicationSceneManifest</key><dict>
   <key>UIApplicationSupportsMultipleScenes</key><false/>
   <key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
@@ -40,6 +44,8 @@ cat > "$bundle/Info.plist" <<EOF
 </dict></plist>
 EOF
 cp "$fonts"/Roboto-*.ttf "$fonts"/MaterialIcons-Regular.otf "$bundle/"
+# The app's asset bundle, when it has one, beside the Material fonts as Flutter's asset keys name its files.
+[ ! -d "$fonts/assets" ] || cp -R "$fonts/assets" "$bundle/assets"
 codesign --force --sign - --timestamp=none "$bundle" >&2
 [ "${BUILD_ONLY:-0}" = "1" ] && exit 0
 
