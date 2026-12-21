@@ -1,13 +1,8 @@
-fn defaultLabel(count) = match count == 1 {
-    true => "1 tap"
-    false => "${count} taps"
-}
-
 fn defaultTally() = Ui::stateful(Ui::View {
     initial: 0,
     build: fn(count) => Ui::column([
-        Ui::text(defaultLabel(count)),
-        Ui::Button { onPressed: fn(n) => satAdd(n, 1), child: Ui::text("+1") },
+        Ui::text(match count == 1 { true => "1 tap" false => "${count} taps" }),
+        Ui::Button { onPressed: fn(count) => satAdd(count, 1), child: Ui::text("+1") },
         Ui::Button { onPressed: fn(_) => 0, child: Ui::text("Reset") }
     ])
 })

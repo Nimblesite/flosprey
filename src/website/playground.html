@@ -104,40 +104,27 @@ Widget tally() =&gt; const Tally();</pre><a href="flavors/tally.dart">tally.dart
     <div><pre data-snippet="ts">// osprey: flavor=typescript
 import { stateful, column, text, elevatedButton } from "./ui";
 
-function label(count) {
-  return count === 1 ? "1 tap" : `${count} taps`;
-}
-
 export function tally() {
   return stateful({
     initial: 0,
     build: (count) =&gt; column([
-      text(label(count)),
-      elevatedButton({ onPressed: (n) =&gt; satAdd(n, 1), child: text("+1") }),
+      text(count === 1 ? "1 tap" : `${count} taps`),
+      elevatedButton({ onPressed: (count) =&gt; satAdd(count, 1), child: text("+1") }),
       elevatedButton({ onPressed: (_) =&gt; 0, child: text("Reset") }),
     ]),
   });
 }</pre><a href="flavors/tally.ts">tally.ts</a></div>
-    <div><pre data-snippet="ml">mlLabel count = match count == 1
-    true =&gt; "1 tap"
-    false =&gt; "${count} taps"
-
-mlTally () = Ui::stateful (Ui::View(
+    <div><pre data-snippet="ml">mlTally () = Ui::stateful (Ui::View(
     initial = 0,
     build = \(count) =&gt; Ui::column [
-        Ui::text (mlLabel count),
-        Ui::Button(onPressed = \(n) =&gt; satAdd (n, 1), child = Ui::text "+1"),
+        Ui::text (if count == 1 =&gt; "1 tap" else "${count} taps"),
+        Ui::Button(onPressed = \(count) =&gt; satAdd (count, 1), child = Ui::text "+1"),
         Ui::Button(onPressed = \(_) =&gt; 0, child = Ui::text "Reset")]))</pre><a href="flavors/TallyMl.ospml">TallyMl.ospml</a></div>
-    <div><pre data-snippet="osp">fn defaultLabel(count) = match count == 1 {
-    true =&gt; "1 tap"
-    false =&gt; "${count} taps"
-}
-
-fn defaultTally() = Ui::stateful(Ui::View {
+    <div><pre data-snippet="osp">fn defaultTally() = Ui::stateful(Ui::View {
     initial: 0,
     build: fn(count) =&gt; Ui::column([
-        Ui::text(defaultLabel(count)),
-        Ui::Button { onPressed: fn(n) =&gt; satAdd(n, 1), child: Ui::text("+1") },
+        Ui::text(match count == 1 { true =&gt; "1 tap" false =&gt; "${count} taps" }),
+        Ui::Button { onPressed: fn(count) =&gt; satAdd(count, 1), child: Ui::text("+1") },
         Ui::Button { onPressed: fn(_) =&gt; 0, child: Ui::text("Reset") }
     ])
 })</pre><a href="flavors/TallyDefault.osp">TallyDefault.osp</a></div>
@@ -147,14 +134,10 @@ from samples.Ui import stateful, View, column, text, Button
 __all__ = ["tally"]
 
 
-def label(count):
-    return "1 tap" if count == 1 else f"{count} taps"
-
-
 def tally():
     return stateful(View(initial=0, build=lambda count: column([
-        text(label(count)),
-        Button(onPressed=lambda n: satAdd(n, 1), child=text("+1")),
+        text("1 tap" if count == 1 else f"{count} taps"),
+        Button(onPressed=lambda count: satAdd(count, 1), child=text("+1")),
         Button(onPressed=lambda _: 0, child=text("Reset")),
     ])))</pre><a href="flavors/tally.py">tally.py</a></div>
   </div>
