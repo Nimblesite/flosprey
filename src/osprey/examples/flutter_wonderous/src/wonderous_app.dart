@@ -8,8 +8,7 @@ import 'wonderous_data.dart';
 import 'wonderous_art.dart';
 import 'wonderous_widgets.dart';
 
-/// Wonderous: an interactive architectural showcase of 8 World Wonders
-/// inspired by gskinner's Wonderous app, ported to Dart-flavor Osprey.
+/// [FLUTTER-APP-WONDEROUS] Selected screens from gskinner's Wonderous.
 class WonderousApp extends StatefulWidget {
   const WonderousApp({super.key});
 
@@ -79,9 +78,11 @@ class AppState extends State<WonderousApp> {
     return ms;
   }
 
+  double _top(Size size) => size.height > 840.0 ? 56.0 : 46.0;
+
   Widget _roundButton(bool back, Size size) {
     final diameter = back ? 48.0 : 56.0;
-    return placed(16.0, size.height > 840.0 ? 56.0 : 46.0, diameter, diameter,
+    return placed(16.0, _top(size), diameter, diameter,
       GestureDetector(onTap: () => back ? _showCover(false) : setState(() { menu = true; }),
         child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.greyStrong,
           borderRadius: BorderRadius.circular(30.0)),
@@ -322,17 +323,17 @@ class AppState extends State<WonderousApp> {
     ]);
   }
 
-  Widget _detailsBody(WonderData w) => switch (tabIndex) {
+  Widget _detailsBody(WonderData w, double width) => switch (tabIndex) {
     0 => _editorialTab(w),
     1 => _artifactsTab(w),
     2 => _timelineTab(w),
-    4 => Center(child: Image.asset('assets/images/${w.folder}/2.0x/photo-1.jpg', width: 375.0, height: 430.0)),
+    4 => Center(child: Image.asset('assets/images/${w.folder}/2.0x/photo-1.jpg', width: width, height: width * 1376.0 / 1200.0)),
     _ => _collectionTab(w),
   };
 
   Widget _detailsNavBar() => BottomNavigationBar(
     backgroundColor: AppColors.black, selectedItemColor: AppColors.accent1, unselectedItemColor: AppColors.greyMedium,
-    currentIndex: tabIndex == 4 ? 0 : tabIndex, onTap: (idx) => setTab(idx),
+    currentIndex: tabIndex, onTap: (idx) => setTab(idx),
     items: const [
       BottomNavigationBarItem(icon: Icon(Icons.auto_stories, size: 20.0), label: 'Editorial'),
       BottomNavigationBarItem(icon: Icon(Icons.museum, size: 20.0), label: 'Artifacts'),
@@ -341,23 +342,27 @@ class AppState extends State<WonderousApp> {
     ],
   );
 
-  Widget _buildDetails(WonderData w) => Scaffold(
-    backgroundColor: Color(tabIndex == 0 ? AppColors.offWhite : AppColors.black),
-    appBar: AppBar(
-      backgroundColor: w.bgColor,
-      leading: IconButton(icon: Icon(Icons.arrow_back, color: AppColors.offWhite), onPressed: () => goHome()),
-      title: Text(w.title, style: wonderStyle(18.0, AppColors.offWhite, weight: 700), overflow: TextOverflow.ellipsis),
-      actions: [GestureDetector(onTap: () => goHome(), child: wonderPillView('Wonders', false, AppColors.accent1, AppColors.black, AppColors.offWhite))],
+  Widget _buildDetails(WonderData w, Size size) => Container(
+    color: w.bgColor, padding: EdgeInsets.only(top: _top(size), bottom: 24.0),
+    child: Scaffold(
+      backgroundColor: Color(tabIndex == 0 ? AppColors.offWhite : AppColors.black),
+      appBar: AppBar(
+        backgroundColor: w.bgColor,
+        leading: IconButton(icon: Icon(Icons.arrow_back, color: AppColors.offWhite), onPressed: () => goHome()),
+        title: Text(w.title, style: wonderStyle(18.0, AppColors.offWhite, weight: 700), overflow: TextOverflow.ellipsis),
+        actions: [GestureDetector(onTap: () => goHome(), child: wonderPillView('Wonders', false, AppColors.accent1, AppColors.black, AppColors.offWhite))],
+      ),
+      body: _detailsBody(w, size.width < size.height * .65 ? size.width : size.height * .65),
+      bottomNavigationBar: tabIndex == 4 ? null : _detailsNavBar(),
     ),
-    body: _detailsBody(w),
-    bottomNavigationBar: _detailsNavBar(),
   );
 
   @override
   Widget build(BuildContext _context) {
     _motion();
     final wonder = wonderAt(wonderIndex);
-    return MaterialApp(title: 'Wonderous', theme: ThemeData.dark(), home: inDetails ? _buildDetails(wonder) : _buildHome(wonder, MediaQuery.sizeOf(_context)));
+    final size = MediaQuery.sizeOf(_context);
+    return MaterialApp(title: 'Wonderous', theme: ThemeData.dark(), home: inDetails ? _buildDetails(wonder, size) : _buildHome(wonder, size));
   }
 }
 

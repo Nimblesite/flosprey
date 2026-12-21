@@ -36,6 +36,7 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Expect ["A SYMBOL OF LOVE", "Taj", "Mahal", "AGRA, INDIA", "1632 CE - 1653 CE", "About", "Photos", "Artifacts", "Timeline"] ["Swipe up to explore"] "Taj Mahal cover",
     flutter_tap_tests::Tap "Photos" "Taj Mahal photo",
     flutter_tap_tests::Asset "assets/images/taj_mahal/2.0x/photo-1.jpg" "Agra",
+    flutter_tap_tests::Expect ["Taj Mahal", "Wonders"] ["Editorial", "Collection"] "photo viewer",
     flutter_tap_tests::Tap "Wonders" "return to Taj Mahal",
     flutter_tap_tests::Swipe -160.0 0.0,
     flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/redeemer.png" "Redeemer",
