@@ -27,7 +27,7 @@
     <table>
       <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Work per frame, typical (ms)</th><th>Work per frame, worst 1% (ms)</th><th>Peak memory (MiB)</th></tr></thead>
       <tbody>
-          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>182</td><td>120</td><td>0.89</td><td>2.42</td><td>467.9</td></tr>
+          <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>182</td><td>120</td><td>0.89</td><td>2.42</td><td>467.9</td></tr>
           <tr class="osprey"><td>Osprey</td><td>147</td><td>122</td><td>0.41</td><td>1.43</td><td>1,118.8</td></tr>
           <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>162</td><td>120</td><td>0.89</td><td>2.75</td><td>412.9</td></tr>
           <tr class="osprey"><td>Osprey</td><td>138</td><td>120</td><td>3.63</td><td>4.40</td><td>394.5</td></tr>
@@ -39,6 +39,7 @@
       </tbody>
     </table>
   </div>
+  <p class="notice">* Wonderous: the SDK side runs gskinner’s app unmodified; the Osprey side runs our port of it, still in progress. Demo, Cards and Buttons compile the same upstream file on both sides. <a href="#method">Method</a></p>
   <div class="legal"><a href="#size">Package size</a> <a href="#method">Method</a> <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/macos.md">Raw macOS report ↗</a></div>
   <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
 </section>
@@ -49,7 +50,7 @@
     <table>
       <thead><tr><th>iOS app</th><th>Side</th><th>Installed (MiB)</th><th>Download .ipa (MiB)</th></tr></thead>
       <tbody>
-          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>84.0</td><td>57.1</td></tr>
+          <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>84.0</td><td>57.1</td></tr>
           <tr class="osprey"><td>Osprey</td><td>68.3</td><td>36.0</td></tr>
           <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>14.2</td><td>6.1</td></tr>
           <tr class="osprey"><td>Osprey</td><td>48.0</td><td>16.3</td></tr>
@@ -64,18 +65,19 @@
     <table>
       <thead><tr><th>WebAssembly</th><th>Side</th><th>Files</th><th>Raw (MiB)</th><th>gzip -9 (MiB)</th></tr></thead>
       <tbody>
-          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>main.dart.wasm, main.dart.mjs, skwasm.wasm, skwasm.js</td><td>7.3</td><td>2.8</td></tr>
+          <tr><th rowspan="2">Wonderous*</th><td>Flutter SDK</td><td>main.dart.wasm, main.dart.mjs, skwasm.wasm, skwasm.js</td><td>7.3</td><td>2.8</td></tr>
           <tr class="osprey"><td>Osprey</td><td>wonderous.wasm, wonderous-host.js</td><td>0.8</td><td>0.2</td></tr>
       </tbody>
     </table>
   </div>
+  <p class="notice">* Wonderous: the SDK side runs gskinner’s app unmodified; the Osprey side runs our port of it, still in progress. Demo, Cards and Buttons compile the same upstream file on both sides. <a href="#method">Method</a></p>
   <div class="legal"><a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/sizes.md">Raw size report ↗</a></div>
 </section>
 <section class="section" id="method">
   <h2>Method</h2>
   <dl class="method">
     <dt>Apps</dt>
-    <dd>Demo, Cards and Buttons are official Flutter SDK samples. The SDK side runs the unmodified upstream file; Osprey compiles its port of the same file. The SDK build fixes <code>defaultTargetPlatform</code> to Android, its only change, so both sides draw the same look. Wonderous is gskinner’s app at 90f5dc3, unmodified on the SDK side. Its Osprey port is partial, so the two sides run the same app, not identical screens.</dd>
+    <dd>Demo, Cards and Buttons are official Flutter SDK samples. The SDK side runs the unmodified upstream file; Osprey compiles its port of the same file. The SDK build fixes <code>defaultTargetPlatform</code> to Android, its only change, so both sides draw the same look. <strong>Wonderous is different.</strong> The SDK side runs gskinner’s app at 90f5dc3, unmodified. The Osprey side is our port of it, compiled by Osprey and drawn by FerroUI, with no Dart VM or Flutter engine. The port is still in progress, so not every screen and feature matches the original yet; read Wonderous rows with that in mind. Demo, Cards and Buttons are the like-for-like rows: Osprey compiles the upstream file verbatim, plus a one-line entry function; Demo also changes two lines, each marked with its compiler issue.</dd>
     <dt>Builds</dt>
     <dd>Release on both sides. SDK: <code>flutter build --release</code> (Impeller, Metal). Osprey: <code>--memory=arc</code>, drawn by FerroUI’s C ABI (Skia, Metal).</dd>
     <dt>Run</dt>
@@ -87,7 +89,7 @@
     <dt>Memory</dt>
     <dd>The process’s peak physical footprint (<code>ri_lifetime_max_phys_footprint</code>), the figure Activity Monitor and Xcode show. Each app reads it from the kernel as it exits. On macOS it matches <code>/usr/bin/time -l</code> byte for byte; both sides were checked.</dd>
     <dt>Package size</dt>
-    <dd>iOS: the bytes of every file in each signed <code>.app</code>, and the same bundle zipped (<code>zip -9</code>) as an <code>.ipa</code>. Both sides are release builds without symbol tables; the SDK side leaves out Wonderous’s home-screen widget extension, which the bench never runs. Osprey links FerroUI’s Skia statically into the app binary; the SDK ships its engine as <code>Flutter.framework</code>. WebAssembly: upstream Wonderous built with <code>flutter build web --wasm --release</code>, against the Osprey port the home page runs; the files counted are the ones Chrome’s net log shows each page fetching. The SDK side brings its own renderer (<code>skwasm</code>); the Osprey side draws with the browser’s 2D canvas. Both Wonderous rows compare the whole app with a partial port.</dd>
+    <dd>iOS: the bytes of every file in each signed <code>.app</code>, and the same bundle zipped (<code>zip -9</code>) as an <code>.ipa</code>. Both sides are release builds without symbol tables; the SDK side leaves out Wonderous’s home-screen widget extension, which the bench never runs. Osprey links FerroUI’s Skia statically into the app binary; the SDK ships its engine as <code>Flutter.framework</code>. WebAssembly: upstream Wonderous built with <code>flutter build web --wasm --release</code>, against the Osprey port the home page runs; the files counted are the ones Chrome’s net log shows each page fetching. The SDK side brings its own renderer (<code>skwasm</code>); the Osprey side draws with the browser’s 2D canvas. Both Wonderous rows compare the original app with a port still in progress.</dd>
     <dt>Reported</dt>
     <dd>Startup, frames/s and memory are medians over the 10 launches. Work per frame, typical and worst 1%, is the 50th and 99th percentile over every frame of every launch.</dd>
     <dt>Caveats</dt>
