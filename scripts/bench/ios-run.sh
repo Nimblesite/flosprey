@@ -24,6 +24,6 @@ for _ in $(seq 1 20); do
 done
 grep -q '^memory ' "$report" || { echo "$bundle wrote no complete report" >&2; exit 1; }
 # Only the Osprey host is still running here; the stock SDK side has already exited.
-if xcrun devicectl device info processes --device "$device" 2>/dev/null | grep -q "^ *$pid "; then
+if grep -q "^ *$pid " <<<"$(xcrun devicectl device info processes --device "$device" 2>/dev/null)"; then
     xcrun devicectl device process terminate --device "$device" --pid "$pid" >/dev/null
 fi
