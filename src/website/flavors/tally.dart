@@ -1,33 +1,10 @@
 // osprey: namespace=samples
 // osprey: module=DartTally
 import 'package:flutter/material.dart';
+import 'ui.dart';
 
-class Tally extends StatefulWidget {
-  const Tally({super.key});
-
-  @override
-  State<Tally> createState() => TallyState();
-}
-
-class TallyState extends State<Tally> {
-  int count = 0;
-
-  @override
-  Widget build(BuildContext _context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12.0,
-    children: [
-      Text(count == 1 ? '1 tap' : '$count taps'),
-      ElevatedButton(
-        onPressed: () => setState(() { count = count + 1; }),
-        child: const Text('+1'),
-      ),
-      ElevatedButton(
-        onPressed: () => setState(() { count = 0; }),
-        child: const Text('Reset'),
-      ),
-    ],
-  );
-}
-
-Widget tally() => const Tally();
+Widget tally() => stateful(View(initial: 0, build: (count) => column([
+  text(count == 1 ? '1 tap' : '$count taps'),
+  Button(onPressed: (count) => satAdd(count, 1), child: text('+1')),
+  Button(onPressed: (_) => 0, child: text('Reset')),
+])));

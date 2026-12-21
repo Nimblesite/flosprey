@@ -20,6 +20,9 @@ cp "$repo/src/osprey/examples/flosprey_wonderous/assets/FontManifest.json" "$out
     --target=wasm32 --memory=arc --quiet --warnings-as-errors \
     -o "$out/wasm/wonderous.wasm"
 
+"$compiler" build "$repo/src/website" --target=wasm32 --memory=arc --quiet --warnings-as-errors \
+    -o "$out/wasm/tally-starter.wasm"
+
 # Bundle the real @osprey/flosprey + five-flavor sources as [manifest, [[path, src], ...]] for in-browser compilation.
 node - "$repo" "$out/wasm/flosprey-bundle.json" <<'EOF'
 const fs = require("fs");
@@ -52,7 +55,7 @@ const mcu = [
 ];
 
 const dartList = [
-  "flavors/ui.dart", "flavors/tally.dart", "flavors/wasm/shell.dart",
+  "flavors/ui.dart", "flavors/tally.dart",
   "packages/flosprey/src/foundation.dart", "packages/flosprey/src/gestures.dart", "packages/flosprey/src/painting.dart",
   ...mcu.map((f) => `packages/material_color_utilities/src/${f}`),
   "packages/flosprey/src/widgets.dart", "packages/flosprey/src/rendering.dart", "packages/flosprey/src/material.dart",
@@ -75,13 +78,11 @@ const manifest = [
 
 const files = [
   ["packages/flosprey/src/text_engine.ospml", read("src/osprey/packages/flosprey/src/text_engine.ospml")],
-  ["flavors/ui.dart", read("src/website/flavors/ui.dart")],
   ["flavors/tally.dart", read("src/website/flavors/tally.dart")],
   ["flavors/tally.ts", read("src/website/flavors/tally.ts")],
   ["flavors/TallyMl.ospml", read("src/website/flavors/TallyMl.ospml")],
   ["flavors/TallyDefault.osp", read("src/website/flavors/TallyDefault.osp")],
   ["flavors/tally.py", read("src/website/flavors/tally.py")],
-  ["flavors/wasm/shell.dart", read("src/website/flavors/wasm/shell.dart")],
   ["flavors/wasm/entry.ospml", read("src/website/flavors/wasm/entry.ospml")],
   ["hosts/wasm/bridge.ospml", sandboxBridge],
   ["hosts/wasm/encode.ospml", read("src/osprey/hosts/wasm/encode.ospml")],
