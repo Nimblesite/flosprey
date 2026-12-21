@@ -125,9 +125,7 @@ WonderIllustrationBuilder pyramidsGizaIllustration(double anim, Size size) => Wo
 WonderIllustrationBuilder greatWallIllustration(double anim, Size size) => WonderIllustrationBuilder([
     fadeColorTransition(anim, 0xFF8EAE76),
     illustrationTexture(rollerTwo, size, color: 0xFF688750, opacity: anim, flipX: true, scale: 1.15),
-    illustrationPiece(IllustrationPiece(fileName: 'sun', aspectRatio: 1.007143, initialOffset: Offset(0.0, 50.0),
-      heightFactor: .25, minHeight: 120.0, offset: Offset(-65.0, size.height * -.3)),
-      _wallFolder(), _homeBg(), anim, size),
+    _celestial('sun', 1.007143, .25, 120.0, Offset(-65.0, size.height * -.3), _wallFolder(), anim, size),
   ], [
     illustrationPiece(const IllustrationPiece(fileName: 'great-wall', aspectRatio: 1.076586, heightFactor: .65,
       minHeight: 250.0, zoomAmt: .05, fractionalOffset: Offset(0.0, -.15)), _wallFolder(), _homeAtRest(), anim, size),
@@ -140,8 +138,7 @@ WonderIllustrationBuilder greatWallIllustration(double anim, Size size) => Wonde
 WonderIllustrationBuilder colosseumIllustration(double anim, Size size) => WonderIllustrationBuilder([
     fadeColorTransition(anim, 0xFF2EB0A7),
     illustrationTexture(rollerOne, size, color: 0xFFFFFFFF, opacity: anim * .75),
-    illustrationPiece(IllustrationPiece(fileName: 'sun', aspectRatio: 1.005319, initialOffset: Offset(0.0, 50.0),
-      heightFactor: .25, minHeight: 100.0, offset: Offset(80.0, size.height * -.28)), 'colosseum', _homeBg(), anim, size),
+    _celestial('sun', 1.005319, .25, 100.0, Offset(80.0, size.height * -.28), 'colosseum', anim, size),
   ], [
     illustrationPiece(const IllustrationPiece(fileName: 'colosseum', aspectRatio: 1.482234, heightFactor: .6,
       minHeight: 200.0, zoomAmt: .15, fractionalOffset: Offset(0.0, -.1)), 'colosseum', _homeAtRest(), anim, size),
@@ -163,6 +160,10 @@ Widget _celestial(String name, double aspect, double factor, double minimum, Off
     String folder, double anim, Size size) => illustrationPiece(IllustrationPiece(fileName: name, aspectRatio: aspect,
   initialOffset: const Offset(0.0, 50.0), heightFactor: factor, minHeight: minimum, offset: offset),
   folder, _homeBg(), anim, size);
+
+Widget _highSun(double aspect, double factor, double minimum, Offset fractional, String folder, double anim, Size size) =>
+  _scenery(IllustrationPiece(fileName: 'sun', aspectRatio: aspect, heightFactor: factor,
+    minHeight: minimum, fractionalOffset: fractional, initialOffset: const Offset(0.0, 50.0)), folder, anim, size);
 
 WonderIllustrationBuilder petraIllustration(double anim, Size size) => WonderIllustrationBuilder([
   fadeColorTransition(anim, 0xFF1B1A65),
@@ -186,8 +187,7 @@ WonderIllustrationBuilder petraIllustration(double anim, Size size) => WonderIll
 WonderIllustrationBuilder chichenIllustration(double anim, Size size) => WonderIllustrationBuilder([
   fadeColorTransition(anim, 0xFFE2CFBB),
   illustrationTexture(rollerTwo, size, color: 0xFFDC762A, opacity: anim * .5, flipY: true, scale: 1.15),
-  _scenery(const IllustrationPiece(fileName: 'sun', aspectRatio: 435.0 / 753.0, heightFactor: .4, minHeight: 200.0,
-    fractionalOffset: Offset(.55, -.35), initialOffset: Offset(0.0, 50.0)), _chichen(), anim, size),
+  _highSun(435.0 / 753.0, .4, 200.0, const Offset(.55, -.35), _chichen(), anim, size),
 ], [
   _scenery(const IllustrationPiece(fileName: 'chichen', aspectRatio: 3351.0 / 885.0, heightFactor: .4,
     minHeight: 180.0, offset: Offset(0.0, -30.0), zoomAmt: -.1), _chichen(), anim, size),
@@ -242,8 +242,7 @@ WonderIllustrationBuilder tajIllustration(double anim, Size size) => WonderIllus
 WonderIllustrationBuilder redeemerIllustration(double anim, Size size) => WonderIllustrationBuilder([
   fadeColorTransition(anim, 0xFFED7967),
   illustrationTexture(rollerOne, size, color: 0xFFFAE5C8, opacity: anim * .8, scale: 1.15),
-  _scenery(const IllustrationPiece(fileName: 'sun', aspectRatio: 360.0 / 366.0, heightFactor: .25, minHeight: 120.0,
-    fractionalOffset: Offset(.7, -1.35), initialOffset: Offset(0.0, 50.0)), _rio(), anim, size),
+  _highSun(360.0 / 366.0, .25, 120.0, const Offset(.7, -1.35), _rio(), anim, size),
 ], [
   _scenery(const IllustrationPiece(fileName: 'redeemer', aspectRatio: 2307.0 / 2022.0, heightFactor: 1.0,
     alignment: Alignment.bottomCenter, fractionalOffset: Offset(0.0, .1), zoomAmt: .7), _rio(), anim, size),

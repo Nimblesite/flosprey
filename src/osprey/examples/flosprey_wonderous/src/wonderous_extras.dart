@@ -128,8 +128,7 @@ Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed,
 
 Widget _detailHome(WonderData wonder) => Container(width: 74.0, height: 74.0, padding: EdgeInsets.all(6.0),
   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(37.0)),
-  child: ClipRRect(borderRadius: BorderRadius.circular(31.0), child: Container(color: wonder.fgColor,
-    child: Image.asset('assets/images/${wonder.folder}/3.0x/wonder-button.png', width: 62.0, height: 62.0))));
+  child: wonderMedallion(wonder, 62.0));
 
 Widget _detailTab(String name, bool active, double width) {
   final state = active ? '-active' : '';

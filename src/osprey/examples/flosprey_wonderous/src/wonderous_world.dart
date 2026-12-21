@@ -64,8 +64,7 @@ class WorldTimeline {
     final span = (size.width - 24.0) / 8.0;
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       for (final item in allWonders()) seek(item.id, SizedBox(width: span, height: 56.0, child: Center(
-        child: ClipRRect(borderRadius: BorderRadius.circular(18.0), child: Container(color: item.fgColor,
-          child: Image.asset('assets/images/${item.folder}/3.0x/wonder-button.png', width: 34.0, height: 34.0)))))),
+        child: wonderMedallion(item, 34.0)))),
     ]);
   }
 

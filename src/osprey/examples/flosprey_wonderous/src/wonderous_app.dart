@@ -279,8 +279,7 @@ class AppState extends State<WonderousApp> {
     GestureDetector(onTap: () => _openMuseumObject(item), child: child);
 
   Widget _museumObjectBackAction(Widget child) => GestureDetector(onTap: _closeMuseumObject, child: child);
-  Widget _museumBrowseAction(Widget child) => GestureDetector(onTap: () => _browseMuseum(true), child: child);
-  Widget _museumBrowseBackAction(Widget child) => GestureDetector(onTap: () => _browseMuseum(false), child: child);
+  Widget _museumBrowseAction(bool show, Widget child) => GestureDetector(onTap: () => _browseMuseum(show), child: child);
 
   Widget _museumPage(WonderData wonder, Size size) {
     if (openObjectId != '') {
@@ -292,12 +291,12 @@ class AppState extends State<WonderousApp> {
     }
     if (browsingMuseum) return museumBrowse(
       filterList(museumObjects(), (item) => item.wonderId == wonder.id), size, 0.0,
-      _verticalScroll(), _museumBrowseBackAction, _museumObjectAction);
+      _verticalScroll(), (child) => _museumBrowseAction(false, child), _museumObjectAction);
     final progress = easeOut(unit(_elapsed() / 300.0));
     final travel = isDragging() ? dragOffset().dx : toFloat(artifactDirection) * 95.0 * (1.0 - progress);
     final items = wonderHighlights(wonder.id);
     return MuseumCarousel(size, 0.0, items, wrappedPage(selectedArtifact, listLength(items)), travel,
-      _artifactPageAction, _museumObjectAction, _museumBrowseAction).build();
+      _artifactPageAction, _museumObjectAction, (child) => _museumBrowseAction(true, child)).build();
   }
 
   void _openWorld(bool fromMenu) => setState(() {

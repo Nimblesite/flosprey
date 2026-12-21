@@ -17,6 +17,10 @@ int fadeInk(int ink, double t) => satAdd(satSub(ink, 0xFF000000), satMul((255.0 
 Widget placed(double x, double y, double w, double h, Widget child) =>
     Positioned(left: x, top: y, width: w, height: h, child: child);
 
+Widget wonderMedallion(WonderData wonder, double size) =>
+    ClipRRect(borderRadius: BorderRadius.circular(size * .5), child: Container(color: wonder.fgColor,
+      child: Image.asset('assets/images/${wonder.folder}/3.0x/wonder-button.png', width: size, height: size)));
+
 Widget bitmap(String path, double x, double y, double w, double h, double opacity) =>
     placed(x, y, w, h, Image.asset('assets/images/$path', width: w, height: h, opacity: Animation<double>(opacity)));
 
