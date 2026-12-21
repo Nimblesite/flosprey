@@ -12,6 +12,8 @@ ours=(':!src/osprey/examples/bookstore/**' ':!src/osprey/packages/*/lib/**' ':!s
 prose=('*.md' '*.html' '*.svg' Makefile scripts/bench/bench.py 'src/osprey/packages/*/osprey.toml')
 apps=('src/osprey/examples/*/src/*' 'src/osprey/hosts/**' 'scripts/mobile/*' 'scripts/desktop/*' Makefile)
 fail=0
+gskinner="(independent of|affiliated with or endorsed by) gskinner"
+wonder=src/osprey/examples/flosprey_wonderous/NOTICE.md
 found() { [ -z "$2" ] || { printf '%s\n%s\n' "$1" "$2" >&2; fail=1; }; }
 match() { git grep -nIE "$1" -- "${@:2}" "${ours[@]}" || true; }
 
@@ -25,5 +27,8 @@ for page in README.md src/website/*.html; do
   [[ $text == *"$notice"* ]] || found "$page lacks Google's trademark notice:" "$notice"
   first=$(grep -oE 'Flutter.' <<<"$text" | head -1)
   [[ $first == 'Flutter™' ]] || found "$page: the first \"Flutter\" needs ™:" "$first"
+  ! grep -qE '<h[12][^>]*>[^<]*Wonderous' "$page" || [[ $text =~ $gskinner ]] ||
+    found "$page heads a section with Wonderous; say the port is independent of gskinner:" "$page"
 done
+[ ! -f "$wonder" ] || grep -q Unsplash "$wonder" || found "Credit upstream Wonderous' Unsplash photography:" "$wonder"
 exit "$fail"

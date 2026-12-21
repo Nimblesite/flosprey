@@ -67,15 +67,15 @@
 
 <p>The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
 
-<h2>Wonderous</h2>
+<h2>Wonderous port</h2>
 
 <p><a href="src/website/screens/timeline.mp4">See the timeline on iOS</a>. The monument button returns to the carousel. The other four buttons open the story, photos, artifacts and timeline.</p>
 
 <p>Run <code>make wonderous-ios</code> on the iOS Simulator or <code>make wonderous-macos</code> on a Mac. Swipe sideways or tap a dot to visit another wonder. Swipe up or tap the prompt to open the cover, then tap the title to read the story. The menu opens the timeline and collection.</p>
 
-<p><img src="docs/assets/wonderous.png" alt="Osprey on the iOS Simulator showing the Great Wall, the Taj Mahal cover and the Colosseum"></p>
+<p><img src="src/website/screens/great_wall_of_china.png" width="32%" alt="The Great Wall in the Osprey port on the iOS Simulator"> <img src="src/website/screens/taj_mahal.png" width="32%" alt="The Taj Mahal in the Osprey port on the iOS Simulator"> <img src="src/website/screens/colosseum.png" width="32%" alt="The Colosseum in the Osprey port on the iOS Simulator"></p>
 
-<p><a href="docs/assets/wonderous.mp4">Watch the transitions on iOS</a>. This port uses the original illustration layers and typefaces from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app/tree/a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8">gskinner’s Wonderous</a>. The three portrait screens above were matched visually. The typography fixture measures text separately.</p>
+<p><a href="src/website/screens/wonderous.mp4">Watch the transitions on iOS</a>. This port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a> uses its original illustration layers, typefaces and Unsplash photography; it is independent of gskinner. The portrait screens above were matched visually. The typography fixture measures text separately.</p>
 
 <h2>Where this came from</h2>
 
@@ -88,7 +88,7 @@
 <ul>
   <li>The Flutter framework and its tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flosprey/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flosprey/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flosprey/AUTHORS">authors</a>, <a href="src/osprey/packages/flosprey/NOTICE.md">notice</a>). Every ported file keeps the Flutter Authors' copyright line and states that it was modified.</li>
   <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, <code>material_color_utilities</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
-  <li><code>flosprey_wonderous</code> ports selected screens from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; see <a href="src/osprey/examples/flosprey_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
+  <li><code>flosprey_wonderous</code> ports selected screens from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; photography from <a href="https://unsplash.com">Unsplash</a> under the <a href="https://unsplash.com/license">Unsplash License</a>; see <a href="src/osprey/examples/flosprey_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
 </ul>
 
 <p>Flutter and the related logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>
