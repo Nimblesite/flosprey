@@ -1,8 +1,20 @@
-// [WEB-FLAVORS] The five snippets on the site are one compiled project.
+// [WEB-FLAVORS] The five tallies on the site are one compiled project. Each is mounted, tapped and checked in a
+// fresh scope of its State class, which Osprey keeps one set of cells for, so no tally starts from another's count.
 namespace samples
 
+import dart_core::Errors
+
+check (flavor, tally) = Ui::StatefulState_scope (\() => DartTally::TallyState_scope (\() =>
+    TallyTest::checkTally (flavor, tally ())))
+
 main () =
-    screens = [DartView::greeting (), defaultGreeting (), mlGreeting (), PyView::greeting (), TsView::greeting ()]
-    matches = listLength (filterList (screens, \(screen) => Ui::isGreeting screen))
-    _ = print "${matches}/5 returned Center with the expected Text"
-    satSub (5, matches)
+    handle Errors::DartThrow
+        raise _ =>
+            _ = print "FAIL: a tally threw"
+            1
+    foldList ([
+        check ("Dart", DartTally::tally),
+        check ("TypeScript", TsTally::tally),
+        check ("ML", mlTally),
+        check ("Default", defaultTally),
+        check ("Python", PyTally::tally)], 0, \(sum, n) => satAdd (sum, n))

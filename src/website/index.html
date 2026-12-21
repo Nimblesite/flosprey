@@ -119,8 +119,8 @@
   <section class="flavors" id="flavors" aria-labelledby="flavor-heading">
     <div class="wrap section">
       <p class="eyebrow">Inside <code>@osprey/flutter</code></p>
-      <h2 id="flavor-heading">One widget tree.<br>Five syntax flavors.</h2>
-      <p class="lead">Dart is a syntax flavor of Osprey. You can use the same ported widgets from TypeScript, ML, default Osprey and Python flavors, even within one project.</p>
+      <h2 id="flavor-heading">One stateful widget.<br>Five syntax flavors.</h2>
+      <p class="lead">Dart is a syntax flavor of Osprey. The same stateful widget, a tally that counts taps, is written below in all five flavors. One project builds them together, then taps each one and checks what it paints.</p>
       <div class="playground">
         <fieldset class="tabs">
           <legend class="sr">Compare Osprey syntax flavors</legend>
@@ -128,48 +128,117 @@
           <div class="snippet">
             <pre tabindex="0"><code><b>import</b> <i>'package:flutter/material.dart'</i>;
 
-<strong>Widget</strong> <u>greeting</u>() =&gt;
-  <strong>Center</strong>(child: <strong>Text</strong>(<i>'Hello, Osprey!'</i>));</code></pre>
-            <a href="flavors/hello.dart">hello.dart ↗</a>
+<b>class</b> <strong>Tally</strong> <b>extends</b> <strong>StatefulWidget</strong> {
+  <b>const</b> <u>Tally</u>({<b>super</b>.key});
+
+  <small>@override</small>
+  <strong>State</strong>&lt;<strong>Tally</strong>&gt; <u>createState</u>() =&gt; <strong>TallyState</strong>();
+}
+
+<b>class</b> <strong>TallyState</strong> <b>extends</b> <strong>State</strong>&lt;<strong>Tally</strong>&gt; {
+  <strong>int</strong> count = 0;
+
+  <small>@override</small>
+  <strong>Widget</strong> <u>build</u>(<strong>BuildContext</strong> _context) =&gt; <strong>Column</strong>(children: [
+    <strong>Text</strong>(count == 1 ? <i>'1 tap'</i> : <i>'$count taps'</i>),
+    <strong>ElevatedButton</strong>(
+      onPressed: () =&gt; <u>setState</u>(() { count = count + 1; }),
+      child: <b>const</b> <strong>Text</strong>(<i>'+1'</i>),
+    ),
+    <strong>ElevatedButton</strong>(
+      onPressed: () =&gt; <u>setState</u>(() { count = 0; }),
+      child: <b>const</b> <strong>Text</strong>(<i>'Reset'</i>),
+    ),
+  ]);
+}
+
+<strong>Widget</strong> <u>tally</u>() =&gt; <b>const</b> <strong>Tally</strong>();</code></pre>
+            <a href="flavors/tally.dart">tally.dart ↗</a>
           </div>
           <input type="radio" name="code" id="ts" class="sr"><label for="ts">TypeScript</label>
           <div class="snippet">
             <pre tabindex="0"><code><small>// osprey: flavor=typescript</small>
-<b>import</b> { center, text } <b>from</b> <i>"./ui"</i>;
+<b>import</b> { stateful } <b>from</b> <i>"./ui"</i>;
 
-<b>export function</b> <u>greeting</u>() {
-  <b>return</b> <u>center</u>(<u>text</u>(<i>"Hello, Osprey!"</i>));
+<b>function</b> <u>label</u>(count) {
+  <b>return</b> count === 1 ? <i>"1 tap"</i> : <i>`${count} taps`</i>;
+}
+
+<b>export function</b> <u>tally</u>() {
+  <b>return</b> <u>stateful</u>({
+    initial: 0,
+    show: label,
+    steps: [
+      { label: <i>"+1"</i>, next: (n) =&gt; <u>satAdd</u>(n, 1) },
+      { label: <i>"Reset"</i>, next: (_) =&gt; 0 },
+    ],
+  });
 }</code></pre>
-            <a href="flavors/hello.ts">hello.ts ↗</a>
+            <a href="flavors/tally.ts">tally.ts ↗</a>
           </div>
           <input type="radio" name="code" id="ml" class="sr"><label for="ml">ML</label>
           <div class="snippet">
-            <pre tabindex="0"><code><u>mlGreeting</u> () =
-    <strong>Ui</strong>::<u>center</u> (<strong>Ui</strong>::<u>text</u> <i>"Hello, Osprey!"</i>)</code></pre>
-            <a href="flavors/MlView.ospml">MlView.ospml ↗</a>
+            <pre tabindex="0"><code><u>mlLabel</u> count = <b>match</b> count == 1
+    true =&gt; <i>"1 tap"</i>
+    false =&gt; <i>"${count} taps"</i>
+
+<u>mlTally</u> () = <strong>Ui</strong>::<u>stateful</u> (<strong>Ui</strong>::<strong>View</strong>(
+    initial = 0,
+    show = mlLabel,
+    steps = [
+        <strong>Ui</strong>::<strong>Step</strong>(label = <i>"+1"</i>, next = \(n) =&gt; <u>satAdd</u> (n, 1)),
+        <strong>Ui</strong>::<strong>Step</strong>(label = <i>"Reset"</i>, next = \(_) =&gt; 0)]))</code></pre>
+            <a href="flavors/TallyMl.ospml">TallyMl.ospml ↗</a>
           </div>
           <input type="radio" name="code" id="osp" class="sr"><label for="osp">Default</label>
           <div class="snippet">
-            <pre tabindex="0"><code><b>fn</b> <u>defaultGreeting</u>() =
-    <strong>Ui</strong>::<u>center</u>(<strong>Ui</strong>::<u>text</u>(<i>"Hello, Osprey!"</i>))</code></pre>
-            <a href="flavors/DefaultView.osp">DefaultView.osp ↗</a>
+            <pre tabindex="0"><code><b>fn</b> <u>defaultLabel</u>(count) = <b>match</b> count == 1 {
+    true =&gt; <i>"1 tap"</i>
+    false =&gt; <i>"${count} taps"</i>
+}
+
+<b>fn</b> <u>defaultTally</u>() = <strong>Ui</strong>::<u>stateful</u>(<strong>Ui</strong>::<strong>View</strong> {
+    initial: 0,
+    show: defaultLabel,
+    steps: [
+        <strong>Ui</strong>::<strong>Step</strong> { label: <i>"+1"</i>, next: <b>fn</b>(n) =&gt; <u>satAdd</u>(n, 1) },
+        <strong>Ui</strong>::<strong>Step</strong> { label: <i>"Reset"</i>, next: <b>fn</b>(_) =&gt; 0 }
+    ]
+})</code></pre>
+            <a href="flavors/TallyDefault.osp">TallyDefault.osp ↗</a>
           </div>
           <input type="radio" name="code" id="py" class="sr"><label for="py">Python</label>
           <div class="snippet">
             <pre tabindex="0"><code><small># osprey: flavor=python</small>
-<b>from</b> samples.Ui <b>import</b> center, text
+<b>from</b> samples.Ui <b>import</b> stateful, View, Step
 
-__all__ = [<i>"greeting"</i>]
+__all__ = [<i>"tally"</i>]
 
-<b>def</b> <u>greeting</u>():
-    <b>return</b> <u>center</u>(<u>text</u>(<i>"Hello, Osprey!"</i>))</code></pre>
-            <a href="flavors/hello.py">hello.py ↗</a>
+
+<b>def</b> <u>label</u>(count):
+    <b>return</b> <i>"1 tap"</i> <b>if</b> count == 1 <b>else</b> <i>f"{count} taps"</i>
+
+
+<b>def</b> <u>tally</u>():
+    <b>return</b> <u>stateful</u>(<strong>View</strong>(initial=0, show=label, steps=[
+        <strong>Step</strong>(label=<i>"+1"</i>, next=<b>lambda</b> n: <u>satAdd</u>(n, 1)),
+        <strong>Step</strong>(label=<i>"Reset"</i>, next=<b>lambda</b> _: 0),
+    ]))</code></pre>
+            <a href="flavors/tally.py">tally.py ↗</a>
           </div>
         </fieldset>
-        <div class="result"><span class="kicker">Widget output</span><span>Hello, Osprey!</span></div>
+        <div class="result tally-run"><span class="kicker">Tapped in all five</span>
+          <ol>
+            <li><b>0 taps</b></li>
+            <li>+1 → <b>1 tap</b></li>
+            <li>+1, +1 → <b>3 taps</b></li>
+            <li>Reset → <b>0 taps</b></li>
+          </ol>
+        </div>
       </div>
       <div class="prose">
-        <p>The Dart example calls the constructors directly. The other four use two functions from <a href="flavors/ui.dart">the shared Ui module</a> to supply Dart’s optional arguments. The <a href="flavors/main.ospml">example project</a> checks that every version returns a <code>Center</code> containing the same <code>Text</code>.</p>
+        <p>Dart declares a real <code>StatefulWidget</code> whose <code>setState</code> rebuilds it. TypeScript, Python, ML and default Osprey have no classes yet, so each describes its tally as data: a first count, a pure function from count to label, and a pure step for each button. <a href="flavors/ui.dart">The shared Ui module</a> turns that into one <code>StatefulWidget</code> that holds the count and calls <code>setState</code> with the step of the button tapped. Steps use <code>satAdd</code> because Osprey arithmetic is overflow-checked, and a widget callback may not fail.</p>
+        <p>The <a href="flavors/main.ospml">example project</a> mounts each tally with <a href="flavors/tally_test.dart">a small test driver</a>, taps <b>+1</b> three times and then <b>Reset</b> where they are painted, and checks the text after each tap. Breaking any flavor’s step or label fails its own line, and breaking the shared widget fails all four.</p>
         <details><summary>What has been ported?</summary>
           <p>The <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/packages/flutter">@osprey/flutter package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. The port draws frames through the <a href="https://ferroui.com">FerroUI</a> C API.</p>
           <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/docs/specs/flutter.md">port specification</a> and <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/scripts/known-failures.txt">known failures</a> before migrating an app.</p>

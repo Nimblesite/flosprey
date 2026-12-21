@@ -1,0 +1,13 @@
+fn defaultLabel(count) = match count == 1 {
+    true => "1 tap"
+    false => "${count} taps"
+}
+
+fn defaultTally() = Ui::stateful(Ui::View {
+    initial: 0,
+    show: defaultLabel,
+    steps: [
+        Ui::Step { label: "+1", next: fn(n) => satAdd(n, 1) },
+        Ui::Step { label: "Reset", next: fn(_) => 0 }
+    ]
+})

@@ -27,12 +27,12 @@ for page in ./*.html; do
 done
 
 # Ignore presentation line breaks and project-only namespace/module directives.
-for file in flavors/{hello.dart,hello.ts,MlView.ospml,DefaultView.osp,hello.py}; do
+for file in flavors/{tally.dart,tally.ts,TallyMl.ospml,TallyDefault.osp,tally.py}; do
   snippet=$(awk -v link="href=\"$file\"" '
     /<pre / { code="" }
     { code=code $0 }
     index($0,link) { sub(/^.*<pre[^>]*>/,"",code); sub(/<\/pre>.*/,"",code); print code }
-  ' index.html | sed 's/<[^>]*>//g;s/\&gt;/>/g' | tr -d '[:space:]')
+  ' index.html | sed 's/<[^>]*>//g;s/\&lt;/</g;s/\&gt;/>/g;s/\&amp;/\&/g' | tr -d '[:space:]')
   expected=$(sed -E '/osprey: (namespace|module)=/d' "$file" | tr -d '[:space:]')
   [[ $snippet == "$expected" ]] || { echo "Update the snippet for $file"; exit 1; }
 done

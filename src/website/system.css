@@ -138,6 +138,8 @@ code i{color:#80f2cc;font-style:normal}
 code small{color:#b2c8dd;font-size:inherit}
 .result{display:grid;place-items:center;position:relative;background:white;color:var(--ink);font:24px var(--display)}
 .result .kicker{position:absolute;top:25px;left:25px;color:var(--body)}
+.tally-run ol{margin:0;padding:56px 24px 24px;display:grid;gap:14px;list-style:none;font-size:20px}
+.tally-run b{color:var(--blue)}
 details{border-top:1px solid #bbd5e8;padding-top:24px;margin-top:36px}
 summary{font:700 20px var(--display);cursor:pointer}
 .docs section+section{border-top:1px solid var(--line)}

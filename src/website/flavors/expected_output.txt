@@ -1,1 +1,5 @@
-5/5 returned Center with the expected Text
+PASS: Dart tally shows 0, 1 and 3 taps, then resets
+PASS: TypeScript tally shows 0, 1 and 3 taps, then resets
+PASS: ML tally shows 0, 1 and 3 taps, then resets
+PASS: Default tally shows 0, 1 and 3 taps, then resets
+PASS: Python tally shows 0, 1 and 3 taps, then resets
