@@ -30,6 +30,8 @@ bool tapWidget(Widget widget, bool fire) {
     OutlinedButton(onPressed: final f, child: _) => _tap(f, fire),
     IconButton(icon: _, onPressed: final f, tooltip: _, iconSize: _) => _tap(f, fire),
     FloatingActionButton(onPressed: final f, tooltip: _, child: _) => _tap(f, fire),
+    ListTile(leading: _, title: _, subtitle: _, trailing: _, selected: _, enabled: final en, dense: _, onTap: final f) =>
+      en ? _tap(f, fire) : false,
     GestureDetector(onTap: final f, child: _) => _tap(f, fire),
     _ => false,
   };
@@ -47,6 +49,36 @@ bool _fired(VoidCallback onTap) {
   return true;
 }
 
+bool _firedIndex(void Function(int) onTap, int index) {
+  onTap(index);
+  return true;
+}
+
+int _navIndex(double relX, double width, int count) {
+  final raw = (relX * toFloat(count) / width).floor();
+  final last = satSub(count, 1);
+  return raw < 0 ? 0 : (raw > last ? last : raw);
+}
+
+bool _tapBottomNav(List<BottomNavigationBarItem> items, void Function(int)? cb, double relX, double width, bool fire) {
+  final count = listLength(items);
+  if (count <= 0 || width <= 0.0) {
+    return false;
+  }
+  return switch (cb) {
+    Some(value: final onTap) => fire ? _firedIndex(onTap, _navIndex(relX, width, count)) : true,
+    null => false,
+  };
+}
+
+bool _tapWidgetAt(Widget widget, double relX, double width, bool fire) {
+  return switch (widget) {
+    BottomNavigationBar(items: final items, currentIndex: _, onTap: final f, type: _, backgroundColor: _, selectedItemColor: _, unselectedItemColor: _) =>
+      _tapBottomNav(items, f, relX, width, fire),
+    _ => tapWidget(widget, fire),
+  };
+}
+
 /// A walk of the laid-out tree in paint order: `next` numbers the node about
 /// to be visited, `hit` is the top-most node so far that takes the tap.
 class _HitScan {
@@ -61,7 +93,7 @@ const int _noHit = -1;
 /// when the pointer lands on nothing that takes a tap.
 bool tapRenderTree(RenderNode root, double px, double py) {
   final target = _scanNode(root, 0.0, 0.0, px, py, const _HitScan(0, _noHit)).hit;
-  final _ = _fireNode(root, target, 0);
+  final _ = _fireNode(root, 0.0, 0.0, px, target, 0);
   return target != _noHit;
 }
 
@@ -69,13 +101,15 @@ _HitScan _scanNode(RenderNode node, double originX, double originY, double px, d
   final x = originX + node.offset.dx;
   final y = originY + node.offset.dy;
   final inside = px >= x && px <= x + node.size.width && py >= y && py <= y + node.size.height;
-  final hit = inside && tapWidget(node.widget, false) ? scan.next : scan.hit;
+  final hit = inside && _tapWidgetAt(node.widget, px - x, node.size.width, false) ? scan.next : scan.hit;
   return foldList(node.children, _HitScan(satAdd(scan.next, 1), hit), (acc, child) => _scanNode(child, x, y, px, py, acc));
 }
 
 /// Visit the tree in the order `_scanNode` numbered it and tap node `target`.
 /// Answers the number of the node after this subtree.
-int _fireNode(RenderNode node, int target, int index) {
-  final _ = index == target ? tapWidget(node.widget, true) : false;
-  return foldList(node.children, satAdd(index, 1), (next, child) => _fireNode(child, target, next));
+int _fireNode(RenderNode node, double originX, double originY, double px, int target, int index) {
+  final x = originX + node.offset.dx;
+  final y = originY + node.offset.dy;
+  final _ = index == target ? _tapWidgetAt(node.widget, px - x, node.size.width, true) : false;
+  return foldList(node.children, satAdd(index, 1), (next, child) => _fireNode(child, x, y, px, target, next));
 }

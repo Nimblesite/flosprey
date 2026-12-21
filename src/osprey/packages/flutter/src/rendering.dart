@@ -224,14 +224,104 @@ RenderNode _ellipsized(Widget w, String data, TextStyle s, BuildContext ctx, Box
   );
 }
 
-RenderNode _layoutText(Widget w, String data, TextStyle? style, TextOverflow? overflow, BuildContext ctx, BoxConstraints constraints) {
+/// Splits `data` on spaces into words for greedy soft-wrapping.
+List<String> _wordsOf(String data) => switch (split(data, ' ')) {
+  Success(value: final words) => words,
+  Error(message: _) => [data],
+};
+
+/// Appends `word` onto the last line of `lines` if it fits in `maxWidth`, else starts a new line.
+List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
+  final count = listLength(lines);
+  if (count == 0) {
+    return [word];
+  }
+  final last = switch (listGet(lines, satSub(count, 1))) {
+    Success(value: final l) => l,
+    Error(message: _) => '',
+  };
+  final joined = length(last) == 0 ? word : '$last $word';
+  if (width(joined) <= maxWidth) {
+    return listAppend(listTake(lines, satSub(count, 1)), joined);
+  }
+  return listAppend(lines, word);
+}
+
+/// Horizontal inset for a wrapped line of width `lineW` inside `boxW` under `align`.
+double _alignLineX(TextAlign? align, double boxW, double lineW) {
+  final spare = boxW - lineW;
+  if (spare <= 0.0) {
+    return 0.0;
+  }
+  return align == TextAlign.center
+      ? spare * 0.5
+      : (align == TextAlign.right || align == TextAlign.end ? spare : 0.0);
+}
+
+/// Lays out multi-line wrapped text when `softWrap` is true and the text exceeds `constraints.maxWidth`.
+RenderNode _layoutWrappedText(
+  Widget w,
+  String data,
+  TextStyle s,
+  double spacing,
+  TextAlign? align,
+  BuildContext ctx,
+  BoxConstraints constraints,
+) {
+  final width = (String t) => _textMetrics(t, s, spacing, ctx).width;
+  final lines = foldList(_wordsOf(data), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth));
+  final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, constraints));
+  final boxW = align == TextAlign.center || align == TextAlign.right || align == TextAlign.end
+      ? constraints.maxWidth
+      : _maxWidth(lineNodes);
+  final placed = _stackLines(lineNodes, align, boxW, 0.0, 0, []);
+  return RenderNode(
+    widget: w,
+    kind: 'Text',
+    size: constrainSize(constraints, Size(width: boxW, height: _sumHeight(lineNodes))),
+    color: Colors.transparent,
+    fontSize: s.fontSize,
+    children: placed,
+  );
+}
+
+List<RenderNode> _stackLines(List<RenderNode> nodes, TextAlign? align, double boxW, double y, int idx, List<RenderNode> acc) {
+  return switch (listGet(nodes, idx)) {
+    Error(message: _) => acc,
+    Success(value: final n) => _stackLines(
+      nodes,
+      align,
+      boxW,
+      y + n.size.height,
+      satAdd(idx, 1),
+      listAppend(acc, _shiftNode(n, Offset(dx: _alignLineX(align, boxW, n.size.width), dy: y))),
+    ),
+  };
+}
+
+RenderNode _layoutText(
+  Widget w,
+  String data,
+  TextStyle? style,
+  TextOverflow? overflow,
+  TextAlign? textAlign,
+  bool? softWrap,
+  BuildContext ctx,
+  BoxConstraints constraints,
+) {
   final s = switch (style) {
     Some(value: final own) => _mergedStyle(own, ctx),
     null => ctx.textStyle ?? defaultTextStyle(),
   };
   final spacing = s.letterSpacing ?? 0.0;
-  final cut = overflow == TextOverflow.ellipsis && _textMetrics(data, s, spacing, ctx).width > constraints.maxWidth;
-  return cut ? _ellipsized(w, data, s, ctx, constraints) : _textRun(w, 'Text', data, s, spacing, ctx, constraints);
+  final wide = _textMetrics(data, s, spacing, ctx).width > constraints.maxWidth;
+  if (overflow == TextOverflow.ellipsis && wide) {
+    return _ellipsized(w, data, s, ctx, constraints);
+  }
+  if (softWrap == true && wide && constraints.maxWidth < 100000.0) {
+    return _layoutWrappedText(w, data, s, spacing, textAlign, ctx, constraints);
+  }
+  return _textRun(w, 'Text', data, s, spacing, ctx, constraints);
 }
 
 /// An icon is one glyph of the Material Icons font in a square line box, its baseline at the bottom.
@@ -247,12 +337,12 @@ RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildC
   );
 }
 
-RenderNode _layoutCenter(Widget w, String kind, Widget? child, BuildContext ctx, BoxConstraints constraints) {
+RenderNode _layoutAlign(Widget w, String kind, Alignment alignment, Widget? child, BuildContext ctx, BoxConstraints constraints) {
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
   final inner = _layoutOptional(child, ctx, loose);
   final outer = constrainSize(constraints, Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final dx = (outer.width - inner.size.width) * 0.5;
-  final dy = (outer.height - inner.size.height) * 0.5;
+  final dx = (outer.width - inner.size.width) * (alignment.x + 1.0) * 0.5;
+  final dy = (outer.height - inner.size.height) * (alignment.y + 1.0) * 0.5;
   return RenderNode(
     widget: w,
     kind: kind,
@@ -320,6 +410,7 @@ RenderNode _layoutContainer(
   double? width,
   double? height,
   BoxDecoration? decoration,
+  Alignment? alignment,
   Widget? child,
   BuildContext ctx,
   BoxConstraints constraints,
@@ -331,18 +422,60 @@ RenderNode _layoutContainer(
     minHeight: height ?? constraints.minHeight,
     maxHeight: height ?? constraints.maxHeight,
   );
-  final inner = _layoutOptional(child, ctx, deflateConstraints(target, pad));
-  final boxW = width ?? (inner.size.width + edgeInsetsHorizontal(pad));
-  final boxH = height ?? (inner.size.height + edgeInsetsVertical(pad));
-  final bg = color ?? (decoration?.color ?? Colors.transparent);
+  final innerBox = deflateConstraints(target, pad);
+  final childBox = _isPresent(alignment)
+      ? BoxConstraints.loose(Size(width: innerBox.maxWidth, height: innerBox.maxHeight))
+      : innerBox;
+  final inner = _layoutOptional(child, ctx, childBox);
+  final boxW = width ?? (_isPresent(alignment) ? constraints.maxWidth : inner.size.width + edgeInsetsHorizontal(pad));
+  final boxH = height ?? (_isPresent(alignment) ? constraints.maxHeight : inner.size.height + edgeInsetsVertical(pad));
+  final outSize = constrainSize(constraints, Size(width: boxW, height: boxH));
+  final shift = _containerChildShift(alignment, outSize, pad, inner.size);
+  final border = _decorBorder(decoration);
   return RenderNode(
     widget: w,
     kind: kind,
-    size: constrainSize(constraints, Size(width: boxW, height: boxH)),
-    color: bg,
-    children: [_shiftNode(inner, Offset(dx: pad.left, dy: pad.top))],
+    size: outSize,
+    color: color ?? _decorColor(decoration),
+    radius: _decorRadius(decoration),
+    borderColor: border.width > 0.0 ? border.color : Colors.transparent,
+    borderWidth: border.width,
+    children: [_shiftNode(inner, shift)],
   );
 }
+
+int _decorColor(BoxDecoration? d) => switch (d) {
+  Some(value: final dec) => dec.color ?? Colors.transparent,
+  null => Colors.transparent,
+};
+
+double _decorRadius(BoxDecoration? d) => switch (d) {
+  Some(value: final dec) => switch (dec.borderRadius) {
+    Some(value: final br) => br.topLeft.x,
+    null => 0.0,
+  },
+  null => 0.0,
+};
+
+BorderSide _decorBorder(BoxDecoration? d) => switch (d) {
+  Some(value: final dec) => switch (dec.border) {
+    Some(value: final b) => b.top,
+    null => BorderSide.none,
+  },
+  null => BorderSide.none,
+};
+
+Offset _containerChildShift(Alignment? alignment, Size outSize, EdgeInsets pad, Size innerSize) {
+  return switch (alignment) {
+    Some(value: final a) => Offset(
+      dx: pad.left + _max0((outSize.width - edgeInsetsHorizontal(pad) - innerSize.width) * (a.x + 1.0) * 0.5),
+      dy: pad.top + _max0((outSize.height - edgeInsetsVertical(pad) - innerSize.height) * (a.y + 1.0) * 0.5),
+    ),
+    null => Offset(dx: pad.left, dy: pad.top),
+  };
+}
+
+double _max0(double v) => v < 0.0 ? 0.0 : v;
 
 List<RenderNode> _layoutChildrenList(
   List<Widget> items,
@@ -402,14 +535,100 @@ FlexProps _packed(bool vertical) => FlexProps(
   crossAxisAlignment: CrossAxisAlignment.start,
 );
 
+int _childFlexFactor(Widget item) => switch (item) {
+  Expanded(flex: final f, child: _) => f > 0 ? f : 1,
+  Flexible(flex: final f, fit: _, child: _) => f > 0 ? f : 1,
+  _ => 0,
+};
+
+bool _childFlexTight(Widget item) => switch (item) {
+  Expanded(flex: _, child: _) => true,
+  Flexible(flex: _, fit: final fit, child: _) => fit == FlexFit.tight,
+  _ => false,
+};
+
+BoxConstraints _flexChildBox(FlexProps flex, BoxConstraints constraints) {
+  final stretch = flex.crossAxisAlignment == CrossAxisAlignment.stretch;
+  return flex.vertical
+      ? BoxConstraints(minWidth: stretch ? constraints.maxWidth : 0.0, maxWidth: constraints.maxWidth, minHeight: 0.0, maxHeight: constraints.maxHeight)
+      : BoxConstraints(minWidth: 0.0, maxWidth: constraints.maxWidth, minHeight: stretch ? constraints.maxHeight : 0.0, maxHeight: constraints.maxHeight);
+}
+
+BoxConstraints _allocatedFlexBox(FlexProps flex, BoxConstraints base, double share, bool tight) {
+  final minMain = tight ? share : 0.0;
+  return flex.vertical
+      ? BoxConstraints(minWidth: base.minWidth, maxWidth: base.maxWidth, minHeight: minMain, maxHeight: share)
+      : BoxConstraints(minWidth: minMain, maxWidth: share, minHeight: base.minHeight, maxHeight: base.maxHeight);
+}
+
+List<RenderNode> _layoutFlexChildren(
+  List<Widget> children,
+  FlexProps flex,
+  BuildContext ctx,
+  BoxConstraints constraints,
+  double gaps,
+) {
+  final base = _flexChildBox(flex, constraints);
+  final totalFlex = foldList(children, 0, (sum, item) => satAdd(sum, _childFlexFactor(item)));
+  if (totalFlex == 0) {
+    return _layoutChildrenList(children, ctx, base, flex.vertical, flex.spacing, 0.0, 0, []);
+  }
+  final fixed = foldList(children, 0.0, (sum, item) {
+    if (_childFlexFactor(item) > 0) {
+      return sum;
+    }
+    final laid = layoutWidget(item, ctx, base);
+    return sum + (flex.vertical ? laid.size.height : laid.size.width);
+  });
+  final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
+  final free = _max0(limit - fixed - gaps);
+  return _placeFlexChildren(children, flex, ctx, base, free, totalFlex, 0.0, 0, []);
+}
+
+List<RenderNode> _placeFlexChildren(
+  List<Widget> items,
+  FlexProps flex,
+  BuildContext ctx,
+  BoxConstraints base,
+  double free,
+  int totalFlex,
+  double cursor,
+  int index,
+  List<RenderNode> acc,
+) {
+  return switch (listGet(items, index)) {
+    Error(message: _) => acc,
+    Success(value: final item) => _placeOneFlex(items, item, flex, ctx, base, free, totalFlex, cursor, index, acc),
+  };
+}
+
+List<RenderNode> _placeOneFlex(
+  List<Widget> items,
+  Widget item,
+  FlexProps flex,
+  BuildContext ctx,
+  BoxConstraints base,
+  double free,
+  int totalFlex,
+  double cursor,
+  int index,
+  List<RenderNode> acc,
+) {
+  final f = _childFlexFactor(item);
+  final box = f > 0 ? _allocatedFlexBox(flex, base, free * toFloat(f) / toFloat(totalFlex), _childFlexTight(item)) : base;
+  final laid = layoutWidget(item, ctx, box);
+  final placed = flex.vertical ? _shiftNode(laid, Offset(dx: 0.0, dy: cursor)) : _shiftNode(laid, Offset(dx: cursor, dy: 0.0));
+  final nextCursor = (flex.vertical ? cursor + laid.size.height : cursor + laid.size.width) + flex.spacing;
+  return _placeFlexChildren(items, flex, ctx, base, free, totalFlex, nextCursor, satAdd(index, 1), listAppend(acc, placed));
+}
+
 /// Lays a flex out as Flutter's `RenderFlex` does: children at their own size along the main axis,
 /// the flex as long as its constraints allow when `mainAxisSize` is `max`, the room left over shared
 /// by `mainAxisAlignment` and each child placed across by `crossAxisAlignment`.
 RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps flex, BuildContext ctx, BoxConstraints constraints) {
-  final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final laid = _layoutChildrenList(children, ctx, loose, flex.vertical, flex.spacing, 0.0, 0, []);
-  final count = listLength(laid);
+  final count = listLength(children);
   final gaps = count > 1 ? flex.spacing * toFloat(satSub(count, 1)) : 0.0;
+  final laid = _layoutFlexChildren(children, flex, ctx, constraints, gaps);
   final used = (flex.vertical ? _sumHeight(laid) : _sumWidth(laid)) + gaps;
   final thick = flex.vertical ? _maxWidth(laid) : _maxHeight(laid);
   final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
@@ -422,6 +641,64 @@ RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps f
     size: size,
     children: _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height),
   );
+}
+
+bool _isPositioned(Widget w) => switch (w) {
+  Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: _) => true,
+  _ => false,
+};
+
+/// Lays out a `Stack` by overlaying non-positioned children (aligned by `alignment`) and `Positioned` children.
+RenderNode _layoutStack(Widget w, Alignment alignment, StackFit fit, List<Widget> children, BuildContext ctx, BoxConstraints constraints) {
+  final childBox = fit == StackFit.expand
+      ? BoxConstraints.tight(Size(width: constraints.maxWidth, height: constraints.maxHeight))
+      : BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
+  final nonPos = foldList(children, <RenderNode>[], (acc, c) => _isPositioned(c) ? acc : listAppend(acc, layoutWidget(c, ctx, childBox)));
+  final stackW = fit == StackFit.expand ? constraints.maxWidth : _maxWidth(nonPos);
+  final stackH = fit == StackFit.expand ? constraints.maxHeight : _maxHeight(nonPos);
+  final stackSize = constrainSize(constraints, Size(width: stackW, height: stackH));
+  final placed = mapList(children, (c) => _placeStackChild(c, alignment, stackSize, childBox, ctx));
+  return RenderNode(widget: w, kind: 'Stack', size: stackSize, children: placed);
+}
+
+RenderNode _placeStackChild(Widget c, Alignment alignment, Size stackSize, BoxConstraints nonPosBox, BuildContext ctx) {
+  return switch (c) {
+    Positioned(left: final l, top: final t, right: final r, bottom: final b, width: final pw, height: final ph, child: final ch) =>
+      _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, ctx),
+    _ => _alignInBox(layoutWidget(c, ctx, nonPosBox), alignment, stackSize),
+  };
+}
+
+RenderNode _alignInBox(RenderNode node, Alignment alignment, Size box) {
+  final dx = _max0((box.width - node.size.width) * (alignment.x + 1.0) * 0.5);
+  final dy = _max0((box.height - node.size.height) * (alignment.y + 1.0) * 0.5);
+  return _shiftNode(node, Offset(dx: dx, dy: dy));
+}
+
+RenderNode _placePositioned(
+  Widget w,
+  double? left,
+  double? top,
+  double? right,
+  double? bottom,
+  double? width,
+  double? height,
+  Widget child,
+  Size stackSize,
+  BuildContext ctx,
+) {
+  final tightW = width ?? (_isPresent(left) && _isPresent(right) ? _max0(stackSize.width - (left ?? 0.0) - (right ?? 0.0)) : null);
+  final tightH = height ?? (_isPresent(top) && _isPresent(bottom) ? _max0(stackSize.height - (top ?? 0.0) - (bottom ?? 0.0)) : null);
+  final box = BoxConstraints(
+    minWidth: tightW ?? 0.0,
+    maxWidth: tightW ?? stackSize.width,
+    minHeight: tightH ?? 0.0,
+    maxHeight: tightH ?? stackSize.height,
+  );
+  final laid = layoutWidget(child, ctx, box);
+  final x = left ?? (_isPresent(right) ? stackSize.width - (right ?? 0.0) - laid.size.width : 0.0);
+  final y = top ?? (_isPresent(bottom) ? stackSize.height - (bottom ?? 0.0) - laid.size.height : 0.0);
+  return _shiftNode(_wrapChild(w, 'Positioned', laid), Offset(dx: x, dy: y));
 }
 
 /// Moves laid-out flex children to where the alignments put them: `free` is the room left along the
@@ -664,6 +941,7 @@ RenderNode _layoutScaffold(
   Widget? body,
   Widget? fab,
   Widget? bottomNav,
+  Color? backgroundColor,
   BuildContext ctx,
   BoxConstraints constraints,
 ) {
@@ -690,16 +968,103 @@ RenderNode _layoutScaffold(
     widget: w,
     kind: 'Scaffold',
     size: Size(width: width, height: height),
-    color: ctx.theme.colorScheme.surface,
+    color: backgroundColor?.value ?? ctx.theme.colorScheme.surface,
     children: kids3,
   );
 }
 
-/// The title of an app bar: in `titleLarge`, 16 from the start and centred in the 56 of the toolbar.
-RenderNode _appBarTitle(Widget? title, BuildContext ctx, double width) {
+/// The title of an app bar: in `titleLarge`, 16 from the start (56 when a leading widget sits ahead of it)
+/// and centred in the 56 of the toolbar.
+RenderNode _appBarTitle(Widget? title, BuildContext ctx, double startX, double room) {
   final styled = _withTextStyle(ctx, ctx.theme.textTheme.titleLarge);
-  final laid = _layoutOptional(title, styled, BoxConstraints.loose(Size(width: width - 32.0, height: 56.0)));
-  return _shiftNode(laid, Offset(dx: 16.0, dy: (56.0 - laid.size.height) * 0.5));
+  final laid = _layoutOptional(title, styled, BoxConstraints.loose(Size(width: _max0(room), height: 56.0)));
+  return _shiftNode(laid, Offset(dx: startX, dy: (56.0 - laid.size.height) * 0.5));
+}
+
+List<RenderNode> _appBarChildren(Widget? leading, Widget? title, List<Widget> actions, BuildContext ctx, double width) {
+  final hasLead = _isPresent(leading);
+  final leadNodes = hasLead ? [_centredAt(_layoutOptional(leading, ctx, BoxConstraints.loose(Size(width: 48.0, height: 56.0))), 4.0, 56.0)] : <RenderNode>[];
+  final actRow = listLength(actions) > 0
+      ? layoutWidget(Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: actions), ctx, BoxConstraints.loose(Size(width: width * 0.5, height: 56.0)))
+      : _emptyNode(BoxConstraints.loose(Size(width: 0.0, height: 0.0)));
+  final startX = hasLead ? 56.0 : 16.0;
+  final rightPad = actRow.size.width > 0.0 ? actRow.size.width + 12.0 : 16.0;
+  final withTitle = listAppend(leadNodes, _appBarTitle(title, ctx, startX, width - startX - rightPad));
+  return actRow.size.width > 0.0 ? listAppend(withTitle, _centredAt(actRow, width - actRow.size.width - 8.0, 56.0)) : withTitle;
+}
+
+/// Renders `BottomNavigationBar` items as evenly-spaced interactive tab cells.
+RenderNode _layoutBottomNav(
+  Widget w,
+  List<BottomNavigationBarItem> items,
+  int currentIndex,
+  int? backgroundColor,
+  int? selectedItemColor,
+  int? unselectedItemColor,
+  BuildContext ctx,
+  BoxConstraints constraints,
+) {
+  final count = listLength(items);
+  final bg = backgroundColor ?? ctx.theme.colorScheme.surface;
+  if (count == 0) {
+    return _sizedNode(w, 'BottomNavigationBar', constraints.maxWidth, 56.0, constraints, color: bg);
+  }
+  final cellW = constraints.maxWidth / toFloat(count);
+  final activeFg = selectedItemColor ?? ctx.theme.colorScheme.primary;
+  final idleFg = unselectedItemColor ?? ctx.theme.colorScheme.onSurfaceVariant;
+  final cells = _navCells(items, currentIndex, cellW, activeFg, idleFg, ctx, 0, []);
+  return _sizedNode(w, 'BottomNavigationBar', constraints.maxWidth, 56.0, constraints, color: bg, children: cells);
+}
+
+List<RenderNode> _navCells(
+  List<BottomNavigationBarItem> items,
+  int currentIndex,
+  double cellW,
+  int activeFg,
+  int idleFg,
+  BuildContext ctx,
+  int index,
+  List<RenderNode> acc,
+) {
+  return switch (listGet(items, index)) {
+    Error(message: _) => acc,
+    Success(value: final item) => _navCells(
+      items,
+      currentIndex,
+      cellW,
+      activeFg,
+      idleFg,
+      ctx,
+      satAdd(index, 1),
+      listAppend(acc, _navCell(item, index, index == currentIndex, cellW, activeFg, idleFg, ctx)),
+    ),
+  };
+}
+
+RenderNode _navCell(
+  BottomNavigationBarItem item,
+  int index,
+  bool active,
+  double cellW,
+  int activeFg,
+  int idleFg,
+  BuildContext ctx,
+) {
+  final fg = active ? activeFg : idleFg;
+  final styledCtx = _withIconColor(_withTextStyle(ctx, TextStyle(fontSize: 11.0, color: fg, weight: active ? 700 : 500)), fg);
+  final cell = SizedBox(
+    width: cellW,
+    height: 56.0,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: 2.0,
+        children: [item.icon, Text(item.label, style: TextStyle(fontSize: 11.0, color: fg, weight: active ? 700 : 500))],
+      ),
+    ),
+  );
+  return _shiftNode(layoutWidget(cell, styledCtx, BoxConstraints.tight(Size(width: cellW, height: 56.0))), Offset(dx: cellW * toFloat(index), dy: 0.0));
 }
 
 /// A floating action button: 56 square with corners of 16, in `primaryContainer` at elevation 6,
@@ -803,21 +1168,22 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
     InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
-    Text(data: final d, style: final s, textDirection: _, overflow: final of) => _layoutText(widget, d, s, of, ctx, constraints),
-    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, ctx, constraints),
+    Text(data: final d, style: final s, textDirection: _, overflow: final of, textAlign: final ta, softWrap: final sw) =>
+      _layoutText(widget, d, s, of, ta, sw, ctx, constraints),
+    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, null, null, ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
     FadeTransition(opacity: _, child: final ch) => _layoutOptional(ch, ctx, constraints),
-    Center(child: final ch) => _layoutCenter(widget, 'Center', ch, ctx, constraints),
-    Align(alignment: _, child: final ch) => _layoutCenter(widget, 'Align', ch, ctx, constraints),
+    Center(child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, constraints),
+    Align(alignment: final a, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, constraints),
     Padding(padding: final p, child: final ch) => _layoutPadding(widget, p, ch, ctx, constraints),
     SizedBox(key: _, width: final w, height: final h, child: final ch) => _layoutSizedBox(widget, w, h, ch, ctx, constraints),
     Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) =>
       _sizedNode(widget, 'Placeholder', fw, fh, constraints, color: c),
     ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, c)),
     Expanded(flex: _, child: final ch) => _wrapChild(widget, 'Expanded', layoutWidget(ch, ctx, constraints)),
-    Container(color: final c, padding: final p, margin: _, width: final w, height: final h, decoration: final d, alignment: _, constraints: _, child: final ch) =>
-      _layoutContainer(widget, 'Container', c, p, w, h, d, ch, ctx, constraints),
-    DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, null, null, d, ch, ctx, constraints),
+    Container(color: final c, padding: final p, margin: _, width: final w, height: final h, decoration: final d, alignment: final a, constraints: _, child: final ch) =>
+      _layoutContainer(widget, 'Container', c, p, w, h, d, a, ch, ctx, constraints),
+    DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, null, null, d, null, ch, ctx, constraints),
     Directionality(textDirection: _, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, ctx, constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
     SingleChildScrollView(child: final ch) => _wrapChild(widget, 'SingleChildScrollView', _layoutOptional(ch, ctx, constraints)),
@@ -828,9 +1194,10 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, clipBehavior: _, spacing: final sp, children: final cs) =>
       _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
     Flexible(flex: _, fit: _, child: final ch) => _wrapChild(widget, 'Flexible', layoutWidget(ch, ctx, constraints)),
-    Stack(alignment: _, textDirection: _, fit: _, clipBehavior: _, children: final cs) => _layoutFlex(widget, 'Stack', cs, _packed(true), ctx, constraints),
+    Stack(alignment: final al, textDirection: _, fit: final sf, clipBehavior: _, children: final cs) =>
+      _layoutStack(widget, al, sf, cs, ctx, constraints),
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
-    ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, null, ch, ctx, constraints),
+    ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, null, null, ch, ctx, constraints),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
     ListView(children: final cs) => _layoutFlex(widget, 'ListView', cs, _packed(true), ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
@@ -851,7 +1218,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       48.0,
       constraints,
       enabled: _isPresent(op),
-      children: [layoutWidget(ic, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0)))],
+      children: [_alignInBox(layoutWidget(ic, ctx, BoxConstraints.loose(Size(width: 48.0, height: 48.0))), Alignment.center, const Size(48.0, 48.0))],
     ),
     FloatingActionButton(onPressed: final op, tooltip: _, child: final ch) => _layoutFab(widget, _isPresent(op), ch, ctx, constraints),
     Checkbox(value: final v, onChanged: final oc, activeColor: final ac) => _sizedNode(
@@ -928,8 +1295,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       color: ctx.theme.colorScheme.surface,
       children: listAppend(listAppend([_layoutOptional(t, ctx, constraints)], _layoutOptional(c, ctx, constraints)), _layoutFlex(widget, 'Row', acts, _packed(false), ctx, constraints)),
     ),
-    BottomNavigationBar(items: _, currentIndex: _, onTap: _, type: _) =>
-      _sizedNode(widget, 'BottomNavigationBar', constraints.maxWidth, 56.0, constraints, color: ctx.theme.colorScheme.surface),
+    BottomNavigationBar(items: final it, currentIndex: final ci, onTap: _, type: _, backgroundColor: final bg, selectedItemColor: final sc, unselectedItemColor: final uc) =>
+      _layoutBottomNav(widget, it, ci, bg, sc, uc, ctx, constraints),
     Spacer(flex: _) => _sizedNode(widget, 'Spacer', 0.0, 0.0, constraints),
     Drawer(child: final ch) => RenderNode(
       widget: widget,
@@ -953,10 +1320,10 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     TabBar(tabs: final ts, currentIndex: _, onTap: _, controller: _) => _layoutFlex(widget, 'TabBar', ts, _packed(false), ctx, constraints),
     AppBar(
       key: _,
-      leading: _,
+      leading: final ld,
       automaticallyImplyLeading: _,
       title: final t,
-      actions: _,
+      actions: final acts,
       flexibleSpace: _,
       bottom: _,
       elevation: _,
@@ -981,7 +1348,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       kind: 'AppBar',
       size: constrainSize(constraints, Size(width: constraints.maxWidth, height: 56.0)),
       color: bg ?? (ctx.theme.useMaterial3 ? ctx.theme.colorScheme.surface : ctx.theme.colorScheme.primary),
-      children: [_appBarTitle(t, ctx, constraints.maxWidth)],
+      children: _appBarChildren(ld, t, acts, ctx, constraints.maxWidth),
     ),
     Scaffold(
       key: _,
@@ -992,7 +1359,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       drawer: _,
       endDrawer: _,
       bottomSheet: _,
-      backgroundColor: _,
+      backgroundColor: final sbg,
       resizeToAvoidBottomInset: _,
       primary: _,
       extendBody: _,
@@ -1006,7 +1373,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       floatingActionButtonAnimator: _,
       drawerDragStartBehavior: _,
     ) =>
-      _layoutScaffold(widget, ab, b, f, bn, ctx, constraints),
+      _layoutScaffold(widget, ab, b, f, bn, sbg, ctx, constraints),
     HeroControllerScope(controller: _, child: final ch) => _wrapChild(widget, 'HeroControllerScope', layoutWidget(ch, ctx, constraints)),
     PopScope(canPop: _, child: final ch) => _wrapChild(widget, 'PopScope', layoutWidget(ch, ctx, constraints)),
     Semantics(container: _, explicitChildNodes: _, scopesRoute: _, link: _, child: final ch) => _layoutOptional(ch, ctx, constraints),

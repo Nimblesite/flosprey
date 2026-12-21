@@ -157,6 +157,16 @@ enum TextOverflow {
   visible,
 }
 
+/// How horizontal text alignment is applied, matching `dart:ui`'s `TextAlign`.
+enum TextAlign {
+  left,
+  right,
+  center,
+  justify,
+  start,
+  end,
+}
+
 /// How the extra height of a line is shared above and below its text, matching `dart:ui`'s
 /// `TextLeadingDistribution`.
 enum TextLeadingDistribution {

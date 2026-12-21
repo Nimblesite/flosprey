@@ -5,8 +5,8 @@ SHELL = bash
 _COMPILER = $(shell scripts/osprey-compiler.sh)
 FLUTTER_UPSTREAM ?= ../flutter-upstream
 _FLUTTER_TEST_REVISION = d3dd271dd42ddc96885bbb1a085665a12dd3a290
-_MACOS_EXAMPLES = counter-macos calculator-macos stopwatch-macos todo-macos
-_IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
+_MACOS_EXAMPLES = counter-macos calculator-macos stopwatch-macos todo-macos wonderous-macos
+_IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios wonderous-ios
 _MACOS_APPS = demo-macos cards-macos buttons-macos
 _IOS_APPS = demo-ios cards-ios buttons-ios
 
@@ -24,6 +24,8 @@ calculator-macos:
 stopwatch-macos:
 ## todo-macos: Run To-Do on macOS with FerroUI's C ABI.
 todo-macos:
+## wonderous-macos: Run Wonderous on macOS with FerroUI's C ABI.
+wonderous-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
 
@@ -44,6 +46,8 @@ calculator-ios:
 stopwatch-ios:
 ## todo-ios: Run To-Do on the iOS Simulator with FerroUI's C ABI.
 todo-ios:
+## wonderous-ios: Run Wonderous on the iOS Simulator with FerroUI's C ABI.
+wonderous-ios:
 $(_IOS_EXAMPLES): %-ios: _setup
 	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
 

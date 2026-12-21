@@ -630,6 +630,38 @@ class Icons {
   static const IconData new_releases = IconData('new_releases', 0xe41d);
   /// Material `list` icon.
   static const IconData list = IconData('list', 0xe384);
+  /// Material `chevron_left` icon.
+  static const IconData chevron_left = IconData('chevron_left', 0xe15e);
+  /// Material `chevron_right` icon.
+  static const IconData chevron_right = IconData('chevron_right', 0xe15f);
+  /// Material `arrow_forward` icon.
+  static const IconData arrow_forward = IconData('arrow_forward', 0xe09b);
+  /// Material `explore` icon.
+  static const IconData explore = IconData('explore', 0xe248);
+  /// Material `auto_stories` icon.
+  static const IconData auto_stories = IconData('auto_stories', 0xe0bf);
+  /// Material `museum` icon.
+  static const IconData museum = IconData('museum', 0xe414);
+  /// Material `timeline` icon.
+  static const IconData timeline = IconData('timeline', 0xe661);
+  /// Material `collections_bookmark` icon.
+  static const IconData collections_bookmark = IconData('collections_bookmark', 0xe17b);
+  /// Material `star` icon.
+  static const IconData star = IconData('star', 0xe5f9);
+  /// Material `star_border` icon.
+  static const IconData star_border = IconData('star_border', 0xe5fa);
+  /// Material `location_on` icon.
+  static const IconData location_on = IconData('location_on', 0xe3ab);
+  /// Material `public` icon.
+  static const IconData public = IconData('public', 0xe4f0);
+  /// Material `check_circle` icon.
+  static const IconData check_circle = IconData('check_circle', 0xe159);
+  /// Material `radio_button_unchecked` icon.
+  static const IconData radio_button_unchecked = IconData('radio_button_unchecked', 0xe504);
+  /// Material `history_edu` icon.
+  static const IconData history_edu = IconData('history_edu', 0xe315);
+  /// Material `auto_awesome` icon.
+  static const IconData auto_awesome = IconData('auto_awesome', 0xe0b7);
 }
 
 /// Signature for a function that creates a widget, ported from
@@ -736,7 +768,9 @@ class Text extends Widget {
   final TextStyle? style;
   final TextDirection? textDirection;
   final TextOverflow? overflow;
-  const Text(this.data, {this.style, this.textDirection, this.overflow});
+  final TextAlign? textAlign;
+  final bool? softWrap;
+  const Text(this.data, {this.style, this.textDirection, this.overflow, this.textAlign, this.softWrap});
 }
 
 /// A run of selectable text, ported from `packages/flutter/lib/src/material/selectable_text.dart`.
@@ -1404,11 +1438,17 @@ class BottomNavigationBar extends Widget {
   final int currentIndex;
   final void Function(int)? onTap;
   final BottomNavigationBarType? type;
+  final int? backgroundColor;
+  final int? selectedItemColor;
+  final int? unselectedItemColor;
   const BottomNavigationBar({
     required this.items,
     this.currentIndex = 0,
     this.onTap,
     this.type,
+    this.backgroundColor,
+    this.selectedItemColor,
+    this.unselectedItemColor,
   });
 }
 
