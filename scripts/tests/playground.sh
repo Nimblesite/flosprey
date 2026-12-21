@@ -136,12 +136,17 @@ async function run(page, engine, compilerRequests) {
   await tapLabel("Bridge: +1", "Bridge: 1 tap");
   await tapLabel("Bridge: Reset", "Bridge: 0 taps");
 
-  // Broken ui.dart shows ui.dart diagnostic, and Reset restores ui.dart.
+  // Broken or empty ui.dart shows ui.dart diagnostic, and Reset restores ui.dart (including from tally tab if emptied).
   await build("class BrokenBridge {");
   assert.match(await output.textContent(), /ui\.dart:/);
   assert.equal(await rendered(), "App preview");
+  await build("");
+  assert.match(await output.textContent(), /ui\.dart is empty/);
+  assert.equal(await rendered(), "App preview");
+  await tallyTab.click();
   await reset.click();
   await waitIdle();
+  await bridgeTab.click();
   assert.equal(await editor.inputValue(), originalBridge);
   await tallyTab.click();
 
@@ -231,6 +236,39 @@ void main() => runApp(MaterialApp(home: Scaffold(body: Center(child: const Score
   assert.equal(await rendered(), "0 taps · +1 · Reset");
 
   await checkFiles(page, editor, starter, build, rendered, tapLabel, waitIdle);
+  await checkCacheSkew(page.context(), page.url());
+}
+
+async function checkCacheSkew(context, url) {
+  // Simulate a stale cached playground.js (no bridgeSource) + stale flosprey-bundle.json (no flavors/ui.dart).
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(() => {
+      const origPost = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(msg, ...rest) {
+        if (msg && typeof msg === "object" && "bridgeSource" in msg) {
+          const stale = { ...msg };
+          delete stale.bridgeSource;
+          return origPost.call(this, stale, ...rest);
+        }
+        return origPost.call(this, msg, ...rest);
+      };
+    });
+    await page.route("**/wasm/flosprey-bundle.json*", async route => {
+      const res = await route.fetch();
+      const body = await res.json();
+      body.files = body.files.filter(([name]) => name !== "flavors/ui.dart");
+      await route.fulfill({ response: res, body: JSON.stringify(body), contentType: "application/json" });
+    });
+    await page.goto(url);
+    await page.waitForFunction(() => document.querySelector("progress").hidden, null, { timeout: 60000 });
+    await page.locator("[data-action-compile]").click();
+    await page.waitForFunction(() => document.querySelector("progress").hidden, null, { timeout: 120000 });
+    assert.equal(await page.locator("canvas").getAttribute("aria-label"), "0 taps · +1 · Reset",
+      "Cache-skew fallback failed: " + await page.locator("[data-playground-console]").textContent());
+  } finally {
+    await page.close();
+  }
 }
 
 async function checkFiles(page, editor, starter, build, rendered, tapLabel, waitIdle) {
@@ -291,11 +329,14 @@ async function checkFiles(page, editor, starter, build, rendered, tapLabel, wait
     const page = await context.newPage();
     const unexpected = [];
     const compilerRequests = [];
+    const versions = new Map();
     page.on("pageerror", error => unexpected.push(error.message));
     page.on("request", request => {
       const url = new URL(request.url());
       if (url.pathname.endsWith("/flavors.wasm") || request.method() !== "GET") unexpected.push(request.url());
       if (COMPILER_RE.test(url.pathname)) compilerRequests.push(url.pathname);
+      const match = url.pathname.match(/\/wasm\/(playground\.js|playground-worker\.js|project\.js)$/);
+      if (match) versions.set(match[1], url.searchParams.get("v") || "");
     });
     // Capture painted display-list ops from the worker to click painted button labels and check five-flavor parity.
     await page.addInitScript(() => {
@@ -310,6 +351,11 @@ async function checkFiles(page, editor, starter, build, rendered, tapLabel, wait
     });
     await page.goto(process.argv[2]);
     await run(page, engine, compilerRequests);
+    for (const file of ["playground.js", "playground-worker.js", "project.js"]) {
+      assert.ok(versions.get(file), `Expected non-empty ?v= cache revision on ${file}`);
+    }
+    assert.equal(new Set(versions.values()).size, 1,
+      `Expected matching ?v= across playground assets, got ${JSON.stringify([...versions])}`);
     assert.deepEqual(unexpected, []);
     console.log(`playground.sh (${engine}): ALL PASS!`);
   } finally { await browser.close(); }

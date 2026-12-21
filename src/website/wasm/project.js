@@ -153,14 +153,16 @@ export function projectSpec(manifest, files, path, source, bridgeSource, extraFi
   if (!files.some(([name]) => name === path)) throw new Error("Missing project source: " + path);
   const dart = path.endsWith(".dart");
   const program = dart ? dartProgram(source) : { source, states: [], hasMain: false, usesUi: true };
-  if (program.usesUi && !bridgeSource?.trim()) throw new Error("ui.dart is empty. Restore the bridge or enter its source.");
   const entry = "flavors/wasm/entry.ospml", bridge = "flavors/ui.dart";
+  const bundledBridge = files.find(([name]) => name === bridge)?.[1];
+  const resolvedBridge = bridgeSource ?? bundledBridge;
+  if (program.usesUi && !resolvedBridge?.trim()) throw new Error("ui.dart is empty. Restore the bridge or enter its source.");
   const extras = normalizeExtras(extraFiles, [bridge, entry, ...files.map(([n]) => n).filter(n => n.startsWith("flavors/"))]);
   const { entries: extraEntries, extraStates } = buildExtraEntries(extras);
   const extraPaths = extras.map(([p]) => p);
   const shared = [...(program.usesUi ? [path, entry, bridge] : [path, entry]), ...extraPaths];
   const baseFiles = files.filter(([name]) => name !== bridge);
-  if (program.usesUi) baseFiles.push([bridge, withDirectives(files.find(([n]) => n === bridge)?.[1] ?? bridgeDirectives, bridgeSource)]);
+  if (program.usesUi) baseFiles.push([bridge, withDirectives(bundledBridge ?? bridgeDirectives, resolvedBridge)]);
   const nextFiles = [
     ...baseFiles.filter(([name]) => !dart || !name.startsWith("flavors/") || shared.includes(name)).map(([name, orig]) =>
       dart && name === entry ? [name, dartEntry(program, extraStates)] : name === path ? [name, withDirectives(orig, program.source)] : [name, orig]),
@@ -183,14 +185,24 @@ function adjustLines(text, marker, label, built, raw) {
   return text.replaceAll(marker, "__MARK__:").replace(/__MARK__:(\d+):/g, (_, line) => label + Math.max(1, Number(line) - offset) + ":");
 }
 
+async function fallbackBridge(files, path, source, bridgeSource) {
+  if (bridgeSource != null || !usesBridge(path, source)) return bridgeSource;
+  const bundled = files.find(([name]) => name === "flavors/ui.dart")?.[1];
+  if (bundled?.trim()) return bundled;
+  if (typeof fetch !== "function") return bridgeSource;
+  const response = await fetch(new URL("../flavors/ui.dart", import.meta.url));
+  return response.ok ? response.text() : bridgeSource;
+}
+
 export async function buildProject(compiler, runtime, bundle, path, source, compileProject, bridgeSource, extraFiles = []) {
-  const { manifest, files } = projectSpec(bundle.manifest, bundle.files, path, source, bridgeSource, extraFiles);
+  const effectiveBridge = await fallbackBridge(bundle.files, path, source, bridgeSource);
+  const { manifest, files } = projectSpec(bundle.manifest, bundle.files, path, source, effectiveBridge, extraFiles);
   return compileProject(compiler, runtime, manifest, files).catch(error => {
     if (isStackOverflow(error)) throw error;
     const builtMain = files.find(([name]) => name === path)?.[1];
     const builtUi = files.find(([name]) => name === "flavors/ui.dart")?.[1];
     let diagnostic = adjustLines(error.message, "/project/" + path + ":", "Line ", builtMain, source);
-    diagnostic = adjustLines(diagnostic, "/project/flavors/ui.dart:", "ui.dart:", builtUi, bridgeSource);
+    diagnostic = adjustLines(diagnostic, "/project/flavors/ui.dart:", "ui.dart:", builtUi, effectiveBridge);
     for (const [extraPath, extraSource] of extraFiles || []) {
       const builtExtra = files.find(([name]) => name === extraPath)?.[1];
       diagnostic = adjustLines(diagnostic, "/project/" + extraPath + ":", extraPath.split("/").pop() + ":", builtExtra, extraSource);
