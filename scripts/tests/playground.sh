@@ -52,8 +52,16 @@ class MyApp extends StatelessWidget {
     .replace("count + 1", "count + 7").replace("'+1'", "'Go'").replace("0;", "5;");
   await build(counter);
   assert.match(await rendered(), /5 taps · Go/);
-  for (const [y, expected] of [[45, 12], [45, 19], [80, 0]]) {
-    await canvas.click({ position: { x: 160, y } });
+  for (const [label, expected] of [["Go", 12], ["Go", 19], ["Reset", 0]]) {
+    const position = await canvas.evaluate((el, text) => {
+      const op = window.frameOps.map(line => line.split("\t")).find(p => p[0] === "T" && p[10] === text);
+      if (!op) throw new Error("Missing button " + text);
+      return {
+        x: (+op[1] + 8) * el.clientWidth / el.dataset.logicalWidth,
+        y: (+op[2] + 8) * el.clientHeight / el.dataset.logicalHeight,
+      };
+    }, label);
+    await canvas.click({ position });
     await page.waitForFunction(value => document.querySelector("canvas").getAttribute("aria-label").startsWith(value), expected + " taps");
   }
   for (const key of ["ts", "ml", "osp", "py"]) {
@@ -77,6 +85,17 @@ class MyApp extends StatelessWidget {
     page.on("request", request => {
       const url = new URL(request.url());
       if (url.pathname.endsWith("/flavors.wasm") || request.method() !== "GET") unexpected.push(request.url());
+    });
+    // Use the labels' actual paint positions, including when the layout is centered.
+    await page.addInitScript(() => {
+      window.Worker = class extends Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener("message", ({ data }) => {
+            if (data.ops) window.frameOps = data.ops;
+          });
+        }
+      };
     });
     await page.goto(process.argv[2]);
     await run(page);
