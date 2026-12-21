@@ -99,8 +99,8 @@ class ArtifactDateTrack {
     Container(decoration: BoxDecoration(color: AppColors.black, borderRadius: BorderRadius.circular(6.0))),
     for (final division in [1, 2, 3, 4, 5])
       _bar(_handle + _span * toFloat(division) / 6.0, 0.0, 1.0, _trackHeight, AppColors.greyStrong),
-    for (final entry in results)
-      _bar(_handle + _span * unit(timelineFraction(entry.year)), 0.0, 2.0, _trackHeight, AppColors.caption),
+    ...mapList(results, (entry) =>
+      _bar(_handle + _span * unit(timelineFraction(entry.year)), 0.0, 2.0, _trackHeight, AppColors.caption)),
     for (final index in [0, 1, 2, 3, 4, 5, 6, 7]) _wonderBand(index, index == wonder),
     for (final y in [0.0, _trackHeight - 2.0])
       _bar(_left + _handle, y, _right - _left - _handle, 2.0, AppColors.offWhite),
