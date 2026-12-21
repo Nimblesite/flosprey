@@ -39,39 +39,20 @@ Widget _portraitAndMoon() => Row(
   ],
 );
 
+Widget _tinted(String asset, Color color, BlendMode mode) => SizedBox(
+  width: 156.0, height: 100.0,
+  child: ColoredBox(
+    color: const Color(0xFF2B2A29),
+    child: Image.asset(asset, width: 156.0, height: 100.0,
+      color: color, colorBlendMode: mode, fit: BoxFit.contain),
+  ),
+);
+
 Widget _tintedRow() => Row(
   mainAxisAlignment: MainAxisAlignment.spaceBetween,
   children: [
-    SizedBox(
-      width: 156.0,
-      height: 100.0,
-      child: ColoredBox(
-        color: const Color(0xFF2B2A29),
-        child: Image.asset(
-          'assets/images/_common/2.0x/cloud-white.png',
-          width: 156.0,
-          height: 100.0,
-          color: const Color(0xFF688750),
-          colorBlendMode: BlendMode.srcIn,
-          fit: BoxFit.contain,
-        ),
-      ),
-    ),
-    SizedBox(
-      width: 156.0,
-      height: 100.0,
-      child: ColoredBox(
-        color: const Color(0xFF2B2A29),
-        child: Image.asset(
-          'assets/images/pyramids/3.0x/moon.png',
-          width: 156.0,
-          height: 100.0,
-          color: const Color(0xFFE08040),
-          colorBlendMode: BlendMode.modulate,
-          fit: BoxFit.contain,
-        ),
-      ),
-    ),
+    _tinted('assets/images/_common/2.0x/cloud-white.png', const Color(0xFF688750), BlendMode.srcIn),
+    _tinted('assets/images/pyramids/3.0x/moon.png', const Color(0xFFE08040), BlendMode.modulate),
   ],
 );
 
