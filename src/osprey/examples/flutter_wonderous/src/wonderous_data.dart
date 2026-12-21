@@ -184,31 +184,31 @@ List<String> _eventRows() => const [
   "7|2006|CE|A chapel was consecrated at the statue’s base to Our Lady of Aparecida to mark the statue’s 75th anniversary.",
 ];
 
-List<String> _collectibleRows() => const [
-  '0|0|Tura Casing Stone|Polished white limestone wedge from the outer mantle',
-  '1|0|Copper Chisel|Fourth Dynasty mason tool hardened with arsenic bronze',
-  '2|0|Canopic Seal|Alabaster funerary seal inscribed with royal titulary',
-  '3|1|Garrison Jade Token|Carved pass tally granting entry through Shanhaiguan gate',
-  '4|1|Bronze Crossbow Trigger|Precision-cast Han frontier mechanism',
-  '5|1|Beacon Flint Pouch|Iron striker and tinder carried by tower sentries',
-  '6|2|Rose Sandstone Medallion|Striated cliff relief fragment from the Siq',
-  '7|2|Incense Caravan Coin|Silver drachm minted under King Aretas IV',
-  '8|2|Nabataean Oil Lamp|Molded clay desert lamp with floral volutes',
-  '9|3|Bone Gate Token|Numbered Roman entry pass for Arch XLIV',
-  '10|3|Travertine Keystone|Carved limestone wedge locking an arcade vault',
-  '11|3|Flavian Sestertius|Bronze commemorative coin depicting the amphitheater',
-  '12|4|Jade Equinox Disc|Polished green stone inlaid on ceremonial regalia',
-  '13|4|Obsidian Star Blade|Volcanic glass calendar engraving tool',
-  '14|4|Maya Glyph Tablet|Limestone block bearing a solar cycle date',
-  '15|5|Quipu Knotted Cord|Spun alpaca recording cords used by Inca scribes',
-  '16|5|Granite Plumb Bob|Carved stone weight ensuring seismic wall batter',
-  '17|5|Andean Condor Pin|Hammered silver tupu clasp from the Sacred Valley',
-  '18|6|Lapis Inlay Petal|Hand-cut gemstone tile from a floral dado',
-  '19|6|Makrana Marble Sample|Translucent white quarry stone glowing in warm sun',
-  '20|6|Brass Astrolabe Dial|Mughal astronomer plate aligning the charbagh axis',
-  '21|7|Steatite Tile Triangle|Weatherproof pale green soapstone mosaic piece',
-  '22|7|Art Deco Blueprint|Structural drawing of the 28-meter arm span',
-  '23|7|Summit Railway Ticket|1931 inaugural Corcovado cog-train pass',
+List<CollectibleData> allCollectibles() => const [
+  CollectibleData(0, 0, 'Tura Casing Stone', 'Polished white limestone wedge from the outer mantle'),
+  CollectibleData(1, 0, 'Copper Chisel', 'Fourth Dynasty mason tool hardened with arsenic bronze'),
+  CollectibleData(2, 0, 'Canopic Seal', 'Alabaster funerary seal inscribed with royal titulary'),
+  CollectibleData(3, 1, 'Garrison Jade Token', 'Carved pass tally granting entry through Shanhaiguan gate'),
+  CollectibleData(4, 1, 'Bronze Crossbow Trigger', 'Precision-cast Han frontier mechanism'),
+  CollectibleData(5, 1, 'Beacon Flint Pouch', 'Iron striker and tinder carried by tower sentries'),
+  CollectibleData(6, 2, 'Rose Sandstone Medallion', 'Striated cliff relief fragment from the Siq'),
+  CollectibleData(7, 2, 'Incense Caravan Coin', 'Silver drachm minted under King Aretas IV'),
+  CollectibleData(8, 2, 'Nabataean Oil Lamp', 'Molded clay desert lamp with floral volutes'),
+  CollectibleData(9, 3, 'Bone Gate Token', 'Numbered Roman entry pass for Arch XLIV'),
+  CollectibleData(10, 3, 'Travertine Keystone', 'Carved limestone wedge locking an arcade vault'),
+  CollectibleData(11, 3, 'Flavian Sestertius', 'Bronze commemorative coin depicting the amphitheater'),
+  CollectibleData(12, 4, 'Jade Equinox Disc', 'Polished green stone inlaid on ceremonial regalia'),
+  CollectibleData(13, 4, 'Obsidian Star Blade', 'Volcanic glass calendar engraving tool'),
+  CollectibleData(14, 4, 'Maya Glyph Tablet', 'Limestone block bearing a solar cycle date'),
+  CollectibleData(15, 5, 'Quipu Knotted Cord', 'Spun alpaca recording cords used by Inca scribes'),
+  CollectibleData(16, 5, 'Granite Plumb Bob', 'Carved stone weight ensuring seismic wall batter'),
+  CollectibleData(17, 5, 'Andean Condor Pin', 'Hammered silver tupu clasp from the Sacred Valley'),
+  CollectibleData(18, 6, 'Lapis Inlay Petal', 'Hand-cut gemstone tile from a floral dado'),
+  CollectibleData(19, 6, 'Makrana Marble Sample', 'Translucent white quarry stone glowing in warm sun'),
+  CollectibleData(20, 6, 'Brass Astrolabe Dial', 'Mughal astronomer plate aligning the charbagh axis'),
+  CollectibleData(21, 7, 'Steatite Tile Triangle', 'Weatherproof pale green soapstone mosaic piece'),
+  CollectibleData(22, 7, 'Art Deco Blueprint', 'Structural drawing of the 28-meter arm span'),
+  CollectibleData(23, 7, 'Summit Railway Ticket', '1931 inaugural Corcovado cog-train pass'),
 ];
 
 List<String> _cols(String row) => switch (split(row, '|')) {
@@ -249,9 +249,6 @@ ArtifactData _parseArtifact(List<String> c) =>
 TimelineEvent _parseEvent(List<String> c) =>
     TimelineEvent(wonderId: _intField(c, 0), year: _field(c, 1), suffix: _field(c, 2), detail: _field(c, 3));
 
-CollectibleData _parseCollectible(List<String> c) =>
-    CollectibleData(_intField(c, 0), _intField(c, 1), _field(c, 2), _field(c, 3));
-
 List<T> _parseRows<T>(List<String> rows, T Function(List<String>) build) =>
     mapList(rows, (row) => build(_cols(row)));
 
@@ -274,9 +271,6 @@ List<ArtifactData> artifactsFor(int wonderId) =>
 /// Historical milestones belonging to wonder `wonderId`.
 List<TimelineEvent> eventsFor(int wonderId) =>
     filterList(_parseRows(_eventRows(), _parseEvent), (e) => e.wonderId == wonderId);
-
-/// All 24 collectibles across every wonder.
-List<CollectibleData> allCollectibles() => _parseRows(_collectibleRows(), _parseCollectible);
 
 /// Collectibles belonging to wonder `wonderId`.
 List<CollectibleData> collectiblesFor(int wonderId) =>
