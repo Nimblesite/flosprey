@@ -80,7 +80,7 @@ h3{font-size:1.6rem;letter-spacing:-.04em}
 .night .lead{color:#daeafb;max-width:38ch}
 .night .link,.credit{margin-top:28px}
 .credit{color:#c2d7ec}
-.credit a,.prose a,.legal a:hover{text-decoration:underline;text-underline-offset:.2em}
+.credit a,.legal a:hover{text-decoration:underline;text-underline-offset:.2em}
 .gallery{display:flex;gap:8px;min-width:0;padding:0;border:0;position:relative;height:clamp(370px,34vw,530px)}
 .gallery label{flex:1 1 0;min-width:0;overflow:hidden;border-radius:var(--radius);cursor:pointer;position:relative;transition:flex-grow var(--reveal) var(--ease)}
 .gallery input:checked+label{flex-grow:6}
@@ -89,7 +89,7 @@ h3{font-size:1.6rem;letter-spacing:-.04em}
 .gallery input:checked+label span{opacity:1;transition:opacity var(--quick) var(--quick)}
 .gallery label:hover{box-shadow:0 0 0 2px white}
 .start{grid-template-columns:1fr 1fr}
-.prose a{color:var(--blue)}
+.prose a,.section-head a{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
 .terminal{border-radius:var(--radius);min-width:0;overflow:hidden}
 .bar{justify-content:space-between;padding:18px 24px;border-bottom:1px solid #ffffff30}
 pre{overflow:auto;padding:24px;font:14px/1.7 var(--mono)}

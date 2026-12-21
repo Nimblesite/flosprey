@@ -98,7 +98,7 @@
   <section class="wrap section demos" id="apps" aria-labelledby="apps-heading">
     <div class="section-head">
       <div><p class="eyebrow">On the iOS Simulator</p><h2 id="apps-heading">See the port in action.</h2></div>
-      <p>Osprey compiled all five apps. FerroUI rendered the frames. Watch Wonderous in motion or open the source for a smaller example.</p>
+      <p>Osprey compiled all five apps. <a href="https://ferroui.com">FerroUI</a> rendered the frames. Watch Wonderous in motion or open the source for a smaller example.</p>
     </div>
     <div class="films">
       <figure>
@@ -172,7 +172,7 @@ __all__ = [<i>"greeting"</i>]
       <div class="prose">
         <p>The Dart example calls the constructors directly. The other four use two functions from <a href="flavors/ui.dart">the shared Ui module</a> to supply Dart’s optional arguments. The <a href="flavors/main.ospml">example project</a> checks that every version returns a <code>Center</code> containing the same <code>Text</code>.</p>
         <details><summary>What has been ported?</summary>
-          <p>The <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/packages/flutter">@osprey/flutter package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. FerroUI draws the frames through its C API.</p>
+          <p>The <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/packages/flutter">@osprey/flutter package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. The port draws frames through the <a href="https://ferroui.com">FerroUI</a> C API.</p>
           <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/docs/specs/flutter.md">port specification</a> and <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/scripts/known-failures.txt">known failures</a> before migrating an app.</p>
         </details>
       </div>
