@@ -14,6 +14,9 @@ scarab = "Gold Scarab Amulet"
 medallion = "Rose Sandstone Medallion"
 
 nextArt (path, name) = flutter_tap_tests::Page "assets/images/${path}.png" name
+tabIcon name = flutter_tap_tests::Asset "assets/images/_common/3.0x/tab-${name}.png" name
+timeline = flutter_tap_tests::TapAt 344.0 788.0 "open timeline tab"
+world = "OPEN GLOBAL TIMELINE"
 
 main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
@@ -34,12 +37,25 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     nextArt ("taj_mahal/3.0x/pool", "reflection"),
     flutter_tap_tests::Swipe 0.0 -150.0,
     flutter_tap_tests::Expect ["A SYMBOL OF LOVE", "Taj", "Mahal", "AGRA, INDIA", "1632 CE - 1653 CE", "About", "Photos", "Artifacts", "Timeline"] ["Swipe up to explore"] "Taj Mahal cover",
-    flutter_tap_tests::Tap "Photos" "Taj Mahal photo",
+    flutter_tap_tests::Tap "Timeline" "Taj Mahal timeline",
+    flutter_tap_tests::Asset "assets/images/taj_mahal/3.0x/flattened.jpg" "arched Taj Mahal",
+    flutter_tap_tests::Expect ["1631", "1647", "1998", "Modern Era", world] ["Wonder Era", "Editorial"] "Taj timeline",
+    tabIcon "timeline-active",
+    flutter_tap_tests::Swipe 0.0 -510.0,
+    flutter_tap_tests::TapAt 196.0 788.0 "Taj Mahal photo from scrolled list",
+    tabIcon "photos-active",
     flutter_tap_tests::Asset "assets/images/taj_mahal/2.0x/photo-1.jpg" "Agra",
     flutter_tap_tests::Expect ["Taj Mahal", "Wonders"] ["Editorial", "Collection"] "photo viewer",
     flutter_tap_tests::Tap "Wonders" "return to Taj Mahal",
     flutter_tap_tests::Swipe -160.0 0.0,
     flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/redeemer.png" "Redeemer",
+    flutter_tap_tests::Swipe 0.0 -150.0,
+    flutter_tap_tests::Tap "Timeline" "Rio timeline",
+    flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/wonder-button.png" "Rio home button",
+    flutter_tap_tests::Expect ["Christ", "the", "Redeemer", "1922 CE to 1931 CE", "1850", "1921", "2006", world] ["Wonder Era"] "Rio milestones",
+    flutter_tap_tests::Tap world "global timeline",
+    flutter_tap_tests::Tap "All 8 Wonders" "close overview",
+    flutter_tap_tests::TapAt 45.0 780.0 "round home button",
     flutter_tap_tests::Swipe -160.0 0.0,
     flutter_tap_tests::TapAt 44.0 75.0 "open menu",
     flutter_tap_tests::Expect ["WONDEROUS", giza, "c. 2560 BCE", "0 / 24", explore] [] "home giza",
@@ -73,7 +89,9 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Tap "Claim" "claim giza field collectible",
     flutter_tap_tests::Expect ["Collected"] ["Claim"] "giza collectible claimed",
     // 4. Switch to Artifacts tab via BottomNavigationBar: filter categories, cycle showcase, select tile.
-    flutter_tap_tests::Tap "Artifacts" "open artifacts tab",
+    tabIcon "editorial-active",
+    flutter_tap_tests::TapAt 271.0 788.0 "open artifacts tab",
+    tabIcon "artifacts-active",
     flutter_tap_tests::Check "Khufu Limestone Relief" 2 "featured plus list",
     flutter_tap_tests::Expect ["1 / 3", solarBoat, scarab] [] "giza artifacts all",
     flutter_tap_tests::Tap "Next Artifact" "next artifact",
@@ -91,9 +109,9 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Tap scarab "pick scarab tile",
     flutter_tap_tests::Expect ["3 / 3", "Metropolitan Museum of Art"] [] "picked scarab",
     // 5. Switch to Timeline tab via BottomNavigationBar: wonder events -> All 8 Wonders -> jump to Petra!
-    flutter_tap_tests::Tap "Timeline" "open timeline tab",
-    flutter_tap_tests::Expect ["Quarrying Begins", "Casing Completed", "Herodotus Visits", "UNESCO World Heritage"] [] "giza timeline",
-    flutter_tap_tests::Tap "All 8 Wonders" "switch to world era",
+    timeline,
+    flutter_tap_tests::Expect ["2575", "2465", "443", "1925", "1979", "1990", "Prehistory", world] ["Wonder Era"] "all upstream Giza milestones",
+    flutter_tap_tests::Tap world "switch to world era",
     flutter_tap_tests::Check giza 2 "giza in appbar and world list",
     flutter_tap_tests::Expect ["Petra", "Taj Mahal", redeemer] [] "all 8 timeline",
     flutter_tap_tests::Tap "Petra" "jump to petra from timeline",
