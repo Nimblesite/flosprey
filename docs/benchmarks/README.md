@@ -23,13 +23,13 @@ Written by `scripts/bench/bench.py` (Python-flavor Osprey) on Mac16,6 (Apple M4 
 
 | App | Side | Frames/s | Ceiling | Build p50 / p99 (ms) | Raster p50 / p99 (ms) | Frame p50 / p99 (ms) |
 |---|---|---:|---:|---:|---:|---:|
-| demo | Flutter | 120 | 1257 | 0.56 / 0.67 | 0.23 / 0.34 | 0.79 / 0.98 |
+| demo | Flutter SDK | 120 | 1257 | 0.56 / 0.67 | 0.23 / 0.34 | 0.79 / 0.98 |
 | demo | Osprey | 120 | 268 | 3.59 / 4.45 | 0.12 / 0.16 | 3.71 / 4.74 |
-| cards | Flutter | 120 | 1934 | 0.28 / 0.91 | 0.22 / 0.69 | 0.51 / 1.58 |
+| cards | Flutter SDK | 120 | 1934 | 0.28 / 0.91 | 0.22 / 0.69 | 0.51 / 1.58 |
 | cards | Osprey | 121 | 2052 | 0.38 / 1.77 | 0.10 / 0.58 | 0.48 / 2.20 |
-| buttons | Flutter | 120 | 1169 | 0.62 / 1.55 | 0.22 / 0.52 | 0.85 / 2.04 |
+| buttons | Flutter SDK | 120 | 1169 | 0.62 / 1.55 | 0.22 / 0.52 | 0.85 / 2.04 |
 | buttons | Osprey | 120 | 274 | 3.51 / 4.20 | 0.11 / 0.18 | 3.63 / 4.34 |
-| wonderous | Flutter | 120 | 1046 | 0.64 / 1.78 | 0.31 / 0.94 | 0.95 / 2.69 |
+| wonderous | Flutter SDK | 120 | 1046 | 0.64 / 1.78 | 0.31 / 0.94 | 0.95 / 2.69 |
 | wonderous | Osprey | 124 | 1196 | 0.72 / 2.58 | 0.08 / 0.68 | 0.83 / 2.77 |
 
 ## 🧠 Memory (MiB, median of runs)
@@ -47,24 +47,24 @@ Each side's first frame, screenshotted from its window; *difference* is the comp
 
 ### demo: 99.946% of pixels within dE 2, worst dE 46.90; 0 glyphs, ink at most 0.00 px off
 
-| Flutter | Osprey | Difference |
+| Flutter SDK | Osprey | Difference |
 |---|---|---|
 | ![demo Flutter](demo.flutter.png) | ![demo Osprey](demo.osprey.png) | ![demo difference](demo.difference.png) |
 
 ### cards: 99.851% of pixels within dE 2, worst dE 46.90; 0 glyphs, ink at most 0.00 px off
 
-| Flutter | Osprey | Difference |
+| Flutter SDK | Osprey | Difference |
 |---|---|---|
 | ![cards Flutter](cards.flutter.png) | ![cards Osprey](cards.osprey.png) | ![cards difference](cards.difference.png) |
 
 ### buttons: 61.147% of pixels within dE 2, worst dE 87.55; 0 glyphs, ink at most 0.00 px off
 
-| Flutter | Osprey | Difference |
+| Flutter SDK | Osprey | Difference |
 |---|---|---|
 | ![buttons Flutter](buttons.flutter.png) | ![buttons Osprey](buttons.osprey.png) | ![buttons difference](buttons.difference.png) |
 
 ### wonderous: 83.779% of pixels within dE 2, worst dE 85.02; 0 glyphs, ink at most 0.00 px off
 
-| Flutter | Osprey | Difference |
+| Flutter SDK | Osprey | Difference |
 |---|---|---|
 | ![wonderous Flutter](wonderous.flutter.png) | ![wonderous Osprey](wonderous.osprey.png) | ![wonderous difference](wonderous.difference.png) |

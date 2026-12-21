@@ -249,12 +249,12 @@ def frameRow(app: str, name: str, numbers: Side):
     return f"| {app} | {name} | {percentile(numbers.fps, 50)} | {ceiling} | {timings} |"
 
 def frameRows(result: AppBench):
-    return f"{frameRow(result.app, 'Flutter', result.flutter)}\n{frameRow(result.app, 'Osprey', result.osprey)}"
+    return f"{frameRow(result.app, 'Flutter SDK', result.flutter)}\n{frameRow(result.app, 'Osprey', result.osprey)}"
 
 def shots(result: AppBench):
     app = result.app
     images = f"| ![{app} Flutter]({app}.flutter.png) | ![{app} Osprey]({app}.osprey.png) | ![{app} difference]({app}.difference.png) |"
-    return f"### {app}: {result.pixels}\n\n| Flutter | Osprey | Difference |\n|---|---|---|\n{images}"
+    return f"### {app}: {result.pixels}\n\n| Flutter SDK | Osprey | Difference |\n|---|---|---|\n{images}"
 
 def sysctl(name):
     return trim(output("/usr/sbin/sysctl", ["-n", name]))
