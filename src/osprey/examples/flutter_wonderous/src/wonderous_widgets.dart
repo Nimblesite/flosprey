@@ -73,28 +73,6 @@ Widget iconListCard({
   ),
 );
 
-/// Single fact stat tile used in the Editorial facts strip.
-Widget factBox(String label, String value) => Expanded(
-  child: framedBox(
-    bg: AppColors.creamCard, border: AppColors.accent2, radius: 12.0, padH: 10.0,
-    child: textStack(label, wonderEyebrowStyle(AppColors.caption), value, wonderStyle(12.0, AppColors.black, weight: 700), gap: 3.0),
-  ),
-);
-
-/// Signature Wonderous pull quote card with terracotta border.
-Widget quoteCard(String quote, String author) => framedBox(
-  bg: AppColors.creamCard, border: AppColors.accent1, borderWidth: 1.5, radius: 14.0, padH: 14.0, padV: 14.0,
-  child: textStack('"$quote"', wonderStyle(14.0, AppColors.black, weight: 700, height: 1.3), '- $author', wonderStyle(11.0, AppColors.accent3, weight: 500), wrap: true, gap: 6.0),
-);
-
-/// Editorial hidden artifact discovery banner.
-Widget discoveryBannerView(CollectibleData item, bool found, Widget action) => iconListCard(
-  leading: Icon(found ? Icons.star : Icons.auto_awesome, size: 22.0, color: AppColors.accent1),
-  topText: 'FIELD DISCOVERY', topStyle: wonderEyebrowStyle(AppColors.accent1),
-  bottomText: item.title, bottomStyle: wonderStyle(13.0, AppColors.offWhite, weight: 700),
-  trailing: action, bg: AppColors.black, border: AppColors.accent1, radius: 14.0,
-);
-
 /// Featured artifact detail card in the museum Artifacts tab.
 Widget artifactShowcaseView(ArtifactData item, int index, int total, Widget nextAction) => framedBox(
   bg: AppColors.greyStrong, border: AppColors.accent1, borderWidth: 1.2, radius: 16.0, padH: 14.0, padV: 14.0,

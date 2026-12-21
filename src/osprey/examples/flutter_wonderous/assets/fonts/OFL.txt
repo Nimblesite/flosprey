@@ -5,6 +5,8 @@ Their copyright notices, as each file states them:
 - Raleway-Regular.ttf, Raleway-Medium.ttf, Raleway-Bold.ttf: Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway".
 - TenorSans-Regular.ttf: Copyright (c) 2010, 2011, Denis Masharov <denis.masharov@gmail.com>.
 - YesevaOne-Regular.ttf: Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
+- CinzelDecorative-Regular.ttf, CinzelDecorative-Bold.ttf: Copyright © 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'.
+- B612Mono-Regular.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612).
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

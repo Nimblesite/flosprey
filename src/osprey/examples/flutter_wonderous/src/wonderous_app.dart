@@ -9,6 +9,8 @@ import 'wonderous_art.dart';
 import 'wonderous_home.dart';
 import 'wonderous_widgets.dart';
 import 'wonderous_timeline.dart';
+import 'wonderous_editorial_data.dart';
+import 'wonderous_editorial.dart';
 
 /// [FLUTTER-APP-WONDEROUS] Selected screens from gskinner's Wonderous.
 class WonderousApp extends StatefulWidget {
@@ -22,7 +24,6 @@ class AppState extends State<WonderousApp> {
   int wonderIndex = 0;
   bool inDetails = false;
   int tabIndex = 0;
-  int editorialSection = 0;
   int artifactFilter = 0;
   int selectedArtifact = 0;
   bool globalTimeline = false;
@@ -58,7 +59,7 @@ class AppState extends State<WonderousApp> {
   void _motion() {
     final delta = dragOffset();
     if (isDragging() || menu) return;
-    if (inDetails && tabIndex == 2) return;
+    if (inDetails && (tabIndex == 2 || tabIndex == 0)) return;
     if (delta.dy > 75.0) {
       if (inDetails) goHome();
       if (cover) _showCover(false);
@@ -84,14 +85,19 @@ class AppState extends State<WonderousApp> {
 
   double _top(Size size) => size.height > 840.0 ? 56.0 : 46.0;
 
+  Widget _roundCircle(int mode) => GestureDetector(
+    onTap: () => mode == 2 ? goHome() : (mode == 1 ? _showCover(false) : setState(() { menu = true; })),
+    child: Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(30.0)),
+      child: mode > 0 ? Text('↑', style: wonderStyle(25.0, AppColors.offWhite))
+          : Image.asset('assets/images/_common/icons/3.0x/icon-menu.png', width: 40.0, height: 40.0),
+    ),
+  );
+
   Widget _roundButton(bool back, Size size) {
     final diameter = back ? 48.0 : 56.0;
-    return placed(16.0, _top(size), diameter, diameter,
-      GestureDetector(onTap: () => back ? _showCover(false) : setState(() { menu = true; }),
-        child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.greyStrong,
-          borderRadius: BorderRadius.circular(30.0)),
-          child: back ? Text('↑', style: wonderStyle(25.0, AppColors.offWhite))
-            : Image.asset('assets/images/_common/icons/3.0x/icon-menu.png', width: 40.0, height: 40.0))));
+    return placed(16.0, _top(size), diameter, diameter, _roundCircle(back ? 1 : 0));
   }
 
   Widget _dot(int i) {
@@ -197,7 +203,6 @@ class AppState extends State<WonderousApp> {
 
   void selectWonder(int idx) => setState(() {
     wonderIndex = idx < 0 ? 7 : (idx > 7 ? 0 : idx);
-    editorialSection = 0;
     artifactFilter = 0;
     selectedArtifact = 0;
   });
@@ -217,9 +222,7 @@ class AppState extends State<WonderousApp> {
   void discoverItem(int id) => setState(() { discovered = markCollectible(discovered, id); });
 
   void _applyChoice(int group, int value) => setState(() {
-    if (group == 0) {
-      editorialSection = value;
-    } else if (group == 1) {
+    if (group == 1) {
       artifactFilter = value;
       selectedArtifact = 0;
     } else if (group == 2) {
@@ -233,7 +236,7 @@ class AppState extends State<WonderousApp> {
     wonderIndex = idx;
     globalTimeline = false;
     tabIndex = 0;
-    editorialSection = 0;
+    eventScroll = 0.0;
     selectedArtifact = 0;
   });
 
@@ -276,26 +279,36 @@ class AppState extends State<WonderousApp> {
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10.0, children: children),
   );
 
-  Widget _editorialLead(WonderData w) {
+  double _verticalScroll() {
+    final offset = eventScroll - dragOffset().dy;
+    final scroll = offset < 0.0 ? 0.0 : offset;
+    if (!isDragging()) eventScroll = scroll;
+    return scroll;
+  }
+
+  Widget _editorialLead(WonderData w, EditorialData ed) {
     final lead = switch (listGet(collectiblesFor(w.id), 0)) {
       Success(value: final c) => c,
       Error(message: _) => const CollectibleData(0, 0, 'Relic', 'Wonder artifact'),
     };
     final found = hasCollectible(discovered, lead.id);
-    final claim = GestureDetector(onTap: () => discoverItem(lead.id), child: wonderPillView(found ? 'Collected' : 'Claim', !found, AppColors.accent1, AppColors.black, AppColors.accent1));
-    return discoveryBannerView(lead, found, claim);
+    final claim = GestureDetector(
+      onTap: () => discoverItem(lead.id),
+      child: Text(found ? 'Collected' : 'Claim', style: const TextStyle(fontFamily: 'B612Mono', fontSize: 11.0, color: AppColors.accent3)),
+    );
+    final openCol = GestureDetector(
+      onTap: () => openDetails(3),
+      child: const Text('Collection', style: TextStyle(fontFamily: 'Raleway', fontSize: 12.0, weight: 600, color: AppColors.accent3)),
+    );
+    return editorialCollectibleCard(ed.collectibleIcon, lead.title, found, claim, openCol);
   }
 
-  Widget _editorialTab(WonderData w) {
-    final copy = editorialSection == 0 ? w.history : (editorialSection == 1 ? w.architecture : w.geography);
-    return _tabShell(AppColors.offWhite, [
-      Row(spacing: 8.0, children: [factBox('REGION', w.region), factBox('ERA', w.era), factBox('CULTURE', w.culture)]),
-      Row(spacing: 8.0, children: [_choicePill('History', editorialSection == 0, 0, 0, w.bgColor, AppColors.offWhite), _choicePill(catArchitecture, editorialSection == 1, 0, 1, w.bgColor, AppColors.offWhite), _choicePill('Geography', editorialSection == 2, 0, 2, w.bgColor, AppColors.offWhite)]),
-      framedBox(bg: AppColors.creamCard, border: AppColors.creamCard, radius: 14.0, padH: 14.0, padV: 14.0, child: Text(copy, style: wonderStyle(14.0, AppColors.body, height: 1.42), softWrap: true)),
-      quoteCard(w.quote, w.quoteAuthor),
-      _editorialLead(w),
-      _navPill('Collection', false, 3),
-    ]);
+  Widget _editorialTab(WonderData w, Size size, double topInset) {
+    final ed = editorialFor(w.id);
+    return WonderEditorialScreen(
+      wonder: w, data: ed, size: size, topInset: topInset, scroll: _verticalScroll(),
+      backButton: _roundCircle(2), collectibleCard: _editorialLead(w, ed),
+    ).build();
   }
 
   Widget _artifactsTab(WonderData w) {
@@ -336,9 +349,7 @@ class AppState extends State<WonderousApp> {
       borderRadius: BorderRadius.circular(child is Text ? 8.0 : 20.0)), child: child));
 
   Widget _eventSheet(WonderTimeline view) {
-    final offset = eventScroll - dragOffset().dy;
-    final scroll = offset < 0.0 ? 0.0 : offset;
-    if (!isDragging()) eventScroll = scroll;
+    final scroll = _verticalScroll();
     final t = easeOut(unit((view.elapsed - 100.0) / 600.0));
     return Stack(fit: StackFit.expand, children: [
       view.header(),
@@ -349,7 +360,7 @@ class AppState extends State<WonderousApp> {
 
   Widget _timelineTab(WonderData w, Size size) {
     if (globalTimeline) return _globalTimeline(w);
-    final view = WonderTimeline(w, size.width, size.height - 16.0, _elapsed());
+    final view = WonderTimeline(w, Size(size.width, size.height - 16.0), _elapsed());
     return Stack(fit: StackFit.expand, children: [
       placed(0.0, 16.0, size.width, size.height - 127.0,
         _eventSheet(view)),
@@ -384,7 +395,6 @@ class AppState extends State<WonderousApp> {
   }
 
   Widget _detailsBody(WonderData w, double width) => switch (tabIndex) {
-    0 => _editorialTab(w),
     1 => _artifactsTab(w),
     4 => Center(child: Image.asset('assets/images/${w.folder}/2.0x/photo-1.jpg', width: width, height: width * 1376.0 / 1200.0)),
     _ => _collectionTab(w),
@@ -437,8 +447,9 @@ class AppState extends State<WonderousApp> {
     final bottom = size.height - (size.height > 760.0 ? 104.0 : 78.0);
     return Stack(fit: StackFit.expand, children: [
       Container(color: tabIndex == 2 ? AppColors.black : w.bgColor),
-      placed(0.0, top, size.width, bottom - top,
-        ClipRect(child: _detailPage(w, Size(size.width, bottom - top)))),
+      tabIndex == 0
+          ? placed(0.0, 0.0, size.width, bottom, ClipRect(child: _editorialTab(w, Size(size.width, bottom), top)))
+          : placed(0.0, top, size.width, bottom - top, ClipRect(child: _detailPage(w, Size(size.width, bottom - top)))),
       _detailsNavBar(w, size, bottom),
     ]);
   }

@@ -80,12 +80,15 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Tap "Prev" "wrap back to redeemer",
     flutter_tap_tests::Expect [redeemer] [] "wrapped back to redeemer",
     flutter_tap_tests::Tap "Next" "return to giza",
-    // 3. Explore Giza -> Editorial tab: facts, section tabs (History/Architecture/Geography), field discovery.
+    // 3. Explore Giza -> upstream WonderEditorialScreen: cover title, arched photos, scroll, field collectible discovery.
     flutter_tap_tests::Tap explore "open giza editorial",
-    flutter_tap_tests::Expect [giza, "Egypt", "Old Kingdom", casingStone, "Claim"] [] "giza editorial",
-    flutter_tap_tests::Tap "Architecture" "switch editorial architecture",
-    flutter_tap_tests::Tap "Geography" "switch editorial geography",
-    flutter_tap_tests::Tap "History" "switch editorial history",
+    flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-1.jpg" "giza hero photo",
+    flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-2.jpg" "giza pull quote photo",
+    flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-3.jpg" "giza sliding photo 3",
+    flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-4.jpg" "giza sliding photo 4",
+    flutter_tap_tests::Asset "assets/images/_common/3.0x/history.png" "history medallion icon",
+    flutter_tap_tests::Expect ["THE ANCIENT WONDER", "CAIRO, EGYPT", "FACTS & HISTORY", "CONSTRUCTION", "LOCATION", casingStone, "Claim"] ["REGION", "FIELD DISCOVERY"] "giza editorial",
+    flutter_tap_tests::Swipe 0.0 -1100.0,
     flutter_tap_tests::Tap "Claim" "claim giza field collectible",
     flutter_tap_tests::Expect ["Collected"] ["Claim"] "giza collectible claimed",
     // 4. Switch to Artifacts tab via BottomNavigationBar: filter categories, cycle showcase, select tile.
@@ -115,8 +118,10 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Check giza 2 "giza in appbar and world list",
     flutter_tap_tests::Expect ["Petra", "Taj Mahal", redeemer] [] "all 8 timeline",
     flutter_tap_tests::Tap "Petra" "jump to petra from timeline",
-    flutter_tap_tests::Expect ["Petra", "Jordan", "Nabataean", medallion] [] "jumped to petra editorial",
-    // 6. Switch to Collection tab via BottomNavigationBar: discover collectibles & test filters.
+    flutter_tap_tests::Asset "assets/images/petra/2.0x/photo-1.jpg" "petra hero photo",
+    flutter_tap_tests::Expect ["THE LOST CITY", "FACTS & HISTORY", medallion] ["REGION"] "jumped to petra editorial",
+    flutter_tap_tests::Swipe 0.0 -1100.0,
+    // 6. Switch to Collection tab via editorial footer: discover collectibles & test filters.
     flutter_tap_tests::Tap "Collection" "open collection tab",
     flutter_tap_tests::Expect ["Artifact Collection", "1 / 24 Discovered", medallion, "Incense Caravan Coin"] [] "petra collection",
     flutter_tap_tests::Tap medallion "discover petra medallion",
