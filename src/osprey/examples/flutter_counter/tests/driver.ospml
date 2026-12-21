@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string
+type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string | Tick int bool string bool
 
 type Probe =
     probeKind : int
@@ -114,12 +114,29 @@ expectMany (st, present, absent, step) =
     shown = runFrame (st.snap, false, 0.0, 0.0)
     shownOnce = tally (shown.ops, present, 1, st.fails, step)
     RunState(snap = shown.snap, fails = tally (shown.ops, absent, 0, shownOnce, step))
+
 motionFrame (ms, dx, dy, moving) =
+    failed = flutter_display_list::Frame(ops = [], scheduled = false)
     handle Errors::DartThrow
-        raise _ => []
-    try (TextEngine::withEstimatedText (\() => flutter_display_list::ofFrame (393.0, 852.0, false, 0.0, 0.0, \() =>
+        raise _ => failed
+    try (TextEngine::withEstimatedText (\() => flutter_display_list::draw (393.0, 852.0, false, 0.0, 0.0, \() =>
         _ = Material::setMotion (ms, dx, dy, moving)
-        App::main ()))) ?: []
+        App::main ()))) ?: failed
+
+// Capture the actual clocked sequence as well as the static (clockless) journeys.
+// Missing frames, a frozen intro, or an endless request loop all fail here.
+clocked (st, ms, scheduled, asset, visible) = App::AppState_scope (\() =>
+    _ = App::AppState_restore st.snap
+    view = motionFrame (ms, 0.0, 0.0, false)
+    ok = listLength view.ops > 0 && view.scheduled == scheduled && paintsAsset (view.ops, asset) == visible
+    failures = match ok
+        true => st.fails
+        false =>
+            _ = print "FAIL: clock ${ms} ms, scheduled ${view.scheduled}, image ${asset} visible ${paintsAsset (view.ops, asset)}"
+            satAdd (st.fails, 1)
+    RunState(snap = App::AppState_snapshot (), fails = failures))
+
+paintsAsset (ops, asset) = foldList (extract ops, false, \(hit, p) => hit || (p.probeKind == 3 && p.probeText == asset))
 
 swipe (st, dx, dy) = App::AppState_scope (\() =>
     _ = App::AppState_restore st.snap
@@ -129,7 +146,7 @@ swipe (st, dx, dy) = App::AppState_scope (\() =>
 
 expectAsset (st, asset, step) =
     shown = runFrame (st.snap, false, 0.0, 0.0)
-    found = foldList (extract shown.ops, false, \(hit, p) => hit || (p.probeKind == 3 && p.probeText == asset))
+    found = paintsAsset (shown.ops, asset)
     match found
         true => st
         false =>
@@ -146,6 +163,7 @@ runStep (st, step) = match step
     TapAt x y name => tapHit (st, At x y, name)
     Swipe dx dy => swipe (st, dx, dy)
     Asset asset name => expectAsset (st, asset, name)
+    Tick ms scheduled asset visible => clocked (st, ms, scheduled, asset, visible)
 
 runJourney (appName, steps) =
     done = foldList (steps, RunState(snap = App::AppState_empty (), fails = 0), \(acc, step) => runStep (acc, step))

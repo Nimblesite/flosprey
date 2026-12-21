@@ -85,7 +85,9 @@ class RootBinding extends ChangeNotifier {
     if (pointerDown) {
       final _ = tapRenderTree(layoutRootMeasured(app, surface, measureText), pointer.dx, pointer.dy);
     }
-    frame = paintRenderTree(layoutRootMeasured(app, surface, measureText));
+    // Layout may schedule the next frame. Finish it before updating this binding.
+    final painted = paintRenderTree(layoutRootMeasured(app, surface, measureText));
+    frame = painted;
   }
 }
 

@@ -5,6 +5,7 @@ namespace wonderous_tests
 import flutter_tap_tests
 
 giza = "Great Pyramid of Giza"
+pyramidArt = "assets/images/pyramids/3.0x/pyramids.png"
 redeemer = "Christ the Redeemer"
 explore = "Explore Wonder"
 casingStone = "Tura Casing Stone"
@@ -14,8 +15,12 @@ medallion = "Rose Sandstone Medallion"
 
 main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
+    flutter_tap_tests::Tick 1000 true pyramidArt false,
+    flutter_tap_tests::Tick 1225 true pyramidArt true,
+    flutter_tap_tests::Tick 1600 true pyramidArt true,
+    flutter_tap_tests::Tick 2500 false pyramidArt true,
     flutter_tap_tests::Expect ["Swipe up to explore"] ["Next", "Prev"] "unobstructed artwork",
-    flutter_tap_tests::Asset "assets/images/pyramids/3.0x/pyramids.png" "Giza",
+    flutter_tap_tests::Asset pyramidArt "Giza",
     flutter_tap_tests::Swipe -160.0 5.0,
     flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/great-wall.png" "Great Wall",
     flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/foreground-right.png" "maple branches",
