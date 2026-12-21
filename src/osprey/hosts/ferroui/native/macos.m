@@ -54,7 +54,7 @@ static void quit(int status) { exit(status); }
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         FlutterHostDelegate *delegate = [FlutterHostDelegate new];
-        delegate.title = @"Osprey Flutter";
+        delegate.title = @"Osprey";
         delegate.fonts = @"";
         for (int i = 1; i + 1 < argc; i += 2) {
             NSString *value = @(argv[i + 1]);

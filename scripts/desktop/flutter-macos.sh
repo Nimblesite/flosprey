@@ -5,7 +5,7 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 name=$(basename "${OSPREY_FLUTTER_APP:-flutter_counter}")
-title=${OSPREY_MACOS_TITLE:-"$name (FerroUI)"}
+title=${OSPREY_MACOS_TITLE:-"${name#flutter_} (FerroUI)"}
 out="$repo/target/macos/$name"
 fonts=$("$repo/scripts/flutter-ferroui-app.sh" macos "$out")
 "$repo/scripts/ferroui-native-host.sh" macos "$out" "$name"

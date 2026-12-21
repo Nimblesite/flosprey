@@ -4,7 +4,7 @@ Foundational Flutter framework ported to Dart-flavor Osprey ([FLAVOR-DART-FLUTTE
 
 ## Architecture
 
-Modeled on Flutter's layered architecture with `RootBinding`, `StatelessWidget`/`StatefulWidget`, Material 3 layout, and pointer hit testing:
+Modeled on the Flutter SDK's layered architecture with `RootBinding`, `StatelessWidget`/`StatefulWidget`, Material 3 layout, and pointer hit testing:
 
 | File | Layer | Contents |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-# Osprey Flutter builds from this checkout alone, with released tools only: the compiler at scripts/osprey-version.
+# This repository builds from this checkout alone, with released tools only: the compiler at scripts/osprey-version.
 # App launchers are public; tooling targets start with `_`.
 SHELL = bash
 .DEFAULT_GOAL = _help
@@ -27,16 +27,16 @@ todo-macos:
 ## wonderous-macos: Run Wonderous on macOS with FerroUI's C ABI.
 wonderous-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
+	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
 
 ## demo-macos: Run flutter create's counter app on macOS with FerroUI's C ABI.
 demo-macos:
-## cards-macos: Run Flutter's Card variants sample on macOS with FerroUI's C ABI.
+## cards-macos: Run the Flutter SDK's Card variants sample on macOS with FerroUI's C ABI.
 cards-macos:
-## buttons-macos: Run Flutter's FilledButton sample on macOS with FerroUI's C ABI.
+## buttons-macos: Run the Flutter SDK's FilledButton sample on macOS with FerroUI's C ABI.
 buttons-macos:
 $(_MACOS_APPS): %-macos: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
+	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
 
 ## counter-ios: Run Counter on the iOS Simulator with FerroUI's C ABI.
 counter-ios:
@@ -49,16 +49,16 @@ todo-ios:
 ## wonderous-ios: Run Wonderous on the iOS Simulator with FerroUI's C ABI.
 wonderous-ios:
 $(_IOS_EXAMPLES): %-ios: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
+	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* bash scripts/mobile/flutter-ios.sh
 
 ## demo-ios: Run flutter create's counter app on the iOS Simulator with FerroUI's C ABI.
 demo-ios:
-## cards-ios: Run Flutter's Card variants sample on the iOS Simulator with FerroUI's C ABI.
+## cards-ios: Run the Flutter SDK's Card variants sample on the iOS Simulator with FerroUI's C ABI.
 cards-ios:
-## buttons-ios: Run Flutter's FilledButton sample on the iOS Simulator with FerroUI's C ABI.
+## buttons-ios: Run the Flutter SDK's FilledButton sample on the iOS Simulator with FerroUI's C ABI.
 buttons-ios:
 $(_IOS_APPS): %-ios: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
+	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* bash scripts/mobile/flutter-ios.sh
 
 ## _help: List the targets.
 _help:

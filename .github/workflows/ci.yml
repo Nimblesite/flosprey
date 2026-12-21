@@ -1,6 +1,6 @@
 name: CI
 
-# Osprey Flutter builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
+# This repository builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
 
 # Three distinct phases with caching:
 #   Phase 1: build (cache verified compiler + packages per OS, FerroUI C ABI and native host on macOS) || analyze (lint, vendored upstreams, deslop, static checks)

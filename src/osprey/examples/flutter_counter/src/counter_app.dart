@@ -3,7 +3,7 @@
 
 import 'package:flutter/material.dart';
 
-/// Verbatim Flutter Counter App written in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
+/// Verbatim Counter app written in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
 class CounterApp extends StatefulWidget {
   const CounterApp({super.key});
 
@@ -40,9 +40,9 @@ class AppState extends State<CounterApp> {
       children: [Text('You have pushed the button this many times:', style: captionStyle), Text('$count', style: countStyle), buildActions(darkMode ? 'Light Theme' : 'Dark Theme')],
     );
     return MaterialApp(
-      title: 'Flutter Demo', theme: theme,
+      title: 'Counter', theme: theme,
       home: Scaffold(
-        appBar: AppBar(title: Text('Flutter Counter (Osprey Dart)', style: titleStyle), backgroundColor: scheme.primary),
+        appBar: AppBar(title: Text('Counter (Osprey Dart)', style: titleStyle), backgroundColor: scheme.primary),
         body: Center(child: Padding(padding: EdgeInsets.all(24.0), child: body)),
         floatingActionButton: FloatingActionButton(tooltip: '+ Increment', child: const Icon(Icons.add, size: 24.0), onPressed: () => increment()),
       ),

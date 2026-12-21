@@ -1,4 +1,4 @@
-// End-to-end tap + snapshot-persistence journey for Flutter Stopwatch App
+// End-to-end tap + snapshot-persistence journey for the Stopwatch app
 // ([FLAVOR-DART-FLUTTER], [FLAVOR-DART-STATE]).
 namespace stopwatch_tests
 
@@ -10,7 +10,7 @@ fiveSec = "00:05"
 startLabel = "Start"
 
 main () = flutter_tap_tests::runJourney ("flutter_stopwatch", [
-    flutter_tap_tests::Expect ["Flutter Stopwatch (Osprey Dart)", "Stopped", zeroTime, "Laps recorded: 0", startLabel] [] "initial state",
+    flutter_tap_tests::Expect ["Stopwatch (Osprey Dart)", "Stopped", zeroTime, "Laps recorded: 0", startLabel] [] "initial state",
     // Tick while stopped is a no-op.
     flutter_tap_tests::Tap tick "tick while stopped",
     flutter_tap_tests::Check zeroTime 1 "still 00:00",

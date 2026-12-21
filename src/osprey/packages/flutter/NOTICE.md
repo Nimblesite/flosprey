@@ -8,7 +8,7 @@ under the BSD 3-Clause License by The Flutter Authors.
 
 ## Verbatim upstream source (`lib/`)
 
-`lib/` is Flutter's own `packages/flutter/lib` Dart source, copied byte for byte from
+`lib/` is the Flutter SDK's own `packages/flutter/lib` Dart source, copied byte for byte from
 flutter/flutter commit `d3dd271dd42ddc96885bbb1a085665a12dd3a290` under the BSD 3-Clause
 License (Copyright 2014 The Flutter Authors). It is the port's target: Osprey compiles
 it unchanged once the Dart flavor accepts every construct it uses. `src/` holds the

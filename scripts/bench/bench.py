@@ -3,7 +3,7 @@
 # Runs what `make _stock-flutter-bench` and scripts/bench/build.sh built (`make _bench` runs both of its own steps).
 # Runs alternate, BENCH_RUNS per side (default 10), each window's top-left corner at BENCH_X, BENCH_Y (screen
 # points) on the display BENCH_DISPLAY names, for the apps BENCH_APPS lists (default: demo cards buttons wonderous).
-# Each side's first frame is screenshotted and the Osprey shot scored against Flutter's with the fidelity comparer.
+# Each side's first frame is screenshotted and the Osprey shot scored against the Flutter SDK's with the fidelity comparer.
 # Writes docs/benchmarks/README.md and the screenshots.
 
 class Config:
@@ -245,22 +245,22 @@ def machine(config: Config):
 
 def method(config: Config, where: str):
     return [
-        "# ⏱️ Startup and frame rate: stock Flutter and the Osprey port",
+        "# ⏱️ Startup and frame rate: the stock Flutter™ SDK and the Osprey port",
         "",
-        "> Osprey Flutter is not affiliated with, endorsed or sponsored by Flutter or Google.",
+        "> Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.",
         "",
         f"Written by `scripts/bench/bench.py` (Python-flavor Osprey) on {where}. Other work shares the machine, so read medians and minimums. Every number is over {config.runs} runs per side, the sides alternating; the first run of each starts cold.",
         "",
-        "- 🧩 **Same app, same pixels.** Stock Flutter runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. Stock Flutter's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.",
+        "- 🧩 **Same app, same pixels.** The stock Flutter SDK runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. The stock SDK build's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.",
         "- 🏛️ **Wonderous** is a whole app: stock Flutter runs gskinner's own Wonderous (90f5dc3, MIT), unmodified with its own look; Osprey runs the port, whose home screens follow that commit and whose other screens are still being ported, so its row compares the same app, not the same pixels. Wonderous's first frame is its own, before its data has loaded.",
         "- 🚀 **Startup** is from the moment the runner starts the process to the first frame rasterized (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU).",
-        "- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (Flutter's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. Both sides pace frames by vsync, so frames/s is the display's refresh rate ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).",
+        "- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (the Flutter SDK's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. Both sides pace frames by vsync, so frames/s is the display's refresh rate ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).",
     ]
 
 def page(config, where, results):
     startup = ["", "## 🚀 Startup (ms to first frame)", "", "| App | Flutter median | Osprey median | Flutter min–max | Osprey min–max |", "|---|---:|---:|---:|---:|"]
     frames = ["", "## 🎞️ Frames (whole tree every frame)", "", "| App | Side | Frames/s | Ceiling | Build p50 / p99 (ms) | Raster p50 / p99 (ms) | Frame p50 / p99 (ms) |", "|---|---|---:|---:|---:|---:|---:|"]
-    pixels = ["", "## 📸 The same pixels", "", "Each side's first frame, screenshotted from its window; *difference* is the comparer's map against Flutter's frame (CIEDE2000, tolerance 2, the fidelity gate's).", ""]
+    pixels = ["", "## 📸 The same pixels", "", "Each side's first frame, screenshotted from its window; *difference* is the comparer's map against the Flutter SDK's frame (CIEDE2000, tolerance 2, the fidelity gate's).", ""]
     sections = [method(config, where), startup, mapList(results, startupRow), frames, mapList(results, frameRows), pixels, [join(mapList(results, shots), "\n\n")]]
     return f"{join(foldList(sections, [], listConcat), chr10())}\n"
 

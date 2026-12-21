@@ -1,4 +1,4 @@
-// End-to-end tap + snapshot-persistence journey for Flutter Counter App
+// End-to-end tap + snapshot-persistence journey for the Counter app
 // ([FLAVOR-DART-FLUTTER], [FLAVOR-DART-STATE]).
 namespace counter_tests
 
@@ -10,7 +10,7 @@ darkTheme = "Dark Theme"
 lightTheme = "Light Theme"
 
 main () = flutter_tap_tests::runJourney ("flutter_counter", [
-    flutter_tap_tests::Expect ["Flutter Counter (Osprey Dart)", zero, darkTheme] [lightTheme] "initial state",
+    flutter_tap_tests::Expect ["Counter (Osprey Dart)", zero, darkTheme] [lightTheme] "initial state",
     // Decrement at zero must clamp at 0.
     flutter_tap_tests::Tap "- 1" "decrement at zero",
     flutter_tap_tests::Check zero 1 "still 0 after decrement",

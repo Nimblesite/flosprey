@@ -7,5 +7,5 @@ default_namespace = "dart_ui"
 [package]
 name = "@osprey/dart-ui"
 license = "MIT AND BSD-3-Clause"
-summary = "Flutter's dart:ui library, unchanged, for the direct port of Flutter onto FerroUI"
+summary = "The Flutter SDK's dart:ui library, unchanged, for the direct port of Flutter onto FerroUI"
 keywords = ["dart", "flutter", "ui"]

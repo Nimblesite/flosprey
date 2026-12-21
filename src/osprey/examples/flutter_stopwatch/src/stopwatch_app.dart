@@ -3,7 +3,7 @@
 
 import 'package:flutter/material.dart';
 
-/// Verbatim Flutter Stopwatch App in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
+/// Verbatim Stopwatch app in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
 
 String formatElapsed(int totalSeconds) {
   final mins = intDiv(totalSeconds, 60);
@@ -65,11 +65,11 @@ class AppState extends State<StopwatchApp> {
     final lapCount = listLength(laps);
 
     return MaterialApp(
-      title: 'Flutter Stopwatch',
+      title: 'Stopwatch',
       theme: theme,
       home: Scaffold(
         appBar: AppBar(
-          title: Text('Flutter Stopwatch (Osprey Dart)', style: titleStyle),
+          title: Text('Stopwatch (Osprey Dart)', style: titleStyle),
           backgroundColor: scheme.primary,
         ),
         body: Center(

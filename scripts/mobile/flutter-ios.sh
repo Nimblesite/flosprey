@@ -7,8 +7,10 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 name=$(basename "${OSPREY_FLUTTER_APP:-flutter_counter}")
-title=${OSPREY_IOS_TITLE:-"Flutter ${name#flutter_}"}
-bundle_id="org.ospreylang.flutter${name#flutter_}"
+short=${name#flutter_}
+# Our app name, never the Flutter mark: https://docs.flutter.dev/brand [BRAND-FLUTTER].
+title=${OSPREY_IOS_TITLE:-$(printf %s "${short:0:1}" | tr "[:lower:]" "[:upper:]")${short:1}}
+bundle_id="org.ospreylang.examples.$short"
 out="$repo/target/ios/$name"
 fonts=$("$repo/scripts/flutter-ferroui-app.sh" ios-sim "$out")
 [ -n "$fonts" ] || { echo "no Material fonts: set OSPREY_FLUTTER_FONTS or put flutter on PATH" >&2; exit 1; }

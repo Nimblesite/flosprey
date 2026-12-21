@@ -1,4 +1,4 @@
-// End-to-end tap + snapshot-persistence journey for Flutter Calculator App
+// End-to-end tap + snapshot-persistence journey for the Calculator app
 // ([FLAVOR-DART-FLUTTER], [FLAVOR-DART-STATE]).
 namespace calc_tests
 
@@ -8,7 +8,7 @@ zero = "0"
 eq = "="
 
 main () = flutter_tap_tests::runJourney ("flutter_calculator", [
-    flutter_tap_tests::Check "Flutter Calculator (Osprey Dart)" 1 "title",
+    flutter_tap_tests::Check "Calculator (Osprey Dart)" 1 "title",
     flutter_tap_tests::Check zero 2 "initial 0 display + key",
     // 12 + 34 = 46
     flutter_tap_tests::Taps ["1", "2"] "enter 12",

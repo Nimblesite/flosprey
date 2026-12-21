@@ -3,7 +3,7 @@
 
 import 'package:flutter/material.dart';
 
-/// Verbatim Flutter Calculator App in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
+/// Verbatim Calculator app in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
 /// Pure integer calculator with zero divide-by-zero panics ([FAILURE-EXPLICIT]).
 
 enum CalcOp {
@@ -128,11 +128,11 @@ class AppState extends State<CalcApp> {
     final shownText = errorText == '' ? '$display' : errorText;
 
     return MaterialApp(
-      title: 'Flutter Calculator',
+      title: 'Calculator',
       theme: theme,
       home: Scaffold(
         appBar: AppBar(
-          title: Text('Flutter Calculator (Osprey Dart)', style: titleStyle),
+          title: Text('Calculator (Osprey Dart)', style: titleStyle),
           backgroundColor: scheme.primary,
         ),
         body: Center(

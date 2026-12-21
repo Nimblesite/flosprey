@@ -105,9 +105,9 @@ class AppState extends State<TodoApp> {
       children: [Text('$remaining items left (${listLength(visible)} shown)', style: summaryStyle), buildFilterRow(), list, buildFooterRow()],
     );
     return MaterialApp(
-      title: 'Flutter Todos', theme: theme,
+      title: 'Todos', theme: theme,
       home: Scaffold(
-        appBar: AppBar(title: Text('Flutter Todos (Osprey Dart)', style: titleStyle), backgroundColor: scheme.primary),
+        appBar: AppBar(title: Text('Todos (Osprey Dart)', style: titleStyle), backgroundColor: scheme.primary),
         body: Center(child: Padding(padding: EdgeInsets.all(20.0), child: body)),
         floatingActionButton: FloatingActionButton(tooltip: 'Add Todo', child: const Icon(Icons.add, size: 24.0), onPressed: () => addPresetTodo()),
       ),

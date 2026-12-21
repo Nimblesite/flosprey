@@ -10,7 +10,7 @@ task4 = "[ ] Task #4"
 twoLeftTwoShown = "2 items left (2 shown)"
 
 main () = flutter_tap_tests::runJourney ("flutter_todo", [
-    flutter_tap_tests::Expect ["Flutter Todos (Osprey Dart)", "1 items left (3 shown)", "[x] Port Dart flavor", shipIos] [] "initial seeds",
+    flutter_tap_tests::Expect ["Todos (Osprey Dart)", "1 items left (3 shown)", "[x] Port Dart flavor", shipIos] [] "initial seeds",
     // Add Task #4 via FAB -> 2 items left (4 shown).
     flutter_tap_tests::Fab "add task 4",
     flutter_tap_tests::Expect ["2 items left (4 shown)", task4] [] "after add 4",
