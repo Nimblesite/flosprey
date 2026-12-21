@@ -10,7 +10,7 @@ if [ ! -f "$out/wasm/wonderous.wasm" ] || [ ! -f "$out/wasm/flavors.wasm" ]; the
     bash "$repo/scripts/website/build.sh" "$out"
 fi
 
-echo "Serving $out at http://127.0.0.1:$port/ (Wonderous live: http://127.0.0.1:$port/wonderous.html)"
+echo "Serving $out at http://127.0.0.1:$port/ (the Wonderous port runs live at the top of the home page)"
 exec node - "$out" "$port" <<'EOF'
 const http = require("http");
 const fs = require("fs");

@@ -35,8 +35,8 @@ verdict fail Makefile 'bundle=org.ospreylang.fluttercounter'
 verdict fail README.md "<p>A port of the Flutter framework. $notice</p>"
 verdict fail src/website/index.html '<p>A port of the Flutter™ framework.</p>'
 verdict fail src/website/index.html "<title>Flutter Port</title><p>A port of the Flutter™ framework. $notice</p>"
-verdict fail src/website/wonderous.html "<h1>Wonderous <em>live</em></h1><p>A port of the Flutter™ framework. $notice</p>"
-verdict pass src/website/wonderous.html "<h1>Wonderous port</h1><p>A port of the Flutter™ framework. $notice The port is independent of gskinner.</p>"
+verdict fail src/website/index.html "<h1>Wonderous <em>live</em></h1><p>A port of the Flutter™ framework. $notice</p>"
+verdict pass src/website/index.html "<h1>Wonderous port</h1><p>A port of the Flutter™ framework. $notice The port is independent of gskinner.</p>"
 verdict fail src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gskinner, MIT."
 verdict pass src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gskinner, MIT. Photography from Unsplash."
 echo "check-brand: 14 verdicts as expected"

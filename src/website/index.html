@@ -7,6 +7,7 @@
   <meta name="description" content="A port of the Flutter framework for Osprey.">
   <link rel="icon" href="osprey.png">
   <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="wasm/wonderous.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -14,7 +15,6 @@
   <a class="brand" href="index.html"><img src="osprey.png" width="54" height="54" alt=""> <span>Flosprey</span></a>
   <nav aria-label="Primary">
     <a href="#wonderous">Wonderous</a>
-    <a href="wonderous.html">Try live</a>
     <a href="playground.html">Playground</a>
     <a href="#apps">Apps</a>
     <a href="benchmarks.html">Benchmarks</a>
@@ -28,26 +28,34 @@
       <h1>Flosprey</h1>
       <p class="lead">A port of the Flutter™ framework for Osprey. Osprey compiles Dart as a syntax flavor. Flosprey covers parts of six framework layers, from foundation types to Material widgets.</p>
       <div class="actions">
-        <a class="button" href="wonderous.html">Try Wonderous live <span aria-hidden="true">→</span></a>
         <a class="link" href="#start">Get started <span aria-hidden="true">↓</span></a>
       </div>
       <p class="notice">Flutter and the related logo are trademarks of Google LLC.<br>We are not endorsed by or affiliated with Google LLC.</p>
     </div>
-    <a class="art" href="#wonderous" aria-label="Explore the Wonderous port running on Osprey">
+    <div class="art" data-wonderous-wasm>
       <span class="orbit"></span><span class="spark"></span>
       <img class="print wall" src="screens/great_wall_of_china.png" alt="Great Wall among autumn leaves">
       <img class="print rome" src="screens/colosseum.png" alt="Colosseum with red poppies">
-      <img class="print agra" src="screens/taj_mahal.png" alt="Taj Mahal and reflecting pool">
-      <span class="caption">Wonderous <span>on Osprey</span> <b aria-hidden="true">↘</b></span>
-    </a>
+      <div class="print agra live">
+        <canvas tabindex="0" role="application" aria-label="Live Wonderous port in WebAssembly. Drag or use the arrow keys to switch wonders, Enter to open a story, Escape to return." data-logical-width="390" data-logical-height="844" data-scroll-mode="drag" data-wasm-src="wasm/wonderous.wasm">Interactive Wonderous port compiled to WebAssembly by Osprey.</canvas>
+        <progress class="wasm-progress" aria-label="Loading the Wonderous port"></progress>
+        <p class="wasm-error" data-wasm-error role="alert" hidden></p>
+      </div>
+      <div class="wasm-controls" role="group" aria-label="Wonderous port controls">
+        <button class="wasm-btn" type="button" data-wasm-action="prev">← Prev</button>
+        <button class="wasm-btn wasm-btn-primary" type="button" data-wasm-action="open">Open story ↑</button>
+        <button class="wasm-btn" type="button" data-wasm-action="next">Next →</button>
+        <button class="wasm-btn" type="button" data-wasm-action="home">Home</button>
+      </div>
+      <p class="sr" data-wasm-status aria-live="polite"></p>
+    </div>
   </section>
   <section class="night" id="wonderous" aria-labelledby="wonder-heading">
     <div class="wrap feature">
       <div class="feature-copy">
         <p class="eyebrow">Featured sample</p>
         <h2 id="wonder-heading">Wonderous</h2>
-        <p class="lead">Explore all eight landmarks in our port of Wonderous, gskinner’s travel app. The port is independent of gskinner. Run the WebAssembly build directly in your browser or inspect iOS Simulator captures below.</p>
-        <a class="link" href="wonderous.html">Try live in WebAssembly <span aria-hidden="true">→</span></a>
+        <p class="lead">Explore all eight landmarks in our port of Wonderous, gskinner’s travel app. The port is independent of gskinner. Play with the WebAssembly build at the top of this page or inspect the iOS Simulator captures below.</p>
         <a class="link" href="#apps">Watch recordings <span aria-hidden="true">↓</span></a>
         <a class="link" href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_wonderous">View the source <span aria-hidden="true">↗</span></a>
         <p class="credit">Artwork © 2022 gskinner.com · <a href="credits.html#wonderous">MIT licence</a></p>
@@ -161,6 +169,7 @@ make wonderous-ios
 make website-serve</code></pre>
     </div>
   </section>
+  <script type="module" src="wasm/wonderous-host.js"></script>
 </main>
 <footer class="wrap" id="credits">
   <div class="byline"><a class="brand" href="https://www.ospreylang.dev/"><img src="osprey.png" alt="" width="48" height="48">Osprey</a> <span>© 2026 <a href="https://nimblesite.co">Nimblesite Pty Ltd</a></span></div>

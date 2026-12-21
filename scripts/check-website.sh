@@ -11,7 +11,7 @@ diff -u <(awk '{print $2}' captures.sha256 | sort) <(
   grep -hoE ' (src|poster)="[^"]+"' ./*.html | cut -d'"' -f2 | grep -vE '^wasm/(wonderous-host|playground)\.js$' | sort -u
 )
 if grep -inE 'srcset=|<svg|<iframe|url\(' ./*.html ||
-  (grep -inE '<script' ./*.html | grep -vE '^\./(wonderous\.html:[0-9]+:[[:space:]]*<script type="module" src="wasm/wonderous-host\.js"></script>|playground\.html:[0-9]+:[[:space:]]*<script type="module" src="wasm/playground\.js"></script>)$') ||
+  (grep -inE '<script' ./*.html | grep -vE '^\./(index\.html:[0-9]+:[[:space:]]*<script type="module" src="wasm/wonderous-host\.js"></script>|playground\.html:[0-9]+:[[:space:]]*<script type="module" src="wasm/playground\.js"></script>)$') ||
   grep -iE 'url\(' system.css wasm/wonderous.css | grep -vE 'assets/fonts/[A-Za-z-]+\.ttf\)'; then
   echo "Only use verified captures, the project logo, local WASM host modules and bundled fonts." >&2
   exit 1
