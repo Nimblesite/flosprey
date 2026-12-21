@@ -65,7 +65,7 @@ function paint() {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   paintOps(ctx, ops, images, width, height);
   const labels = ops.filter(op => op.startsWith("T\t")).map(op => op.split("\t").slice(10).join("\t"));
-  canvas.setAttribute("aria-label", labels.join(" · ") || "Flutter preview");
+  canvas.setAttribute("aria-label", labels.join(" · ") || "App preview");
 }
 
 function stop(note) {

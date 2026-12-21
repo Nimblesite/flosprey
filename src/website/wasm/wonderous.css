@@ -66,6 +66,7 @@
 }
 /* Dedicated five-flavor compiler playground */
 .ide-head { margin-bottom: 22px; }
+.ide-after { margin-top: 28px; }
 .ide-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr);

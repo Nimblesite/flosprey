@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Compiler Playground · Flosprey</title>
   <meta name="description" content="Edit and compile the same Flosprey stateful widget in Dart, TypeScript, ML, Default Osprey and Python to WebAssembly live in your browser.">
-  <link rel="icon" href="favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="osprey.png">
   <link rel="stylesheet" href="system.css">
   <link rel="stylesheet" href="wasm/wonderous.css">
 </head>
@@ -25,8 +24,6 @@
   <section class="prose ide-head">
     <p class="eyebrow"><span class="signal"></span> WebAssembly · Live Compiler Playground</p>
     <h1>Edit, compile and <em>run.</em></h1>
-    <p class="lead">Edit any of the five Osprey syntax flavors — or paste a Dart app with <code>main()</code> and <code>runApp()</code> — then press Compile &amp; Run or ⌘/Ctrl+Enter. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
-    <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
   </section>
   <div class="ide-grid">
     <div class="ide-editor-card">
@@ -54,8 +51,8 @@
     <div class="ide-preview-col">
       <div class="ide-canvas-card" data-flosprey-playground>
         <span class="kicker">Live WebAssembly canvas</span>
-        <canvas class="tally-canvas" tabindex="0" role="application" aria-label="Flutter preview" data-logical-width="320" data-logical-height="300">
-          Your compiled Flutter app appears here.
+        <canvas class="tally-canvas" tabindex="0" role="application" aria-label="App preview" data-logical-width="320" data-logical-height="300">
+          Your compiled app appears here.
         </canvas>
         <progress class="tally-progress" aria-label="Compiling your program"></progress>
         <p class="tally-error" data-wasm-error role="alert" hidden></p>
@@ -67,6 +64,10 @@
       <pre class="ide-console" data-playground-console role="status" aria-live="polite">Starting live WebAssembly runtime…</pre>
     </div>
   </div>
+  <section class="prose ide-after">
+    <p>Edit any of the five Osprey syntax flavors — or paste a Dart app with <code>main()</code> and <code>runApp()</code> — then press Compile &amp; Run or ⌘/Ctrl+Enter. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
+    <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
+  </section>
   <!-- Verbatim source snippets checked against flavors/* by scripts/check-website.sh and loaded into the editor -->
   <div class="ide-snippets" hidden>
     <div><pre data-snippet="dart">import 'package:flutter/material.dart';
