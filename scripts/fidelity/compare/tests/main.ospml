@@ -111,8 +111,8 @@ checkSaved (label, res, next) = match res
 
 testPngRoundtrip () =
     _ = ferro_headless_init (toInt32 0, 0)
-    p1 = "/tmp/osprey-flutter-compare-test-1.png"
-    p2 = "/tmp/osprey-flutter-compare-test-2.png"
+    p1 = "/tmp/flosprey-compare-test-1.png"
+    p2 = "/tmp/flosprey-compare-test-2.png"
     checkSaved ("write p1", writeTestPng (p1, 2), \() => checkSaved ("write p2", writeTestPng (p2, 4), \() => verifyRoundtrip (p1, p2)))
 
 verifyRoundtrip (p1, p2) =

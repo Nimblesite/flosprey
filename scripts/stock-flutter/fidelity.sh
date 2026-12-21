@@ -15,7 +15,7 @@ mkdir -p "$out/reference"
 cp -R scripts/stock-flutter/fidelity-project/. "$out/reference/"
 cp scripts/fidelity/frame/fixtures/*.dart "$out/reference/lib/"
 # Wonderous's font and image bundles: served to both renderers from the fonts/assets folder.
-app=$here/src/osprey/examples/flutter_wonderous
+app=$here/src/osprey/examples/flosprey_wonderous
 mkdir -p "$out/reference/assets"
 cp -R "$app/assets/images" "$out/reference/assets/images"
 # The device pixel ratio must match run.sh's: flutter_tester's own view's, the ratio the engine sizes shadows by.
