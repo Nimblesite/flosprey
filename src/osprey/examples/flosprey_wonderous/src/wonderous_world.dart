@@ -7,6 +7,7 @@ import 'wonderous_art.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
 import 'wonderous_museum.dart';
+import 'wonderous_locale.dart';
 
 const int timelineOrigin = -3000;
 const int timelineLimit = 2200;
@@ -23,7 +24,7 @@ int wonderEnd(int i) => switch (i) {
 String wonderEra(int year) => year <= -600 ? 'Prehistory' : (year <= 476 ? 'Classical Era'
     : (year <= 1450 ? 'Early Modern Era' : 'Modern Era'));
 
-String yearLabel(int year) => year < 0 ? '${satSub(0, year)} BCE' : '$year CE';
+String yearLabel(int year) => wonderYear(false, year);
 
 double timelineFraction(int year) => toFloat(satSub(year, timelineOrigin)) / toFloat(satSub(timelineLimit, timelineOrigin));
 
@@ -37,11 +38,12 @@ class WorldTimeline {
   final WonderData current;
   final Size size;
   final double scroll;
+  final bool chinese;
   final Widget Function(Widget) back;
   final Widget Function(int, Widget) open;
   final Widget Function(int, Widget) seek;
 
-  const WorldTimeline(this.current, this.size, this.scroll, this.back, this.open, this.seek);
+  const WorldTimeline(this.current, this.size, this.scroll, this.chinese, this.back, this.open, this.seek);
 
   double _y(int year) => (size.height - 155.0) * .5 + timelineFraction(year) * timelineHeight - scroll;
   int _year() => satAdd(timelineOrigin, (scroll / timelineHeight * toFloat(satSub(timelineLimit, timelineOrigin))).round());
@@ -73,11 +75,12 @@ class WorldTimeline {
 
   Widget _caption(WorldMilestone event) => placed(84.0, (size.height - 155.0) * .5 - 66.0, size.width - 108.0, 60.0,
     Container(padding: EdgeInsets.all(8.0), color: AppColors.greyStrong, child:
-      Text(event.detail, style: TextStyle(fontFamily: 'Raleway', fontSize: 12.0, color: AppColors.offWhite))));
+      Text(worldEventCopy(chinese, event.year, event.detail),
+        style: TextStyle(fontFamily: 'Raleway', fontSize: 12.0, color: AppColors.offWhite))));
 
   Widget _viewport() => ClipRect(child: Stack(fit: StackFit.expand, children: [
     for (final year in [-3000, -2500, -2000, -1500, -1000, -500, 0, 500, 1000, 1500, 2000])
-      placed(7.0, _y(year), 61.0, 22.0, Text(yearLabel(year),
+      placed(7.0, _y(year), 76.0, 22.0, Text(wonderYear(chinese, year),
         style: TextStyle(fontFamily: 'B612Mono', fontSize: 10.0, color: AppColors.greyMedium))),
     for (final item in allWonders()) _section(item),
     for (final event in worldMilestones()) _marker(event),
@@ -85,14 +88,18 @@ class WorldTimeline {
       if (satSub(_year(), event.year) <= 12 && satSub(event.year, _year()) <= 12) _caption(event),
     placed(0.0, (size.height - 155.0) * .5, size.width, 1.0, Container(color: AppColors.accent2)),
     placed(4.0, (size.height - 155.0) * .5 - 24.0, 77.0, 23.0, Container(color: AppColors.black,
-      child: Text(yearLabel(_year()), style: TextStyle(fontFamily: 'B612Mono', fontSize: 12.0, color: AppColors.offWhite)))),
+      child: Text(wonderYear(chinese, _year()), style: TextStyle(fontFamily: 'B612Mono', fontSize: 12.0, color: AppColors.offWhite)))),
   ]));
 
-  Widget build() => Stack(fit: StackFit.expand, children: [
+  Widget build(double top) => Stack(fit: StackFit.expand, children: [
     Container(color: AppColors.black),
+    placed(0.0, top, size.width, size.height, _content()),
+  ]);
+
+  Widget _content() => Stack(fit: StackFit.expand, children: [
     placed(0.0, 55.0, size.width, size.height - 155.0, _viewport()),
-    museumHeading('Global Timeline', size, 0.0, [museumBack(0.0, back)]),
-    placed(0.0, size.height - 89.0, size.width, 24.0, Center(child: Text(wonderEra(_year()),
+    museumHeading(wonderCopy(chinese, 'Global Timeline'), size, 0.0, [museumBack(0.0, back, chinese: chinese)]),
+    placed(0.0, size.height - 89.0, size.width, 24.0, Center(child: Text(wonderCopy(chinese, wonderEra(_year())),
       style: TextStyle(fontFamily: 'Tenor', fontSize: 18.0, color: AppColors.offWhite)))),
     placed(0.0, size.height - 65.0, size.width, 56.0, _landmarkKey()),
   ]);

@@ -8,6 +8,7 @@ import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
 import 'wonderous_editorial_data.dart';
 import 'wonderous_widgets.dart';
+import 'wonderous_locale.dart';
 
 /// [FLUTTER-APP-WONDEROUS] gskinner's Wonderous 90f5dc3 WonderEditorialScreen:
 /// _TopIllustration, _TitleText, pinned arched _AppBar + _CircularTitleBar, and
@@ -48,6 +49,7 @@ class WonderEditorialScreen {
   final Size size;
   final double topInset;
   final double scroll;
+  final bool chinese;
   final Widget backButton;
   final Widget collectibleCard;
   const WonderEditorialScreen({
@@ -56,6 +58,7 @@ class WonderEditorialScreen {
     required this.size,
     required this.topInset,
     required this.scroll,
+    this.chinese = false,
     required this.backButton,
     required this.collectibleCard,
   });
@@ -75,7 +78,7 @@ class WonderEditorialScreen {
     return scroll > base + 2250.0 ? 2 : (scroll > base + 1080.0 ? 1 : 0);
   }
 
-  String _sectionTitle(int idx) => idx == 1 ? 'CONSTRUCTION' : (idx == 2 ? 'LOCATION' : 'FACTS & HISTORY');
+  String _sectionTitle(int idx) => wonderCopy(chinese, idx == 1 ? 'CONSTRUCTION' : (idx == 2 ? 'LOCATION' : 'FACTS & HISTORY'));
 
   String _sectionIcon(int idx) => idx == 1 ? 'construction.png' : (idx == 2 ? 'geography.png' : 'history.png');
 
@@ -120,6 +123,7 @@ class WonderEditorialScreen {
 
   List<Widget> _wonderTitle() {
     final font = size.width < 365.0 ? 44.0 : 54.0;
+    if (chinese) return [_titleLine(wonderName(chinese, wonder.id, wonder.title), font)];
     return switch (wonder.id) {
       0 => [_titleLine('Pyramids', font), _titleLine('Giza', font, prefix: 'of')],
       1 => [_titleLine('Great Wall', font), _titleLine('China', font, prefix: 'of')],
@@ -138,10 +142,11 @@ class WonderEditorialScreen {
       padding: const EdgeInsets.fromLTRB(24.0, 22.0, 24.0, 18.0),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12.0, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.center, spacing: 14.0, children: [
-          _dividerLine(wonder.fgColor), Text(wonder.subtitle, style: _tenor(13.0, 0.7)), _dividerLine(wonder.fgColor),
+          _dividerLine(wonder.fgColor), Text(wonderSubtitle(chinese, wonder.id, wonder.subtitle),
+            style: _tenor(13.0, 0.7)), _dividerLine(wonder.fgColor),
         ]),
         Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: _wonderTitle()),
-        Center(child: Text(wonder.location, style: _tenor(15.0, 0.9))),
+        Center(child: Text(wonderLocation(chinese, wonder.id, wonder.location), style: _tenor(15.0, 0.9))),
         _compassRule(wonder.fgColor, AppColors.offWhite),
         Center(child: Text(data.dateRange, style: wonderStyle(14.0, AppColors.offWhite, weight: 700, letterSpacing: 0.7))),
       ]),
@@ -208,7 +213,7 @@ class WonderEditorialScreen {
 
   Widget _bodyText(String text, {bool dropCap = false}) {
     final bodyStyle = wonderStyle(16.0, AppColors.body, height: 1.625);
-    if (!dropCap || length(text) < 2) return Text(text, style: bodyStyle, softWrap: true);
+    if (chinese || !dropCap || length(text) < 2) return Text(text, style: bodyStyle, softWrap: true);
     return _dropCapBody(text.substring(0, 1), text.substring(1), bodyStyle);
   }
 
@@ -292,10 +297,10 @@ class WonderEditorialScreen {
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24.0, children: [
       if (wonder.id == 3 || wonder.id == 4) collectibleCard, _bodyText(data.history1, dropCap: true), _pullQuoteImage(),
       if (wonder.id == 0 || wonder.id == 2) collectibleCard,
-      _callout(data.callout1), _bodyText(data.history2), _sectionDivider('CONSTRUCTION', 'construction.png'),
+      _callout(data.callout1), _bodyText(data.history2), _sectionDivider(_sectionTitle(1), _sectionIcon(1)),
       _bodyText(data.construction1, dropCap: true), _callout(data.callout2), _bodyText(data.construction2),
       _slidingImageStack(),
-      if (wonder.id == 5 || wonder.id == 7) collectibleCard, _sectionDivider('LOCATION', 'geography.png'),
+      if (wonder.id == 5 || wonder.id == 7) collectibleCard, _sectionDivider(_sectionTitle(2), _sectionIcon(2)),
       _bodyText(data.location1, dropCap: true), _largeQuote(), _bodyText(data.location2),
       if (wonder.id == 1 || wonder.id == 6) collectibleCard,
     ]),

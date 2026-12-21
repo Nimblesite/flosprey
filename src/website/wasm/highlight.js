@@ -14,7 +14,7 @@ function kind(token) {
 
 export function highlight(editor, layer, flavor) {
   const comment = flavor === "py" ? "#[^\\n]*" : "\\/\\/[^\\n]*";
-  const token = new RegExp(comment + /|\/\*[\s\S]*?\*\/|[frbFRB]?'(?:\\.|[^'\\\n])*'|[frbFRB]?"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|@?\w+/g.source, "g");
+  const token = new RegExp(comment + /|\/\*[\s\S]*?\*\/|[frbFRB]?'''[\s\S]*?'''|[frbFRB]?"""[\s\S]*?"""|[frbFRB]?'(?:\\.|[^'\\\n])*'|[frbFRB]?"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|@?\w+/g.source, "g");
   const fragment = document.createDocumentFragment();
   const source = editor.value;
   let start = 0;

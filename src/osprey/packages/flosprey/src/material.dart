@@ -50,6 +50,9 @@ class RootBinding extends ChangeNotifier {
   Offset displacement = const Offset(0.0, 0.0);
   bool tracking = false;
   bool scheduled = false;
+  String enteredText = '';
+  String pressedKey = '';
+  bool editingText = false;
 
   void setMotion(int ms, double dx, double dy, bool moving) {
     stamp = ms;
@@ -60,9 +63,23 @@ class RootBinding extends ChangeNotifier {
 
   int frameTimeMs() => stamp;
   Offset dragOffset() => displacement;
+  Offset dragOrigin() => pointer;
   bool isDragging() => tracking;
   void scheduleFrame() { scheduled = true; }
   bool hasScheduledFrame() => scheduled;
+
+  /// Host keyboard input is scoped to this frame, independent of pointer motion.
+  void setKeyboard(String text, String key) {
+    enteredText = text;
+    pressedKey = key;
+  }
+
+  String keyboardText() => enteredText;
+  String keyboardKey() => pressedKey;
+
+  /// The active editor asks the native host to give its surface keyboard focus.
+  void setTextFocus(bool focused) { editingText = focused; }
+  bool hasTextFocus() => editingText;
 
   /// Sets the host viewport surface `size` used by subsequent `drawFrame` calls.
   void setSurface(Size size) {

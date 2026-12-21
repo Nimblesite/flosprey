@@ -14,6 +14,11 @@ world = "OPEN GLOBAL TIMELINE"
 relief = "Relief fragment"
 collectionAction = "View your collection"
 oneFound = "1 of 24"
+searchPrompt = "Search artifacts"
+factsAndHistory = "FACTS & HISTORY"
+gizaStartYear = "2800 BCE"
+collectionChinese = "观看您的收藏"
+unseen = "1 new item to explore"
 noneFound = "0 of 24"
 
 journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
@@ -76,7 +81,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-3.jpg" "giza sliding photo 3",
     flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-4.jpg" "giza sliding photo 4",
     flutter_tap_tests::Asset "assets/images/_common/3.0x/history.png" "history medallion icon",
-    flutter_tap_tests::Expect ["THE ANCIENT WONDER", "CAIRO, EGYPT", "FACTS & HISTORY", "CONSTRUCTION", "LOCATION"] ["REGION", "Claim"] "giza editorial",
+    flutter_tap_tests::Expect ["THE ANCIENT WONDER", "CAIRO, EGYPT", factsAndHistory, "CONSTRUCTION", "LOCATION"] ["REGION", "Claim"] "giza editorial",
     flutter_tap_tests::Asset "assets/images/collectibles/3.0x/scroll.png" "hidden Giza collectible",
     // 4. Switch to Artifacts tab via BottomNavigationBar: filter categories, cycle showcase, select tile.
     tabIcon "editorial-active",
@@ -91,6 +96,33 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Tap "Back" "return to artifact carousel",
     flutter_tap_tests::Tap "Browse all artifacts" "open museum grid",
     flutter_tap_tests::Expect ["BROWSE ARTIFACTS"] ["Next Artifact"] "museum grid",
+    flutter_tap_tests::Asset "assets/images/met/551010.jpg" "verified Open Access catalogue thumbnail",
+    flutter_tap_tests::Tap "Cup" "open an indexed Met object outside the highlights",
+    flutter_tap_tests::Expect ["Cup", "2649 BCE", "The Metropolitan Museum of Art"] [] "indexed object details",
+    flutter_tap_tests::Tap "Back" "return to search results",
+    flutter_tap_tests::Tap searchPrompt "focus the artifact input and keyboard",
+    flutter_tap_tests::TypeText "IVORé",
+    flutter_tap_tests::Key "Backspace",
+    flutter_tap_tests::TypeText "Y",
+    flutter_tap_tests::Expect ["IVORY"] [searchPrompt] "editable, Unicode-safe query",
+    flutter_tap_tests::Key "Enter",
+    flutter_tap_tests::Expect ["IVORY"] ["Cup"] "typed query searches the upstream index",
+    flutter_tap_tests::Tap "Clear" "clear the typed query",
+    flutter_tap_tests::Tap searchPrompt "open upstream search suggestions",
+    flutter_tap_tests::Tap "cylinder" "query the museum catalog",
+    flutter_tap_tests::Expect ["cylinder"] ["Cup"] "filtered catalog excludes unrelated titles",
+    flutter_tap_tests::Tap "Timeframe" "expand the date range controls",
+    flutter_tap_tests::Tick 130 true pyramidArt false,
+    flutter_tap_tests::Tick 300 false pyramidArt false,
+    flutter_tap_tests::Expect [gizaStartYear, "2300 BCE"] [] "wonder defaults from upstream",
+    flutter_tap_tests::DragAt 89.0 700.0 32.1 0.0 true,
+    flutter_tap_tests::DragAt 89.0 700.0 32.1 0.0 false,
+    flutter_tap_tests::Expect ["1780 BCE"] ["2300 BCE"] "right handle moves the end date",
+    flutter_tap_tests::DragAt 39.0 700.0 -32.1 0.0 false,
+    flutter_tap_tests::Expect ["3000 BCE"] [gizaStartYear] "left handle clamps to the timeline start",
+    flutter_tap_tests::DragAt 64.0 700.0 32.1 0.0 false,
+    flutter_tap_tests::Expect ["2480 BCE", "1260 BCE"] ["3000 BCE"] "center shifts the whole interval",
+    flutter_tap_tests::Tap "Reset dates" "reset to upstream dates",
     flutter_tap_tests::Tap "Back" "close museum grid",
     flutter_tap_tests::TapAt 196.0 788.0 "open Giza photo gallery",
     flutter_tap_tests::Swipe -160.0 0.0,
@@ -100,8 +132,13 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::TapAt 196.0 402.0 "discover Giza gallery collectible",
     flutter_tap_tests::Expect ["Artifact Discovered", "Fragmentary Face of King Khafre"] ["Claim"] "discovery celebration",
     flutter_tap_tests::Tap "view in my collection" "open collection from discovery",
-    flutter_tap_tests::Expect [oneFound] [noneFound] "one artifact discovered",
+    flutter_tap_tests::Expect [oneFound, unseen] [noneFound] "one artifact discovered",
     flutter_tap_tests::Asset "assets/images/met/543896.jpg" "discovered museum photo in collection",
+    flutter_tap_tests::Tap unseen "seek the newly discovered object",
+    flutter_tap_tests::TapAt 195.0 270.0 "open discovered museum photo",
+    flutter_tap_tests::Expect ["Fragmentary Face of King Khafre", "Medium"] [] "review a new item",
+    flutter_tap_tests::Tap "Back" "close reviewed museum photo",
+    flutter_tap_tests::Expect [oneFound] [unseen] "review clears the new item badge",
     flutter_tap_tests::Tap "Back" "return to gallery",
     // 5. Switch to Timeline tab via BottomNavigationBar: wonder events -> All 8 Wonders -> jump to Petra!
     timeline (),
@@ -112,7 +149,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Expect ["Classical Era"] [] "scrub to Petra era",
     flutter_tap_tests::TapAt 112.0 450.0 "open Petra from portrait track",
     flutter_tap_tests::Asset "assets/images/petra/2.0x/photo-1.jpg" "petra hero photo",
-    flutter_tap_tests::Expect ["THE LOST CITY", "FACTS & HISTORY"] ["REGION", "Claim"] "jumped to petra editorial",
+    flutter_tap_tests::Expect ["THE LOST CITY", factsAndHistory] ["REGION", "Claim"] "jumped to petra editorial",
     flutter_tap_tests::TapAt 45.0 780.0 "return home from Petra",
     flutter_tap_tests::TapAt 44.0 75.0 "open menu again",
     flutter_tap_tests::Tap collectionAction "open collection again",
@@ -125,12 +162,61 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
 checkSaved () = flutter_tap_tests::runJourney ("Wonderous collection after relaunch", [
     flutter_tap_tests::TapAt 44.0 75.0 "open menu after relaunch",
     flutter_tap_tests::Tap collectionAction "open persisted collection",
-    flutter_tap_tests::Expect [oneFound] [noneFound] "collection loaded from disk",
+    flutter_tap_tests::Expect [oneFound] [noneFound, unseen] "discovery and exploration loaded from disk",
     flutter_tap_tests::Asset "assets/images/met/543896.jpg" "restored museum image",
 ])
 
+introArt name = flutter_tap_tests::Asset "assets/native/intro/intro-${name}.jpg" "pinned introduction photo"
+
+onboarding () = flutter_tap_tests::runJourney ("Wonderous native onboarding", [
+    flutter_tap_tests::Expect ["Journey to the past", "Swipe left to continue"] ["Pyramids"] "fresh launch",
+    introArt "camel",
+    flutter_tap_tests::Swipe -145.0 0.0,
+    flutter_tap_tests::Expect ["Explore places"] ["Journey to the past"] "swipe to Petra",
+    introArt "petra",
+    flutter_tap_tests::Swipe 145.0 0.0,
+    introArt "camel",
+    flutter_tap_tests::Swipe -145.0 0.0,
+    flutter_tap_tests::Swipe -145.0 0.0,
+    flutter_tap_tests::Expect ["Discover artifacts"] ["Swipe left to continue"] "last page",
+    introArt "statue",
+    flutter_tap_tests::Swipe -145.0 0.0,
+    introArt "statue",
+    flutter_tap_tests::TapAt 345.0 804.0 "enter Wonderous",
+    flutter_tap_tests::Asset pyramidArt "reached the Giza home",
+])
+
+switchLanguage () = flutter_tap_tests::runJourney ("Wonderous native language switch", [
+    flutter_tap_tests::TapAt 44.0 75.0 "open the language menu",
+    flutter_tap_tests::Tap "简体中文" "switch to Simplified Chinese",
+    flutter_tap_tests::Expect ["English", "探索历史年表", collectionChinese] [collectionAction] "localized menu",
+    flutter_tap_tests::TapAt 40.0 80.0 "close translated menu",
+    flutter_tap_tests::Swipe 0.0 -150.0,
+    flutter_tap_tests::Tap "信息和历史" "open the translated Giza story",
+    flutter_tap_tests::Expect ["吉薩金字塔", "历史与细节"] [factsAndHistory] "translated editorial header",
+    flutter_tap_tests::TapAt 271.0 788.0 "open the translated Artifacts tab",
+    flutter_tap_tests::Tap "游览所有文物" "browse the translated catalog",
+    flutter_tap_tests::Expect ["游览文物", "搜索词", "日期范围"] [searchPrompt] "localized search controls",
+    flutter_tap_tests::Tap "日期范围" "open the localized dates",
+    flutter_tap_tests::Expect ["公元前2800年", "公元前2300年"] [gizaStartYear] "localized year format",
+])
+
+checkLanguageSaved () = flutter_tap_tests::runJourney ("Wonderous language after relaunch", [
+    flutter_tap_tests::TapAt 44.0 75.0 "open the menu after relaunch",
+    flutter_tap_tests::Expect ["English", collectionChinese] [collectionAction] "restored Chinese preference",
+    flutter_tap_tests::Tap "English" "switch back to English",
+    flutter_tap_tests::Expect ["简体中文", collectionAction] [collectionChinese] "English menu restored",
+])
+
+checkNativeStore () =
+    intro = onboarding ()
+    visited = journey ()
+    relaunched = checkSaved ()
+    language = switchLanguage ()
+    restored = checkLanguageSaved ()
+    satAdd (satAdd (intro, visited), satAdd (relaunched, satAdd (language, restored)))
+
 main () =
-    failures = journey ()
     match args ()
-        ["--check-saved"] => satAdd (failures, checkSaved ())
-        _ => failures
+        ["--check-saved"] => checkNativeStore ()
+        _ => journey ()

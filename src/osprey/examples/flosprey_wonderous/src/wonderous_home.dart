@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_art.dart';
+import "wonderous_data.dart";
 
 /// [FLUTTER-APP-WONDEROUS] The home screen of upstream Wonderous (gskinner 90f5dc3): `wonders_home_screen.dart`,
 /// `illustration_piece.dart`, `paint_textures.dart`, `animated_clouds.dart` and each wonder's `*_illustration.dart`,
@@ -408,3 +409,17 @@ Widget homeScreen(int id, int bgColor, double w, double h, double elapsed, doubl
     Container(color: fadeInk(AppColors.black, 1.0 - _smaller(fade / 300.0, 1.0))),
   ]);
 }
+
+Widget _homeHitbox(Box box, int id, Widget Function(int, Widget) action) =>
+  placed(box.x, box.y, box.w, box.h, action(id, Container(color: Colors.transparent)));
+
+Widget interactiveWonderHome(WonderData wonder, WonderData previous, Size size, double elapsed, double fade,
+    double page, double direction, Widget Function(int, Widget) action) => Stack(fit: StackFit.expand, children: [
+  if (direction != 0.0 && elapsed < 600.0)
+    placed(page - direction * size.width, 0.0, size.width, size.height,
+      homeScreen(previous.id, previous.bgColor, size.width, size.height, 1500.0, 1500.0)),
+  placed(page, 0.0, size.width, size.height, homeScreen(wonder.id, wonder.bgColor, size.width, size.height, elapsed, fade)),
+  _homeHitbox(menuBox, -1, action),
+  _homeHitbox(arrowBox(size.width, size.height), -2, action),
+  for (final i in [0, 1, 2, 3, 4, 5, 6, 7]) _homeHitbox(dotBox(i, size.width, size.height), i, action),
+]);

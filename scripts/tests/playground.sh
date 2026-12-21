@@ -90,6 +90,44 @@ async function run(page, engine, compilerRequests) {
   assert.match(originalBridge, /Widget flavorShell\(/);
   assert.deepEqual(compilerRequests, [], "Opening ui.dart tab must not fetch compiler assets");
 
+  // Edit only the field in ui.dart, leaving each tally's View.initial at zero.
+  const countEdit = originalBridge.replace("int count = 0;", "int count = 26;");
+  assert.notEqual(countEdit, originalBridge);
+  await editor.fill(countEdit);
+  assert.deepEqual(compilerRequests, [], "Typing must not load the compiler");
+  for (const key of ["ml", "dart", "ts", "osp", "py"]) {
+    if (key !== "ml") {
+      await page.locator("label[for=" + key + "]").click();
+      await waitIdle();
+      assert.ok(await page.locator("#tally-file").isChecked());
+      await bridgeTab.click();
+    }
+    assert.equal(await editor.inputValue(), countEdit);
+    assert.equal(await rendered(), "0 taps · +1 · Reset");
+    await action.click();
+    await waitIdle();
+    assert.equal(await rendered(), "26 taps · +1 · Reset", key + " " + await output.textContent());
+    assert.match(await output.textContent(), /Compiled flavors\/\S+ and flavors\/ui\.dart/);
+    await tapLabel("+1", "27 taps");
+    await tapLabel("+1", "28 taps");
+    await tapLabel("Reset", "0 taps");
+    assert.equal(await rendered(), "0 taps · +1 · Reset");
+  }
+  await editor.fill(originalBridge);
+  assert.equal(await page.locator("[data-compiler-badge]").textContent(), "Source changed");
+  await editor.fill(countEdit);
+  await page.locator("label[for=ml]").click();
+  await waitIdle();
+  const ml = await editor.inputValue();
+  await build(ml.replace("initial = 0", "initial = 7"));
+  assert.equal(await rendered(), "7 taps · +1 · Reset");
+  await tapLabel("+1", "8 taps");
+  await reset.click();
+  await waitIdle();
+  assert.equal(await editor.inputValue(), ml);
+  await bridgeTab.click();
+  assert.equal(await editor.inputValue(), countEdit);
+
   const editedBridge = originalBridge.replace("UiText(data: final data) => Text(data),", "UiText(data: final data) => Text('Bridge: $data'),");
   assert.notEqual(editedBridge, originalBridge);
   await build(editedBridge);
@@ -107,9 +145,20 @@ async function run(page, engine, compilerRequests) {
   assert.equal(await editor.inputValue(), originalBridge);
   await tallyTab.click();
 
-  // 4. Real clipboard paste of standalone Dart StatelessWidget with main()/runApp(), syntax error, empty editor.
+  // The Dart label and the shared field must both affect the same compiled frame.
   await page.locator("label[for=dart]").click();
   await waitIdle();
+  await editor.fill(starter.replace("taps", "caps"));
+  await bridgeTab.click();
+  await build(originalBridge.replace("int count = 0;", "int count = 15;"));
+  assert.equal(await rendered(), "15 caps · +1 · Reset");
+  await tapLabel("+1", "16 caps");
+  await tapLabel("Reset", "0 caps");
+  await reset.click();
+  await waitIdle();
+  await tallyTab.click();
+
+  // 4. Real clipboard paste of standalone Dart StatelessWidget with main()/runApp(), syntax error, empty editor.
   const pasted = `import 'package:flutter/material.dart';
 void main() => runApp(const MyApp());
 
@@ -122,6 +171,7 @@ class MyApp extends StatelessWidget {
 }`;
   await build(pasted, true);
   assert.equal(await rendered(), "A pasted app");
+  assert.match(await output.textContent(), /Compiled flavors\/tally\.dart in this browser/);
   assert.notEqual(await page.locator("[data-highlight] .keyword").first().evaluate(el => getComputedStyle(el).color),
     await page.locator("[data-highlight] .string").first().evaluate(el => getComputedStyle(el).color));
   await build("class Broken {");
@@ -178,6 +228,55 @@ void main() => runApp(MaterialApp(home: Scaffold(body: Center(child: const Score
   await reset.click();
   await waitIdle();
   assert.equal(await editor.inputValue(), starter);
+  assert.equal(await rendered(), "0 taps · +1 · Reset");
+
+  await checkFiles(page, editor, starter, build, rendered, tapLabel, waitIdle);
+}
+
+async function checkFiles(page, editor, starter, build, rendered, tapLabel, waitIdle) {
+  const files = page.locator("[data-files] label");
+  const dialog = page.getByRole("dialog");
+  const name = dialog.locator("#filename");
+  const tabs = () => files.allTextContents();
+  async function change(action, filename) {
+    await page.locator('[data-file-action="' + action + '"]').click();
+    if (filename) await name.fill(filename);
+    await dialog.locator("[type=submit]").click();
+  }
+  assert.deepEqual(await tabs(), ["tally.dart", "ui.dart"]);
+  await change("Add", "../bad.dart");
+  assert.ok(await dialog.isVisible());
+  await name.fill("ui.dart");
+  await dialog.locator("[type=submit]").click();
+  assert.ok(await dialog.isVisible());
+  await dialog.getByText("Cancel").click();
+  await change("Add", "number.dart");
+  await editor.fill("int startCount() => 41;");
+  await change("Rename", "seed.dart");
+  assert.equal(await editor.inputValue(), "int startCount() => 41;");
+  await change("Add", "tick.dart");
+  await editor.fill("int increment() => 3;");
+  assert.deepEqual(await tabs(), ["tally.dart", "ui.dart", "seed.dart", "tick.dart"]);
+  await page.locator("label[for=ml]").click();
+  await waitIdle();
+  assert.deepEqual(await tabs(), ["TallyMl.ospml", "ui.dart"]);
+  await page.locator("label[for=dart]").click();
+  await waitIdle();
+  const source = "import 'seed.dart';\nimport 'tick.dart';\n" +
+    starter.replace("initial: 0", "initial: startCount()").replace("satAdd(count, 1)", "satAdd(count, increment())");
+  await build(source);
+  assert.equal(await rendered(), "41 taps · +1 · Reset");
+  await tapLabel("+1", "44 taps");
+  await files.filter({ hasText: "seed.dart" }).click();
+  await build("int startCount() => 19;");
+  assert.equal(await rendered(), "19 taps · +1 · Reset");
+  await build("int startCount() => ;");
+  assert.match(await page.locator("[data-playground-console]").textContent(), /seed\.dart:1:/);
+  await change("Delete");
+  await files.filter({ hasText: "tick.dart" }).click();
+  await change("Delete");
+  assert.deepEqual(await tabs(), ["tally.dart", "ui.dart"]);
+  await build(starter);
   assert.equal(await rendered(), "0 taps · +1 · Reset");
 }
 

@@ -4,10 +4,20 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-out=${1:-"$repo/target/website"}
+destination=${1:-"$repo/target/website"}
 compiler=${OSPREY_BIN:-$("$repo/scripts/osprey-compiler.sh")}
 
-rm -rf "$out"
+# Keep the running playground's compiler, source bundle and starter available during a rebuild.
+mkdir -p "$(dirname "$destination")"
+stage=$(mktemp -d "${destination%/}.build.XXXXXX")
+out="$stage/site"
+cleanup() {
+    if [[ -d "$stage/previous" && ! -e "$destination" ]]; then
+        mv "$stage/previous" "$destination" || return 1
+    fi
+    rm -rf "$stage"
+}
+trap cleanup EXIT
 mkdir -p "$out/wasm" "$out/assets"
 
 cp -R "$repo/src/website/." "$out/"
@@ -103,4 +113,6 @@ if [ -e "$out/system.html" ] || [ -e "$out/design-system.html" ]; then
     exit 1
 fi
 
-echo "Built publishable website at $out (wonderous.wasm: $(du -h "$out/wasm/wonderous.wasm" | awk '{print $1}'), bundle: $(du -h "$out/wasm/flosprey-bundle.json" | awk '{print $1}'))"
+if [[ -d "$destination" ]]; then mv "$destination" "$stage/previous"; fi
+mv "$out" "$destination"
+echo "Built publishable website at $destination (wonderous.wasm: $(du -h "$destination/wasm/wonderous.wasm" | awk '{print $1}'), bundle: $(du -h "$destination/wasm/flosprey-bundle.json" | awk '{print $1}'))"

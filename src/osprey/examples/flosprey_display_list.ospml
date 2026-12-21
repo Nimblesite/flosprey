@@ -6,7 +6,7 @@ import flutter::Painting
 import flutter::Rendering
 import dart_core::Errors
 
-type Frame = Frame(ops : List<Rendering::DrawOp>, scheduled : bool)
+type Frame = Frame(ops : List<Rendering::DrawOp>, scheduled : bool, textFocus : bool)
 
 // One frame at the host boundary: the commands `render` drew, or -1 when it faulted (`ArithFault` or `DartThrow`).
 boundary render =
@@ -19,6 +19,6 @@ draw (w, h, down, x, y, start) = Material::RootBinding_scope (\() =>
     _ = Material::setSurface (Painting::Size(width = w, height = h))
     _ = Material::setPointer (down, x, y)
     _ = start ()
-    Frame(ops = Material::frameOps (), scheduled = Material::hasScheduledFrame ()))
+    Frame(ops = Material::frameOps (), scheduled = Material::hasScheduledFrame (), textFocus = Material::hasTextFocus ()))
 
 ofFrame (w, h, down, x, y, start) = (draw (w, h, down, x, y, start)).ops

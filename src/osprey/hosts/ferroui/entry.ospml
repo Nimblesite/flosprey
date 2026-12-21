@@ -34,17 +34,25 @@ setHost next =
     _ = perform flosprey_ferroui_app::KeepHost.keepHost next
     0
 
-drawNow (tapped, x, y) = dispatch (tapped, x, y, 0.0, 0.0, false)
+drawNow (tapped, x, y) = dispatch (tapped, x, y, 0.0, 0.0, false, "", "")
 
-drag (dx, dy, moving) = dispatch (false, 0.0, 0.0, dx, dy, moving == 1)
+drag : (float, float, float, float, int) -> int
+drag (x, y, dx, dy, moving) = dispatch (false, x, y, dx, dy, moving == 1, "", "")
 
-dispatch (tapped, x, y, dx, dy, moving) =
+keyboard (text, key) = dispatch (false, 0.0, 0.0, 0.0, 0.0, false, text, key)
+
+textFocus () = match kept.textFocus
+    true => 1
+    false => 0
+
+dispatch (tapped, x, y, dx, dy, moving, text, key) =
     v = host.view
     match v.width > 0.0 && v.height > v.top
         false => 0
         true =>
             started = flosprey_ferroui_app::uptimeNs ()
-            motion = flosprey_ferroui_app::Motion(ms = intDiv (started, 1000000), dx = dx, dy = dy, moving = moving)
+            motion = flosprey_ferroui_app::Motion(
+                ms = intDiv (started, 1000000), dx = dx, dy = dy, moving = moving, text = text, key = key)
             drawn = runFrame (v.width, v.height - v.top, tapped, x, y - v.top, motion)
             elapsed = satSub (flosprey_ferroui_app::uptimeNs (), started)
             _ = setHost (flosprey_ferroui_app::bump (flosprey_ferroui_app::withBuild (host, elapsed)))

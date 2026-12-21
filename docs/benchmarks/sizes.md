@@ -23,4 +23,4 @@ so not every screen and feature matches yet. Demo, cards and buttons compile the
 | Side | Files | Raw (MiB) | gzip -9 (MiB) |
 |---|---|---|---|
 | Flutter SDK | main.dart.mjs, main.dart.wasm, skwasm.js, skwasm.wasm | 7.3 | 2.8 |
-| Osprey | wonderous-host.js, wonderous.wasm | 0.9 | 0.2 |
+| Osprey | wonderous-host.js, wonderous.wasm | 1.3 | 0.3 |

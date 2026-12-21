@@ -7,6 +7,7 @@ import 'wonderous_art.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
 import "wonderous_world.dart";
+import 'wonderous_locale.dart';
 
 /// [FLUTTER-APP-WONDEROUS] WonderEvents and WondersTimelineBuilder, Wonderous 90f5dc3.
 /// The three tracks span 3000 BCE to 2200 CE. Short intervals stay visible at 10 px.
@@ -14,7 +15,8 @@ class WonderTimeline {
   final WonderData wonder;
   final Size viewport;
   final double elapsed;
-  const WonderTimeline(this.wonder, this.viewport, this.elapsed);
+  final bool chinese;
+  const WonderTimeline(this.wonder, this.viewport, this.elapsed, this.chinese);
 
   Widget _track(int id, double y) {
     final start = toFloat(satAdd(3000, wonderStart(id))) * viewport.width / 5200.0;
@@ -29,13 +31,13 @@ class WonderTimeline {
 
   Widget _range() {
     final start = wonderStart(wonder.id);
-    final date = '${yearLabel(start)} to ${yearLabel(wonderEnd(wonder.id))}';
+    final date = '${wonderYear(chinese, start)}${chinese ? ' 至 ' : ' to '}${wonderYear(chinese, wonderEnd(wonder.id))}';
     final style = TextStyle(fontFamily: 'Raleway', fontSize: viewport.width < 370.0 ? 12.0 : 15.0, color: AppColors.accent2);
     return Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 14.0, children: [
       Text(date, style: style),
       Container(width: 4.0, height: 4.0, decoration: BoxDecoration(
         color: AppColors.accent2, borderRadius: BorderRadius.circular(2.0))),
-      Text(wonderEra(start), style: style),
+      Text(wonderCopy(chinese, wonderEra(start)), style: style),
     ]);
   }
 
@@ -67,6 +69,7 @@ class WonderTimeline {
     final size = viewport.width < 365.0 ? viewport.width / 6.8 : 54.0;
     final font = h < 182.0 ? h * .24 : size;
     final above = h - font * .93;
+    if (chinese) return [_line(wonderName(chinese, wonder.id, wonder.title), h, font)];
     return switch (wonder.id) {
       0 => [_line('Pyramids', above, font), _line('Giza', h, font, prefix: 'of')],
       1 => [_line('Great Wall', above, font), _line('China', h, font, prefix: 'of')],
@@ -94,7 +97,7 @@ class WonderTimeline {
   Widget _date(TimelineEvent event) => Column(mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start, spacing: 3.0, children: [
       Text(event.year, style: TextStyle(fontFamily: 'Tenor', fontSize: 23.0, height: 1.0, color: Colors.white)),
-      Text(event.suffix, style: TextStyle(fontFamily: 'Raleway', fontSize: 13.0, color: Colors.white)),
+      Text(wonderCopy(chinese, event.suffix), style: TextStyle(fontFamily: 'Raleway', fontSize: 13.0, color: Colors.white)),
     ]);
 
   Widget _event(TimelineEvent event) => Container(color: AppColors.greyStrong, padding: EdgeInsets.all(16.0),
@@ -102,7 +105,7 @@ class WonderTimeline {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(width: 75.0, child: _date(event)),
         SizedBox(width: 17.0),
-        Expanded(child: Text(event.detail, softWrap: true,
+        Expanded(child: Text(wonderEventCopy(chinese, wonder.id, event.year, event.detail), softWrap: true,
           style: TextStyle(fontFamily: 'Raleway', fontSize: 16.0, height: 1.625, color: Colors.white))),
       ]),
       Positioned(left: 75.0, top: 0.0, bottom: 0.0, width: 1.0, child: Container(color: Colors.white)),
@@ -119,4 +122,25 @@ class WonderTimeline {
           hidden,
         ])),
     ]));
+}
+
+Widget _historyButton(Widget child, double radius) => Container(alignment: Alignment.center,
+  decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(radius)), child: child);
+
+Widget wonderHistory(WonderData wonder, Size size, double elapsed, double scroll, bool chinese,
+    Widget hidden, Widget Function(Widget) action) {
+  final view = WonderTimeline(wonder, Size(size.width, size.height - 16.0), elapsed, chinese);
+  final fade = easeOut(unit((elapsed - 100.0) / 600.0));
+  return Stack(fit: StackFit.expand, children: [
+    placed(0.0, 16.0, size.width, size.height - 127.0, Stack(fit: StackFit.expand, children: [
+      view.header(),
+      Opacity(opacity: fade, child: Transform.translate(offset: Offset(0.0, 100.0 * (1.0 - fade)),
+        child: view.events(scroll, hidden))),
+    ])),
+    placed(size.width - 56.0, 12.0, 40.0, 40.0, action(_historyButton(
+      Image.asset('assets/images/_common/icons/3.0x/icon-timeline.png', width: 32.0, height: 32.0), 20.0))),
+    placed(24.0, size.height - 79.0, size.width - 48.0, 47.0, action(_historyButton(
+      Text(wonderCopy(chinese, 'OPEN GLOBAL TIMELINE'), style: TextStyle(fontFamily: 'Raleway', fontSize: 14.0,
+        weight: 700, color: Colors.white, letterSpacing: .6)), 8.0))),
+  ]);
 }
