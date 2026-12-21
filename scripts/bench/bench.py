@@ -224,6 +224,9 @@ def ms(ns):
     hundredths = intDiv(ns, 10000)
     return f"{intDiv(hundredths, 100)}.{pad2(hundredths % 100)}"
 
+def mean(values):
+    return intDiv(foldList(values, 0, lambda total, value: satAdd(total, value)), max(listLength(values), 1))
+
 def spread(values):
     return f"{ms(percentile(values, 50))} / {ms(percentile(values, 99))}"
 
@@ -245,7 +248,7 @@ def memoryRow(result: AppBench):
 
 def frameRow(app: str, name: str, numbers: Side):
     ceiling = intDiv(1000000000, max(percentile(numbers.costs, 50), 1))
-    timings = f"{spread(numbers.builds)} | {spread(numbers.rasters)} | {spread(numbers.costs)}"
+    timings = f"{spread(numbers.builds)} | {spread(numbers.rasters)} | {ms(mean(numbers.costs))} | {spread(numbers.costs)}"
     return f"| {app} | {name} | {percentile(numbers.fps, 50)} | {ceiling} | {timings} |"
 
 def frameRows(result: AppBench):
@@ -281,13 +284,13 @@ def method(config: Config, where: str):
         "",
         f"- 🧩 **Apps.** Release builds of each app on both sides, each as {surface}. The stock SDK runs the unmodified upstream Dart (Impeller, Metal), its `defaultTargetPlatform` fixed to Android so it draws the look the port draws; Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Wonderous is gskinner's app at 90f5dc3, unmodified, on the SDK side; the Osprey side is its port, still in progress, so not every screen and feature matches yet. Demo, cards and buttons compile the same source on both sides.",
         "- 🚀 **Startup** is from the kernel starting the process (`ri_proc_start_abstime`) to the first frame (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU), read by the app itself.",
-        "- 🎞️ **Frames:** for 5 s after 2.5 s idle, every frame rebuilds, lays out and repaints the whole tree (stock Flutter marks every element and render object dirty). *Build* is building, layout and painting into a display list; *raster* is drawing it with the GPU; *frame* is their sum. Both sides pace frames by vsync ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50.",
+        "- 🎞️ **Frames:** for 5 s after 2.5 s idle, every frame rebuilds, lays out and repaints the whole tree (stock Flutter marks every element and render object dirty). *Build* is building, layout and painting into a display list; *raster* is drawing it with the GPU; *frame* is their sum; its mean is over every frame of every launch. Both sides pace frames by vsync ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50.",
         "- 🧠 **Memory** is the kernel's peak physical footprint of the process (`ri_lifetime_max_phys_footprint`, the figure Activity Monitor and Xcode show), read by the app itself as it exits.",
     ]
 
 def page(config, where, results):
     startup = ["", "## 🚀 Startup (ms to first frame)", "", "| App | Flutter median | Osprey median | Flutter min–max | Osprey min–max |", "|---|---:|---:|---:|---:|"]
-    frames = ["", "## 🎞️ Frames (whole tree every frame)", "", "| App | Side | Frames/s | Ceiling | Build p50 / p99 (ms) | Raster p50 / p99 (ms) | Frame p50 / p99 (ms) |", "|---|---|---:|---:|---:|---:|---:|"]
+    frames = ["", "## 🎞️ Frames (whole tree every frame)", "", "| App | Side | Frames/s | Ceiling | Build p50 / p99 (ms) | Raster p50 / p99 (ms) | Frame mean (ms) | Frame p50 / p99 (ms) |", "|---|---|---:|---:|---:|---:|---:|---:|"]
     memory = ["", "## 🧠 Memory (MiB, median of launches)", "", "| App | Flutter peak footprint | Osprey peak footprint |", "|---|---:|---:|"]
     sections = [method(config, where), startup, mapList(results, startupRow), frames, mapList(results, frameRows), memory, mapList(results, memoryRow)]
     pixels = ["", "## 📸 The same pixels", "", "Each side's first frame, screenshotted from its window; *difference* is the comparer's map against the Flutter SDK's frame (CIEDE2000, tolerance 2, the fidelity gate's).", ""]
