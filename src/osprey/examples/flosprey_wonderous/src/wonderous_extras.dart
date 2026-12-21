@@ -167,3 +167,14 @@ Widget wonderCoverTabs(Size size, Widget Function(int, Widget) action) =>
         Expanded(child: action(1, _coverTab('artifacts', 'Artifacts', false))),
         Expanded(child: action(2, _coverTab('timeline', 'Timeline', false))),
       ])));
+
+Widget wonderDetails(WonderData wonder, Size size, double top, int tab,
+    Widget Function(int, Widget) action, Widget Function(Size, double) content) {
+  final bottom = size.height - (size.height > 760.0 ? 104.0 : 78.0);
+  final y = tab == 0 ? 0.0 : top;
+  return Stack(fit: StackFit.expand, children: [
+    Container(color: tab == 0 ? wonder.bgColor : AppColors.black),
+    placed(0.0, y, size.width, bottom - y, ClipRect(child: content(Size(size.width, bottom - y), top))),
+    wonderDetailTabs(wonder, size, bottom, tab, action),
+  ]);
+}

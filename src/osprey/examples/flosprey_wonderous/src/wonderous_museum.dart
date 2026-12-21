@@ -9,6 +9,8 @@ import 'wonderous_museum_data.dart';
 
 Widget museumImage(MuseumObject item, double width, double height, BoxFit fit) =>
   item.hasImage ? Image.asset(item.image, width: width, height: height, fit: fit)
+    : item.icon == 'catalog' ? Container(height: height, color: AppColors.greyStrong, alignment: Alignment.center,
+        child: Text('Image unavailable', style: wonderStyle(14.0, AppColors.accent2)))
     : Container(color: AppColors.greyStrong, alignment: Alignment.center,
         child: Image.asset('assets/images/collectibles/3.0x/${item.icon}.png', width: 62.0, height: 62.0));
 
@@ -130,33 +132,4 @@ Widget museumDetails(MuseumObject item, Size size, double top, double scroll, Wi
         Text('The Metropolitan Museum of Art', style: TextStyle(fontFamily: 'Raleway', fontSize: 13.0, color: AppColors.accent2)),
       ])))),
   museumBack(top, close),
-]);
-
-Widget _browseTile(MuseumObject item, double width, Widget Function(MuseumObject, Widget) open) =>
-  open(item, Column(
-    mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 6.0,
-    children: [museumImage(item, width, 120.0, BoxFit.cover),
-      SizedBox(width: width, child: Text(item.title, overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontFamily: 'Raleway', fontSize: 14.0, color: AppColors.offWhite)))]));
-    
-List<Widget> _browseRows(List<MuseumObject> items, int index, double width, Widget Function(MuseumObject, Widget) open) {
-  return switch (listGet(items, index)) {
-    Error(message: _) => [],
-    Success(value: final item) => [Row(spacing: 12.0, children: [
-      _browseTile(item, width, open),
-      switch (listGet(items, satAdd(index, 1))) {
-        Success(value: final other) => _browseTile(other, width, open),
-        Error(message: _) => const SizedBox(),
-      },
-    ]), ..._browseRows(items, satAdd(index, 2), width, open)],
-  };
-}
-
-Widget museumBrowse(List<MuseumObject> items, Size size, double top, double scroll, Widget Function(Widget) close,
-    Widget Function(MuseumObject, Widget) open) => Stack(fit: StackFit.expand, children: [
-  Container(color: AppColors.black),
-  placed(16.0, top + 58.0, size.width - 32.0, size.height - top - 58.0, ClipRect(child:
-    Transform.translate(offset: Offset(0.0, -scroll), child: Column(
-      spacing: 14.0, children: _browseRows(items, 0, (size.width - 44.0) * .5, open))))),
-  museumHeading('BROWSE ARTIFACTS', size, top, [museumBack(top, close)]),
 ]);

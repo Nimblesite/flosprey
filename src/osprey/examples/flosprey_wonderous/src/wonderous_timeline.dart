@@ -120,3 +120,24 @@ class WonderTimeline {
         ])),
     ]));
 }
+
+Widget _historyButton(Widget child, double radius) => Container(alignment: Alignment.center,
+  decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(radius)), child: child);
+
+Widget wonderHistory(WonderData wonder, Size size, double elapsed, double scroll,
+    Widget hidden, Widget Function(Widget) action) {
+  final view = WonderTimeline(wonder, Size(size.width, size.height - 16.0), elapsed);
+  final fade = easeOut(unit((elapsed - 100.0) / 600.0));
+  return Stack(fit: StackFit.expand, children: [
+    placed(0.0, 16.0, size.width, size.height - 127.0, Stack(fit: StackFit.expand, children: [
+      view.header(),
+      Opacity(opacity: fade, child: Transform.translate(offset: Offset(0.0, 100.0 * (1.0 - fade)),
+        child: view.events(scroll, hidden))),
+    ])),
+    placed(size.width - 56.0, 12.0, 40.0, 40.0, action(_historyButton(
+      Image.asset('assets/images/_common/icons/3.0x/icon-timeline.png', width: 32.0, height: 32.0), 20.0))),
+    placed(24.0, size.height - 79.0, size.width - 48.0, 47.0, action(_historyButton(
+      Text('OPEN GLOBAL TIMELINE', style: TextStyle(fontFamily: 'Raleway', fontSize: 14.0,
+        weight: 700, color: Colors.white, letterSpacing: .6)), 8.0))),
+  ]);
+}
