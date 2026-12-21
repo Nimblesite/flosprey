@@ -1,19 +1,19 @@
-<p align="center">
-  <a href="https://www.ospreylang.dev/"><img src="https://github.com/Nimblesite/osprey/raw/main/src/toolchain/website/src/assets/images/logo.png" alt="Osprey logo" height="96"></a>
-</p>
+<h1 align="center"><a href="https://flosprey.dev/"><img src="src/website/osprey.png" alt="" height="72"></a><br>Flosprey</h1>
+
+<p align="center"><b>A port of the Flutter™ framework for Osprey.</b><br>Osprey compiles Dart as a syntax flavor; <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a> draws the frames. No Dart VM, no Flutter engine.</p>
 
 <p align="center">
-  <img src="docs/assets/readme-hero.svg" alt="Flosprey: the Flutter framework in Osprey's Dart flavor, compiled natively and checked by its own upstream tests" width="100%">
-</p>
-
-<p align="center">
-  <a href="https://www.ospreylang.dev/docs/flavors/"><b>Osprey flavors</b></a> ·
+  <a href="https://flosprey.dev/"><b>Website</b></a> ·
+  <a href="https://flosprey.dev/playground.html">Playground</a> ·
+  <a href="https://flosprey.dev/benchmarks.html">Benchmarks</a> ·
   <a href="docs/specs/flosprey.md">Spec</a> ·
   <a href="docs/plans/flosprey.md">Plan</a> ·
-  <a href="scripts/known-failures.txt">Known failures</a> ·
-  <a href="https://github.com/Nimblesite/osprey">Osprey language</a>
-  <br><sub><i>A port of the Flutter™ framework for Osprey. Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub>
+  <a href="https://www.ospreylang.dev/">Osprey language</a>
 </p>
+
+<p align="center"><img src="docs/assets/wonderous.gif" width="300" alt="Our Wonderous port, compiled by Osprey and drawn by FerroUI on the iOS Simulator: the Taj Mahal scene"></p>
+
+<p align="center"><sub>Our port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a> (MIT, © 2022 gskinner.com), independent of gskinner. <a href="src/website/captures.md">Capture record</a>.<br><i>Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub></p>
 
 <h2>What this is</h2>
 
@@ -51,7 +51,7 @@
   <tr><td><code>make _lint</code></td><td>Vendored files against upstream, package licences, links, Python, shell, Ruby, workflows, duplication, vsync gate self-test and editor diagnostics</td></tr>
   <tr><td><code>make _host</code></td><td>Build the native FerroUI C ABI host on macOS (warnings as errors)</td></tr>
   <tr><td><code>make _fidelity</code></td><td>Draw all eleven fixtures (including Wonderous typography, <code>flutter create</code>, <code>Card</code> variants and <code>FilledButton</code>) with Osprey over FerroUI's C ABI and score them against <code>make _stock-flutter-fidelity</code>'s reference frames: pixel CIEDE2000 (&ge;99.5% within &Delta;E 2) and glyph ink (&le;0.5 logical px)</td></tr>
-  <tr><td><code>make _bench</code></td><td>Run the vsync pacing check and time startup and whole-tree frames of <code>demo</code>, <code>cards</code> and <code>buttons</code> against <code>make _stock-flutter-bench</code> (<a href="docs/benchmarks/README.md">results</a>)</td></tr>
+  <tr><td><code>make _bench</code></td><td>Run the vsync pacing check and time startup, whole-tree frames and peak memory of <code>demo</code>, <code>cards</code>, <code>buttons</code> and Wonderous against <code>make _stock-flutter-bench</code> (<a href="docs/benchmarks/macos.md">results</a>; <code>make _bench-ios</code> for an iPhone)</td></tr>
   <tr><td><code>make counter-macos</code>, <code>calculator-macos</code>, <code>stopwatch-macos</code>, <code>todo-macos</code>, <code>wonderous-macos</code>, <code>demo-macos</code>, <code>cards-macos</code>, <code>buttons-macos</code></td><td>Launch the Osprey examples and ported Flutter samples natively on macOS through FerroUI's C ABI</td></tr>
   <tr><td><code>make counter-ios</code>, <code>calculator-ios</code>, <code>stopwatch-ios</code>, <code>todo-ios</code>, <code>wonderous-ios</code>, <code>demo-ios</code>, <code>cards-ios</code>, <code>buttons-ios</code></td><td>Launch the Osprey examples and ported Flutter samples on the iOS Simulator through FerroUI's C ABI</td></tr>
   <tr><td><code>make _help</code></td><td>Every target</td></tr>
@@ -67,15 +67,13 @@
 
 <p>The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
 
-<h2>Wonderous</h2>
-
-<p><a href="src/website/screens/timeline.mp4">See the timeline on iOS</a>. The monument button returns to the carousel. The other four buttons open the story, photos, artifacts and timeline.</p>
+<h2>Wonderous port</h2>
 
 <p>Run <code>make wonderous-ios</code> on the iOS Simulator or <code>make wonderous-macos</code> on a Mac. Swipe sideways or tap a dot to visit another wonder. Swipe up or tap the prompt to open the cover, then tap the title to read the story. The menu opens the timeline and collection.</p>
 
-<p><img src="docs/assets/wonderous.png" alt="Osprey on the iOS Simulator showing the Great Wall, the Taj Mahal cover and the Colosseum"></p>
+<p><img src="src/website/screens/great_wall_of_china.png" width="40%" alt="The Great Wall in the Osprey port on the iOS Simulator"> <img src="src/website/screens/colosseum.png" width="40%" alt="The Colosseum in the Osprey port on the iOS Simulator"></p>
 
-<p><a href="docs/assets/wonderous.mp4">Watch the transitions on iOS</a>. This port uses the original illustration layers and typefaces from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app/tree/a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8">gskinner’s Wonderous</a>. The three portrait screens above were matched visually. The typography fixture measures text separately.</p>
+<p><a href="https://nimblesite.github.io/flosprey/">Try it live in your browser</a>: the WebAssembly build runs at the top of the website. This port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a> uses its original illustration layers, typefaces and Unsplash photography; it is independent of gskinner. The portrait screens above were matched visually. The typography fixture measures text separately.</p>
 
 <h2>Where this came from</h2>
 
@@ -88,7 +86,7 @@
 <ul>
   <li>The Flutter framework and its tests: BSD-3-Clause, © 2014 The Flutter Authors (<a href="src/osprey/packages/flosprey/LICENSES/Flutter-BSD-3-Clause.txt">licence</a>, <a href="src/osprey/packages/flosprey/LICENSES/Flutter-PATENT_GRANT.txt">patent grant</a>, <a href="src/osprey/packages/flosprey/AUTHORS">authors</a>, <a href="src/osprey/packages/flosprey/NOTICE.md">notice</a>). Every ported file keeps the Flutter Authors' copyright line and states that it was modified.</li>
   <li><code>go_router</code>, <code>url_launcher</code>, <code>window_size</code>, <code>material_color_utilities</code>, the Bookstore sample and every vendored Dart package: the <code>LICENSE</code>, <code>AUTHORS</code> and <code>NOTICE.md</code> in its own folder.</li>
-  <li><code>flosprey_wonderous</code> ports selected screens from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; see <a href="src/osprey/examples/flosprey_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
+  <li><code>flosprey_wonderous</code> ports selected screens from <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous</a> by gskinner (MIT, © 2022 gskinner.com; photography from <a href="https://unsplash.com">Unsplash</a> under the <a href="https://unsplash.com/license">Unsplash License</a>; see <a href="src/osprey/examples/flosprey_wonderous/NOTICE.md">NOTICE.md</a>). Not affiliated with or endorsed by gskinner.</li>
 </ul>
 
 <p>Flutter and the related logo are trademarks of Google LLC, used here only to name the framework this repository ports. Neither this repository nor NIMBLESITE PTY LTD is affiliated with, endorsed by or sponsored by Google LLC or the Flutter project. As BSD-3-Clause requires, neither the names of Google LLC or the Flutter Authors nor the names of any contributors are used to endorse or promote this project. The software is provided "as is", without warranty of any kind.</p>

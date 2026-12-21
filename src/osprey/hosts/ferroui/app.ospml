@@ -33,6 +33,11 @@ emptyHost () = Host(
 uptimeNs () = ferroui::clock_gettime_nsec_np (toInt32 ferroui::clockUptimeRaw)
 epochNs () = ferroui::clock_gettime_nsec_np (toInt32 ferroui::clockRealtime)
 
+// [FLUTTER-BENCH] The kernel's peak physical footprint of this process in bytes, and the ns since it started it
+// (native/host.c); -1 when the kernel cannot say.
+extern host_peak_footprint -> int ![]
+extern host_since_launch_ns -> int ![]
+
 envText name = match env name
     Success v => v
     Error _ => ""
@@ -155,7 +160,7 @@ writeBench (path, text) = match writeFile (path, text)
         -1
 
 firstRendered cur =
-    firstLine = "first ${epochNs ()}\n"
+    firstLine = "first ${epochNs ()}\nlaunch ${host_since_launch_ns ()}\n"
     _ = writeBench (cur.bench.path, firstLine)
     RenderStep(next = withBench (cur, 2, firstLine), action = max (cur.bench.idleMs, 1))
 
@@ -164,7 +169,7 @@ measuredRendered (cur, rasterNs) =
     match uptimeNs () < cur.bench.deadline
         true => RenderStep(next = withBench (cur, 3, buf), action = -1)
         false =>
-            _ = writeBench (cur.bench.path, buf)
+            _ = writeBench (cur.bench.path, "${buf}memory ${host_peak_footprint ()}\n")
             RenderStep(next = withBench (cur, 0, ""), action = -2)
 
 // Step `step` of a smoke run of `taps` taps: reports the texts of `kept`, and then whether to tap again.

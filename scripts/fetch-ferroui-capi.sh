@@ -2,7 +2,7 @@
 # [FLUTTER-RENDERER-HOST] Fetches FerroUI's universal C ABI library (`libferroui_capi`) at the pinned revision in
 # scripts/ferroui-capi-version (matching `@osprey/ferroui` e1.r7 and osprey-native's fetch-ferroui-capi.sh), caching
 # ONLY the library + ferroui.h + licence in ~/.cache/osprey/ferroui-capi/<rev>-<target>. Prints the cached prefix.
-# Usage: scripts/fetch-ferroui-capi.sh [--ios-sim]
+# Usage: scripts/fetch-ferroui-capi.sh [--ios-sim | --ios]
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,6 +14,8 @@ mode=${1:-host}
 case "$mode" in
     --ios-sim)
         os=ios-sim; arch=arm64; lib_name="libferroui_capi.a" ;;
+    --ios)
+        os=ios; arch=arm64; lib_name="libferroui_capi.a" ;;
     host)
         raw_os=$(uname -s | tr '[:upper:]' '[:lower:]')
         arch=$(uname -m)
@@ -22,7 +24,7 @@ case "$mode" in
             linux) os=linux; lib_name="libferroui_capi.so" ;;
             *) echo "Unsupported OS for ferroui-capi: $raw_os" >&2; exit 1 ;;
         esac ;;
-    *) echo "Usage: $0 [--ios-sim]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--ios-sim | --ios]" >&2; exit 2 ;;
 esac
 
 prefix="$cache_root/${rev}-${os}-${arch}"
@@ -58,11 +60,12 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/ferroui-capi-build.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 target_dir="${FERROUI_CAPI_TARGET_DIR:-$work/target}"
 
-if [ "$os" = ios-sim ]; then
-    sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
-    (cd "$src" && SDKROOT="$sdk" CARGO_TARGET_DIR="$target_dir" \
-        cargo build --release --locked --target aarch64-apple-ios-sim --no-default-features --features ios,areas,type-tables -p ferroui-capi >&2)
-    built="$target_dir/aarch64-apple-ios-sim/release/$lib_name"
+if [ "$os" = ios-sim ] || [ "$os" = ios ]; then
+    triple=aarch64-apple-ios sdk=iphoneos
+    [ "$os" = ios ] || triple=aarch64-apple-ios-sim sdk=iphonesimulator
+    (cd "$src" && SDKROOT="$(xcrun --sdk "$sdk" --show-sdk-path)" CARGO_TARGET_DIR="$target_dir" \
+        cargo build --release --locked --target "$triple" --no-default-features --features ios,areas,type-tables -p ferroui-capi >&2)
+    built="$target_dir/$triple/release/$lib_name"
 else
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ferroui-capi >&2)
     built="$target_dir/release/$lib_name"

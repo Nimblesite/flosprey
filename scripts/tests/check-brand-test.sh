@@ -8,7 +8,7 @@ notice='Flutter and the related logo are trademarks of Google LLC. We are not en
 tree() {
   local dir
   dir=$(mktemp -d)
-  mkdir -p "$dir/scripts" "$dir/src/website" "$dir/src/osprey/examples/flosprey_demo/src" "$dir/src/osprey/packages/flosprey/lib"
+  mkdir -p "$dir/scripts" "$dir/src/website" "$dir/src/osprey/examples/flosprey_wonderous" "$dir/src/osprey/examples/flosprey_demo/src" "$dir/src/osprey/packages/flosprey/lib"
   cp "$gate" "$dir/scripts/check-brand.sh"
   printf '<p>A port of the Flutter™ framework. %s</p>\n' "$notice" | tee "$dir/README.md" >"$dir/src/website/index.html"
   echo "Upstream's own: Flutter's FlutterLogo('Flutter Demo')" >"$dir/src/osprey/packages/flosprey/lib/vendored.dart"
@@ -35,4 +35,11 @@ verdict fail Makefile 'bundle=org.ospreylang.fluttercounter'
 verdict fail README.md "<p>A port of the Flutter framework. $notice</p>"
 verdict fail src/website/index.html '<p>A port of the Flutter™ framework.</p>'
 verdict fail src/website/index.html "<title>Flutter Port</title><p>A port of the Flutter™ framework. $notice</p>"
-echo "check-brand: 10 verdicts as expected"
+verdict fail src/website/index.html "<h1>Wonderous <em>live</em></h1><p>A port of the Flutter™ framework. $notice</p>"
+verdict pass src/website/index.html "<h1>Wonderous port</h1><p>A port of the Flutter™ framework. $notice The port is independent of gskinner.</p>"
+verdict fail src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gskinner, MIT."
+verdict pass src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gskinner, MIT. Photography from Unsplash."
+live="<div data-wonderous-wasm></div><p>A port of the Flutter™ framework. $notice"
+verdict fail src/website/index.html "$live</p>"
+verdict pass src/website/index.html "$live Our port of Wonderous by gskinner, independent of gskinner. © 2022 gskinner.com, MIT; photography from Unsplash.</p>"
+echo "check-brand: 16 verdicts as expected"

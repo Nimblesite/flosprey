@@ -1,0 +1,46 @@
+// [WEB-FLAVORS] [FLUTTER-WASM-HOST] Compiles all five flavor tallies into one WebAssembly module with independent
+// live `StatefulWidget` state per flavor so every flavor renders the exact same Flutter UI on Canvas 2D.
+namespace samples_wasm
+
+import samples
+import samples::DartTally
+import samples::PyTally
+import samples::TsTally
+import samples::Ui
+import flutter::Material
+import flutter_wasm_request
+
+mut dartSnap = DartTally::TallyState_empty ()
+mut uiSnaps = {}
+
+flavorWidget slot = match slot
+    1 => TsTally::tally ()
+    2 => samples::mlTally ()
+    3 => samples::defaultTally ()
+    _ => PyTally::tally ()
+
+runDart req =
+    handle flutter_wasm_request::KeepSnap
+        keepSnap next => dartSnap := next
+    flutter_wasm_request::keptFrame (
+        DartTally::TallyState_scope, DartTally::TallyState_restore, DartTally::TallyState_snapshot,
+        dartSnap, req, \() => Material::runApp (FlavorShell::flavorShell (DartTally::tally ())))
+
+runUi req =
+    key = toString req.flavor
+    snap = mapGet (uiSnaps, key) ?: Ui::StatefulState_empty ()
+    handle flutter_wasm_request::KeepSnap
+        keepSnap next => uiSnaps := mapSet (uiSnaps, key, next)
+    flutter_wasm_request::keptFrame (
+        Ui::StatefulState_scope, Ui::StatefulState_restore, Ui::StatefulState_snapshot,
+        snap, req, \() => Material::runApp (FlavorShell::flavorShell (flavorWidget req.flavor)))
+
+osprey_web_dispatch payload =
+    req = flutter_wasm_request::parse payload
+    match req.w > 0.0 && req.h > 0.0
+        false => 0
+        true => match req.flavor == 0
+            true => runDart req
+            false => runUi req
+
+main () = 0

@@ -12,3 +12,5 @@ src/osprey/examples/bookstore/** -text
 *.ttf filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+# Osprey browser compiler (osprey-browser.wasm + runtime), served by the playground.
+src/website/wasm/compiler/*.wasm filter=lfs diff=lfs merge=lfs -text

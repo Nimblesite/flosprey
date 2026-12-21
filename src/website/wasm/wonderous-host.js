@@ -26,6 +26,9 @@ const segmenter = typeof Intl !== "undefined" && Intl.Segmenter
   ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
   : null;
 
+const FLAVOR_IDS = { dart: 0, ts: 1, ml: 2, osp: 3, py: 4 };
+const FLAVOR_LABELS = ["Dart", "TypeScript", "ML", "Default", "Python"];
+
 function graphemes(text) {
   return segmenter ? [...segmenter.segment(text)].map((s) => s.segment) : [...text];
 }
@@ -80,16 +83,23 @@ function drawIcon(ctx, code, x, y, size, argb) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  if (code === 0xe15f) {
-    ctx.moveTo(9, 6); ctx.lineTo(15, 12); ctx.lineTo(9, 18); ctx.stroke();
-  } else if (code === 0xe15e) {
-    ctx.moveTo(15, 6); ctx.lineTo(9, 12); ctx.lineTo(15, 18); ctx.stroke();
-  } else if (code === 0xe092) {
-    ctx.moveTo(19, 12); ctx.lineTo(5, 12);
-    ctx.moveTo(11, 6); ctx.lineTo(5, 12); ctx.lineTo(11, 18); ctx.stroke();
-  } else if (code === 0xe09b) {
+  if (code === 0xe047 || code === 0xe516) {
     ctx.moveTo(5, 12); ctx.lineTo(19, 12);
-    ctx.moveTo(13, 6); ctx.lineTo(19, 12); ctx.lineTo(13, 18); ctx.stroke();
+    if (code === 0xe047) { ctx.moveTo(12, 5); ctx.lineTo(12, 19); }
+    ctx.stroke();
+  } else if ([0xe15f, 0xe15e, 0xe092, 0xe09b].includes(code)) {
+    const arrow = code === 0xe092 || code === 0xe09b;
+    const right = code === 0xe15f || code === 0xe09b;
+    const tip = 12 + (right ? 1 : -1) * (arrow ? 7 : 3);
+    const tail = tip + (right ? -6 : 6);
+    if (arrow) {
+      ctx.moveTo(24 - tip, 12);
+      ctx.lineTo(tip, 12);
+    }
+    ctx.moveTo(tail, 6);
+    ctx.lineTo(tip, 12);
+    ctx.lineTo(tail, 18);
+    ctx.stroke();
   } else if (code === 0xe16a) {
     ctx.moveTo(6, 6); ctx.lineTo(18, 18);
     ctx.moveTo(18, 6); ctx.lineTo(6, 18); ctx.stroke();
@@ -166,7 +176,7 @@ function tintImage(img, argb, blend) {
   return c;
 }
 
-class ImageStore {
+export class ImageStore {
   constructor(onLoad) {
     this.onLoad = onLoad;
     this.raw = new Map();
@@ -332,7 +342,7 @@ function drawLayerOp(ctx, p) {
   }
 }
 
-function paintOps(ctx, ops, images, width, height) {
+export function paintOps(ctx, ops, images, width, height) {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
   for (const line of ops) {
@@ -370,7 +380,7 @@ function paintOps(ctx, ops, images, width, height) {
   ctx.restore();
 }
 
-async function loadFonts() {
+export async function loadFonts() {
   await Promise.allSettled(FONTS.map(async ([family, url, weight]) => {
     const face = new FontFace(family, `url(${url})`, { weight });
     const loaded = await face.load();
@@ -464,14 +474,24 @@ async function instantiateWasm(url, imports) {
   return (await WebAssembly.instantiate(await res.arrayBuffer(), imports)).instance;
 }
 
-export async function mountWonderous(root) {
+export async function mountWonderous(root, options = {}) {
   const canvas = root.querySelector("canvas");
   const progress = root.querySelector("progress");
   const errorBox = root.querySelector("[data-wasm-error]");
   const statusEl = root.querySelector("[data-wasm-status]");
   const logicalW = Number(canvas.dataset.logicalWidth) || 390;
   const logicalH = Number(canvas.dataset.logicalHeight) || 844;
-  const wasmUrl = canvas.dataset.wasmSrc || "wasm/wonderous.wasm";
+  const wasmUrl = options.wasmUrl || canvas.dataset.wasmSrc || "wasm/wonderous.wasm";
+  const radioName = options.radioName ?? (root.dataset.flavorRadios || "");
+  const dragWheel = canvas.dataset.scrollMode === "drag";
+  let overrideFlavor = null;
+
+  const currentFlavor = () => {
+    if (overrideFlavor !== null) return overrideFlavor;
+    if (!radioName) return 0;
+    const checked = document.querySelector(`input[name="${radioName}"]:checked`);
+    return checked && checked.id in FLAVOR_IDS ? FLAVOR_IDS[checked.id] : 0;
+  };
 
   const ctx = canvas.getContext("2d");
   const measurer = new TextMeasurer();
@@ -527,6 +547,7 @@ export async function mountWonderous(root) {
       Math.round(logicalW * 1000), Math.round(logicalH * 1000), tapped ? 1 : 0,
       Math.round(x * 1000), Math.round(y * 1000), ms,
       Math.round(dx * 1000), Math.round(dy * 1000), moving ? 1 : 0,
+      currentFlavor(),
     ].join("\t");
     const bytes = enc.encode(`${req}\0`);
     const ptr = Number(inst.exports.osp_alloc(BigInt(bytes.length)));
@@ -559,22 +580,55 @@ export async function mountWonderous(root) {
     },
   };
 
+  async function bootFromBytes(bytes) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    scheduled = false;
+    ops = [];
+    const { instance } = await WebAssembly.instantiate(bytes, imports);
+    inst = instance;
+    mem = inst.exports.memory;
+    inst.exports._start();
+    if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
+    if (progress) progress.hidden = true;
+    dispatch(false, 0, 0, 0, 0, false);
+  }
+
   try {
     await loadFonts();
     measurer.clear();
-    inst = await instantiateWasm(wasmUrl, imports);
-    mem = inst.exports.memory;
-    inst.exports._start();
-    if (progress) progress.hidden = true;
-    dispatch(false, 0, 0, 0, 0, false);
-    if (statusEl) statusEl.textContent = "Interactive Wonderous WebAssembly canvas ready.";
+    if (options.wasmBytes) {
+      await bootFromBytes(options.wasmBytes);
+    } else {
+      inst = await instantiateWasm(wasmUrl, imports);
+      mem = inst.exports.memory;
+      inst.exports._start();
+      if (progress) progress.hidden = true;
+      dispatch(false, 0, 0, 0, 0, false);
+    }
+    if (statusEl) {
+      statusEl.textContent = radioName
+        ? `Live ${FLAVOR_LABELS[currentFlavor()]} WebAssembly canvas ready.`
+        : "Interactive Wonderous WebAssembly canvas ready.";
+    }
   } catch (err) {
     if (progress) progress.hidden = true;
     if (errorBox) {
       errorBox.hidden = false;
-      errorBox.textContent = `Could not start the WebAssembly build (${err.message}).`;
+      const hint = String(err.message).includes("404")
+        ? " Run `make website-serve` (or `make _website` and serve `target/website/`)."
+        : "";
+      errorBox.textContent = `Could not start the WebAssembly build (${err.message}).${hint}`;
     }
-    return;
+    return null;
+  }
+
+  if (radioName) {
+    document.querySelectorAll(`input[name="${radioName}"]`).forEach((input) => {
+      input.addEventListener("change", () => {
+        dispatch(false, 0, 0, 0, 0, false);
+        if (statusEl) statusEl.textContent = `Switched live canvas to ${FLAVOR_LABELS[currentFlavor()]} flavor.`;
+      });
+    });
   }
 
   // Pointer drag and tap matching src/osprey/hosts/ferroui/native/host.c.
@@ -609,19 +663,21 @@ export async function mountWonderous(root) {
   canvas.addEventListener("pointerup", finishPointer);
   canvas.addEventListener("pointercancel", () => { down = false; });
 
-  // Mouse wheel / trackpad scroll translates into smooth drag offsets.
-  let wheelDx = 0, wheelDy = 0, wheelTimer = 0;
-  canvas.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    wheelDx -= e.deltaX;
-    wheelDy -= e.deltaY;
-    dispatch(false, 0, 0, wheelDx, wheelDy, true);
-    clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(() => {
-      dispatch(false, 0, 0, wheelDx, wheelDy, false);
-      wheelDx = 0; wheelDy = 0;
-    }, 110);
-  }, { passive: false });
+  // Mouse wheel / trackpad scroll translates into smooth drag offsets for scrollable apps.
+  if (dragWheel) {
+    let wheelDx = 0, wheelDy = 0, wheelTimer = 0;
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      wheelDx -= e.deltaX;
+      wheelDy -= e.deltaY;
+      dispatch(false, 0, 0, wheelDx, wheelDy, true);
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => {
+        dispatch(false, 0, 0, wheelDx, wheelDy, false);
+        wheelDx = 0; wheelDy = 0;
+      }, 110);
+    }, { passive: false });
+  }
 
   // Keyboard & accessible control bar actions.
   const trigger = (action) => {
@@ -657,6 +713,15 @@ export async function mountWonderous(root) {
     }, { rootMargin: "200px" }).observe(root);
   }
   document.addEventListener("visibilitychange", () => setPaused(document.hidden));
+
+  return {
+    reloadBytes: bootFromBytes,
+    setFlavor(id) {
+      overrideFlavor = id;
+      dispatch(false, 0, 0, 0, 0, false);
+    },
+    redraw() { dispatch(false, 0, 0, 0, 0, false); },
+  };
 }
 
 document.querySelectorAll("[data-wonderous-wasm]").forEach((el) => {

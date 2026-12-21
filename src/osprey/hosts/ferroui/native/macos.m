@@ -15,7 +15,8 @@ static void quit(int status) { exit(status); }
 
 @implementation FlospreyHostDelegate
 - (void)applicationDidFinishLaunching:(__unused NSNotification *)notification {
-    if (!host_start(self.fonts.UTF8String, NSScreen.mainScreen.backingScaleFactor)) exit(1);
+    if (!host_start(self.fonts.UTF8String, NSScreen.mainScreen.backingScaleFactor,
+                    NSHomeDirectory().fileSystemRepresentation)) exit(1);
     const char *x = getenv("BENCH_X"), *y = getenv("BENCH_Y");
     NSRect screen = NSScreen.mainScreen.frame;
     NSRect frame = NSMakeRect(x ? atof(x) : 160, 0, 393, 852);

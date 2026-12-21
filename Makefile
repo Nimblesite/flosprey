@@ -10,8 +10,8 @@ _IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios wonderous-ios
 _MACOS_APPS = demo-macos cards-macos buttons-macos
 _IOS_APPS = demo-ios cards-ios buttons-ios
 
-.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _website _wasm-test _clean \
-	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore _stock-flutter-bench
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) website-serve _help _setup _lint _host _test _coverage _ci _fidelity _bench _website _wasm-test _clean \
+	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore _stock-flutter-bench _bench-ios _stock-flutter-bench-ios _bench-sizes _stock-flutter-bench-web
 
 # ⚠️ Every target here runs Osprey, except the `_stock-flutter-*` ones at the end: those run Google's real
 # Flutter SDK, quarantined in scripts/stock-flutter/, to draw the reference Osprey is compared against [STOCK-FLUTTER-QUARANTINE].
@@ -98,7 +98,20 @@ _bench: _setup
 	bash scripts/desktop/paced.sh
 	"$(_COMPILER)" scripts/bench/bench.py --run
 
-## _website: Build the publishable static website with Wonderous WebAssembly into target/website.
+## _bench-ios: Time the Osprey ports against _stock-flutter-bench-ios's builds on the iPhone IOS_DEVICE (signed with IOS_IDENTITY, IOS_PROFILE).
+_bench-ios: _setup
+	bash scripts/bench/build-ios.sh
+	BENCH_PLATFORM=ios BENCH_DEVICE="$(IOS_DEVICE)" "$(_COMPILER)" scripts/bench/bench.py --run
+
+## _bench-sizes: Measure iOS .app and WebAssembly package sizes of the Osprey ports against the stock builds (docs/benchmarks/sizes.md).
+_bench-sizes: _setup
+	bash scripts/bench/sizes.sh
+
+## website-serve: Build and serve the static website with live WebAssembly demos on http://127.0.0.1:8080.
+website-serve: _setup
+	bash scripts/website/serve.sh
+
+## _website: Build the publishable static website with Wonderous and five-flavor WebAssembly into target/website.
 _website: _setup
 	bash scripts/website/build.sh target/website
 
@@ -129,3 +142,11 @@ _stock-flutter-bookstore:
 ## _stock-flutter-bench: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: build the reference apps _bench times.
 _stock-flutter-bench:
 	bash scripts/stock-flutter/bench.sh
+
+## _stock-flutter-bench-ios: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: build (and install on IOS_DEVICE, if set) the reference apps _bench-ios times.
+_stock-flutter-bench-ios:
+	bash scripts/stock-flutter/bench-ios.sh
+
+## _stock-flutter-bench-web: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: build upstream Wonderous for WebAssembly, the reference _bench-sizes measures.
+_stock-flutter-bench-web:
+	bash scripts/stock-flutter/bench-web.sh

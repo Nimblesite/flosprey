@@ -4,6 +4,7 @@
 // floating action button n times, reporting the frame's texts at each step.
 #import <UIKit/UIKit.h>
 #include "host.h"
+#include <unistd.h>
 
 @interface FlospreyHostController : UIViewController
 @property(nonatomic) FerroHandle ferroView;
@@ -53,12 +54,15 @@
 - (BOOL)application:(__unused UIApplication *)application
     didFinishLaunchingWithOptions:(__unused NSDictionary *)options {
     // The Material fonts sit beside the executable in the bundle.
-    return host_start(NSBundle.mainBundle.bundlePath.UTF8String, UIScreen.mainScreen.scale);
+    return host_start(NSBundle.mainBundle.bundlePath.UTF8String, UIScreen.mainScreen.scale,
+                      NSHomeDirectory().fileSystemRepresentation);
 }
 @end
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
+        // A relative BENCH_OUT lands in the app's own container, where devicectl can copy it from.
+        if (chdir(NSHomeDirectory().fileSystemRepresentation) != 0) perror("chdir");
         return UIApplicationMain(argc, argv, nil, NSStringFromClass(FlospreyHostDelegate.class));
     }
 }

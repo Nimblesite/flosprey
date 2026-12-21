@@ -2,8 +2,14 @@
 // All FerroUI setup, viewport state, rendering, safe-area chrome, smoke logic and benchmarking run in Osprey.
 #include "host.h"
 #include <dispatch/dispatch.h>
+#include <mach/mach_time.h>
+#include <sys/resource.h>
+#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+// libproc.h ships only in the macOS SDK; libSystem exports this on iOS too.
+int proc_pid_rusage(int pid, int flavor, rusage_info_t *buffer);
 
 static bool runtime_ready;
 static void (*finish)(int status);
@@ -46,7 +52,8 @@ static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int
     return 1;
 }
 
-bool host_start(const char *folder, double ratio) {
+bool host_start(const char *folder, double ratio, const char *home) {
+    (void)setenv("FLOSPREY_HOST_HOME", home, 0);
     return ensure_osprey() && osprey_flosprey_ferroui_start(folder, ratio) == 0;
 }
 
@@ -110,4 +117,21 @@ int64_t host_tint_bitmap(int64_t bitmap, int64_t argb, int32_t blend_mode) {
     }
     ferro_buffer_release(lock);
     return bitmap;
+}
+
+// [FLUTTER-BENCH] The kernel's own record of this process, read the same way on macOS and iOS.
+static bool usage(struct rusage_info_v4 *info) {
+    return proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)info) == 0;
+}
+
+int64_t host_peak_footprint(void) {
+    struct rusage_info_v4 info;
+    return usage(&info) ? (int64_t)info.ri_lifetime_max_phys_footprint : -1;
+}
+
+int64_t host_since_launch_ns(void) {
+    struct rusage_info_v4 info;
+    mach_timebase_info_data_t base;
+    if (!usage(&info) || mach_timebase_info(&base) != KERN_SUCCESS) return -1;
+    return (int64_t)((mach_absolute_time() - info.ri_proc_start_abstime) * base.numer / base.denom);
 }

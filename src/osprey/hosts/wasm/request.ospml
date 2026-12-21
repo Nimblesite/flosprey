@@ -1,0 +1,51 @@
+// [FLUTTER-WASM-HOST] Shared request parser and measured-frame runner for WebAssembly browser entries.
+namespace flutter_wasm_request
+
+import flutter::Material
+import flutter::TextEngine
+import flosprey_display_list
+import flutter_wasm_bridge
+import flutter_wasm_encode
+
+type Request = Request(w : float, h : float, tapped : bool, x : float, y : float, ms : int, dx : float, dy : float, moving : bool, flavor : int)
+
+intField (parts, index) = match listGet (parts, index)
+    Success raw => parseInt (trim raw) ?: 0
+    Error _ => 0
+
+milliField (parts, index) = toFloat (intField (parts, index)) / 1000.0
+
+parse payload =
+    parts = split (payload, "\t") ?: []
+    Request(
+        w = milliField (parts, 0),
+        h = milliField (parts, 1),
+        tapped = intField (parts, 2) == 1,
+        x = milliField (parts, 3),
+        y = milliField (parts, 4),
+        ms = intField (parts, 5),
+        dx = milliField (parts, 6),
+        dy = milliField (parts, 7),
+        moving = intField (parts, 8) == 1,
+        flavor = intField (parts, 9)
+    )
+
+effect KeepSnap s
+    keepSnap : s => Unit
+
+// Runs one frame under browser text measurement and streams its display list to JS.
+renderFrame (req, start) =
+    handle TextEngine::TextMeasure
+        measure q => flutter_wasm_bridge::measure (q.text, q.family, q.weight, q.size, q.spacing)
+    frame = flosprey_display_list::draw (req.w, req.h, req.tapped, req.x, req.y, \() =>
+        _ = Material::setMotion (req.ms, req.dx, req.dy, req.moving)
+        start ())
+    flutter_wasm_encode::stream (frame.ops, frame.scheduled)
+
+// Runs one stateful frame, restoring `snap` inside `scope` and reporting the next snapshot via `KeepSnap`.
+keptFrame (scope, restore, snapshot, snap, req, start) =
+    flosprey_display_list::boundary (\() => scope (\() =>
+        _ = restore snap
+        drawn = renderFrame (req, start)
+        _ = perform KeepSnap.keepSnap (snapshot ())
+        drawn))

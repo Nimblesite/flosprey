@@ -1,40 +1,11 @@
-/* [FLUTTER-WASM-HOST] Layout and stage styles for the live Wonderous WebAssembly demo. */
+/* [FLUTTER-WASM-HOST] [WEB-FLAVORS] The live Wonderous port in the home hero and the compiler playground. */
 .wasm-page {
-  padding-block: clamp(40px, 5vw, 72px) clamp(64px, 7vw, 108px);
+  padding-block: clamp(24px, 3vw, 44px) clamp(56px, 6vw, 96px);
 }
-.wasm-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
-  align-items: start;
-  gap: clamp(32px, 5vw, 72px);
-}
-.wasm-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
-}
-.phone-shell {
-  position: relative;
-  width: min(100%, 340px, calc((100dvh - 265px) * 390 / 844));
-  min-width: 260px;
-  aspect-ratio: 390 / 844;
-  border-radius: 34px;
-  overflow: hidden;
-  background: #1f1b18;
-  box-shadow: 0 24px 60px #0618383d, 0 0 0 8px #0c1f3d, 0 0 0 10px #cddfea;
-}
-.phone-shell canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-  cursor: grab;
-}
-.phone-shell canvas:active { cursor: grabbing; }
-.phone-shell canvas:focus-visible { outline: 3px solid var(--sky); outline-offset: -3px; }
+.live { overflow: hidden; background: #1f1b18; }
+.live canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.live canvas:active { cursor: grabbing; }
+.live canvas:focus-visible { outline: 3px solid var(--sky); outline-offset: -3px; }
 .wasm-progress {
   position: absolute;
   inset: auto 24px 28px;
@@ -56,6 +27,12 @@
 }
 .wasm-controls {
   display: flex;
+  position: absolute;
+  left: 50%;
+  bottom: -9%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
@@ -73,30 +50,13 @@
 }
 .wasm-btn:hover { background: var(--mist); border-color: var(--blue); }
 .wasm-btn:active { transform: translateY(1px); }
+.wasm-btn:disabled { opacity: .6; cursor: progress; }
 .wasm-btn-primary {
   background: var(--blue);
   color: var(--white);
   border-color: var(--blue);
 }
 .wasm-btn-primary:hover { background: #0044b0; border-color: #0044b0; }
-.wasm-tips {
-  margin-top: 24px;
-  padding-left: 20px;
-  color: var(--body);
-  font-size: 1rem;
-  font-size-adjust: from-font;
-}
-.wasm-tips li + li { margin-top: 8px; }
-.wasm-meta {
-  margin-top: 28px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: var(--mist);
-  color: var(--ink);
-  font: 500 14px/1.6 var(--text);
-  font-size-adjust: from-font;
-}
-.wasm-meta code { font: 90% var(--mono); }
 .wasm-noscript {
   margin-top: 16px;
   padding: 14px 18px;
@@ -104,7 +64,169 @@
   background: var(--mist);
   color: var(--ink);
 }
-@media (max-width: 900px) {
-  .wasm-grid { grid-template-columns: 1fr; }
-  .wasm-stage { order: -1; }
+/* Dedicated five-flavor compiler playground */
+.ide-head { margin-bottom: 22px; }
+.ide-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr);
+  gap: clamp(20px, 3vw, 32px);
+  align-items: stretch;
 }
+.ide-editor-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid #173664;
+}
+.ide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #ffffff20;
+}
+.ide-tabs { display: flex; flex-wrap: wrap; gap: 4px; border: 0; padding: 0; margin: 0; }
+.ide-tabs label {
+  cursor: pointer;
+  font: 600 14px/38px var(--display);
+  padding: 0 14px;
+  border-radius: 10px;
+  color: #c0d3f7;
+}
+.ide-tabs label:hover { color: var(--white); }
+.ide-tabs input:checked + label { background: var(--sky); color: var(--ink); }
+.ide-tabs input:focus-visible + label { outline: 2px solid var(--white); outline-offset: 2px; }
+.ide-actions { display: flex; align-items: center; gap: 8px; }
+.ide-textarea:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+.ide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid #ffffff20;
+  font: 13px/1.4 var(--mono);
+  color: #b2c8dd;
+}
+.ide-foot a { color: var(--sky); }
+.ide-foot a:hover { text-decoration: underline; }
+.ide-preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ide-canvas-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 52px 18px 20px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px #09265812;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+.ide-canvas-card .kicker {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  color: var(--body);
+}
+.ide-console {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #daeafb;
+  font: 13px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 88px;
+}
+.ide-snippets { display: none; }
+@media (max-width: 900px) {
+  .ide-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .wasm-controls { gap: 6px; }
+  .wasm-btn { padding: 11px 12px; font-size: 13px; }
+}
+.ide-source {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 410px;
+  height: clamp(410px, 55vh, 680px);
+  resize: vertical;
+  overflow: hidden;
+}
+.ide-source > pre, .ide-source > textarea {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 20px 22px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14.5px/1.65 var(--mono);
+  font-variant-ligatures: none;
+  scrollbar-gutter: stable;
+  tab-size: 2;
+}
+.ide-source > pre { color: #eef6ff; overflow: hidden; pointer-events: none; }
+.ide-source > textarea { color: transparent; caret-color: white; overflow: auto; resize: none; }
+.ide-source > textarea::selection { color: white; background: #185ca4; }
+.ide-source .keyword { color: #ff96c8; }
+.ide-source .string { color: #b8eb97; }
+.ide-source .type { color: #6fdff7; }
+.ide-source .number { color: #ffcb82; }
+.ide-source .comment { color: #9ab2ce; }
+.ide-preview-col { min-width: 0; }
+.ide-console { max-height: 320px; overflow: auto; }
+.wasm-badge {
+  position: absolute;
+  left: 50%;
+  top: -3%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font: 600 12px/1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 20px #05225530;
+}
+/* While the WebAssembly loads, a skeleton of the Wonderous home screen shimmers behind the canvas. */
+.live:has(> progress:not([hidden]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --bone: #ffffff1a;
+  background:
+    linear-gradient(100deg, #0000 40%, #ffffff14 50%, #0000 60%) 0 0 / 300% 100% no-repeat,
+    radial-gradient(31% 10% at 50% 27%, var(--bone) 98%, #0000) no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 32.9% / 62% 18% no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 52.4% / 70% 4.5% no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 59.7% / 46% 4.5% no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 67.1% / 52% 1.6% no-repeat,
+    linear-gradient(#ffffff24 0 0) 50% 100% / 100% 11% no-repeat;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position-x: 0%, 0, 50%, 50%, 50%, 50%, 50%; } to { background-position-x: 100%, 0, 50%, 50%, 50%, 50%, 50%; } }
+@media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
