@@ -93,6 +93,7 @@ _frame() {
     (_x, _y, _w, _h, _r, _e, _c, _d) => 'shadow',
     (_cx, _cy, _r, _c, _d) => 'disc',
     (run, _x, _y, _sz, _c, _d) => run.text,
+    (asset, x, y, w, h, op, _d) => 'img@$asset:$x,$y+$w,$h@$op',
   );
   return foldList(shapes, '', (acc, shape) => '$acc[$shape]');
 }
@@ -182,5 +183,22 @@ main() {
     final single = TabController(length: 1, vsync: Object());
     single.index = 0;
     print('one tab, set 0: ${single.index}<-${single.previousIndex}');
+    // Image.asset stretched layout, opacity Animation<double>, zero-opacity elision, and Positioned offset.
+    setSurface(const Size(300.0, 200.0));
+    runApp(MaterialApp(
+      home: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/bg.png'),
+          Positioned(
+            left: 12.0,
+            top: 24.0,
+            child: Image.asset('assets/sun.png', width: 64.0, height: 48.0, opacity: const Animation<double>(0.5)),
+          ),
+          Image.asset('assets/hidden.png', width: 40.0, height: 40.0, opacity: const Animation<double>(0.0)),
+        ],
+      ),
+    ));
+    print('img: ${_frame()}');
   });
 }

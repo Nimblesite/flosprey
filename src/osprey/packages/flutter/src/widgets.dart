@@ -788,6 +788,23 @@ class Icon extends Widget {
   const Icon(this.icon, {this.size, this.color});
 }
 
+/// A widget that displays an image, ported from `packages/flutter/lib/src/widgets/image.dart`.
+class Image extends Widget {
+  final String asset;
+  final double? width;
+  final double? height;
+  final Animation<double>? opacity;
+  const Image({required this.asset, this.width, this.height, this.opacity});
+
+  /// Creates a widget that displays an image obtained from an asset bundle.
+  factory Image.asset(
+    String name, {
+    double? width,
+    double? height,
+    Animation<double>? opacity,
+  }) => Image(asset: name, width: width, height: height, opacity: opacity);
+}
+
 /// Centers its child within itself, matching Flutter's `Center`.
 class Center extends Widget {
   final Widget? child;

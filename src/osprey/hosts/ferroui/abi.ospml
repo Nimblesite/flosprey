@@ -14,11 +14,14 @@ extern ferro_set_i64 (object : int, property : int, value : int) -> int32 ![]
 extern ferro_draw_brush (argb : int) -> int ![]
 extern ferro_draw_pen (argb : int, thickness : float) -> int ![]
 extern ferro_draw_push_transform (context : int, m11 : float, m12 : float, m21 : float, m22 : float, dx : float, dy : float) -> int32 ![]
+extern ferro_draw_push_opacity (context : int, opacity : float) -> int32 ![]
 extern ferro_draw_pop (context : int) -> int32 ![]
 extern ferro_draw_rect (context : int, x : float, y : float, width : float, height : float, radiusX : float, radiusY : float, brush : int, pen : int) -> int32 ![]
 extern ferro_draw_ellipse (context : int, x : float, y : float, width : float, height : float, brush : int, pen : int) -> int32 ![]
 extern ferro_draw_shadow (context : int, x : float, y : float, width : float, height : float, radius : float, brush : int, argb : int, offsetX : float, offsetY : float, blur : float, spread : float, inset : bool) -> int32 ![]
 extern ferro_draw_text_layout (context : int, layout : int, x : float, y : float) -> int32 ![]
+extern ferro_bitmap_decode (data : Ptr, length : int, flags : int32) -> int ![]
+extern ferro_draw_image (context : int, image : int, sx : float, sy : float, sw : float, sh : float, x : float, y : float, w : float, h : float, interp : int32) -> int32 ![]
 
 extern ferro_text_layout_create (text : string, length : int, family : string, familyLength : int, size : float, weight : int32, style : int32) -> int ![]
 extern ferro_text_layout_set_brush (layout : int, brush : int) -> int32 ![]
@@ -26,6 +29,14 @@ extern ferro_text_layout_width (layout : int) -> float ![]
 extern ferro_release (object : int) -> int32 ![]
 
 extern clock_gettime_nsec_np (clockId : int32) -> int ![]
+extern fopen (path : string, mode : string) -> Ptr ![]
+extern fseek (stream : Ptr, offset : int, whence : int32) -> int32 ![]
+extern ftell (stream : Ptr) -> int ![]
+extern fread (buf : Ptr, size : int, count : int, stream : Ptr) -> int ![]
+extern fclose (stream : Ptr) -> int32 ![]
+extern malloc (size : int) -> Ptr ![]
+extern free (ptr : Ptr) ![]
+extern osprey_ffi_is_null (p : Ptr) -> int ![]
 
 extern CFURLCreateFromFileSystemRepresentation (allocator : Ptr, path : string, length : int, directory : bool) -> Ptr
 extern CTFontManagerRegisterFontsForURL (url : Ptr, scope : int, errors : Ptr) -> bool
@@ -37,6 +48,11 @@ scopeProcess = 1
 // `FERRO_SIGNAL_I64` and `FERRO_PROPERTY_AFFECTS_RENDER` of `ferroui.h`.
 signalI64 = 1
 affectsRender = 4
+// `FERRO_INTERPOLATION_HIGH` of `ferroui.h`.
+interpHigh = 4
+// `SEEK_SET` (0) and `SEEK_END` (2) of `<stdio.h>`.
+seekSet = 0
+seekEnd = 2
 // Apple `CLOCK_REALTIME` (0) and `CLOCK_UPTIME_RAW` (8).
 clockRealtime = 0
 clockUptimeRaw = 8

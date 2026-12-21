@@ -4,19 +4,28 @@
 namespace flutter_ferroui
 
 import flutter_ferroui_app
+import flutter_ferroui_paint
 import flutter_ferroui_sink
 import flutter_ferroui_view
 
 mut served = flutter_ferroui_app::unserved ()
 mut kept = flutter_ferroui_app::unrecorded ()
+mut images = flutter_ferroui_paint::emptyImages ()
 mut snap = flutter_ferroui_view::empty ()
 mut host = flutter_ferroui_app::emptyHost ()
 
 runFrame (w, h, tapped, x, y, motion) =
     handle flutter_ferroui_sink::KeepOps
-        keepOps next => kept := flutter_ferroui_app::replaced (kept, next)
+        keepOps next =>
+            kept := flutter_ferroui_app::replaced (kept, next)
+            images := flutter_ferroui_paint::pruneImages (images, next.ops)
     handle flutter_ferroui_sink::KeepSnap
         keepSnap next => snap := next
+    handle flutter_ferroui_paint::ImageCache
+        getImage asset =>
+            got = flutter_ferroui_paint::cachedBitmap (images, served.folder, asset)
+            images := got.cache
+            got.bitmapId
     flutter_ferroui_view::frame (served, snap, w, h, tapped, x, y, motion)
 
 setHost next =
@@ -27,7 +36,6 @@ setHost next =
 
 drawNow (tapped, x, y) = dispatch (tapped, x, y, 0.0, 0.0, false)
 
-drag : (float, float, int) -> int
 drag (dx, dy, moving) = dispatch (false, 0.0, 0.0, dx, dy, moving == 1)
 
 dispatch (tapped, x, y, dx, dy, moving) =

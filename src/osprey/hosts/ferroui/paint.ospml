@@ -6,7 +6,98 @@ import ferroui
 import flutter_ferroui_text
 import flutter_ferroui_shapes
 
-type Op = Fill(x : float, y : float, w : float, h : float, radius : float, brush : int) | Stroke(x : float, y : float, w : float, h : float, radius : float, pen : int) | Cast(x : float, y : float, w : float, h : float, radius : float, argb : int, fall : float, blur : float, spread : float) | Oval(x : float, y : float, w : float, h : float, brush : int) | Glyphs(layout : int, x : float, top : float)
+type Op = Fill(x : float, y : float, w : float, h : float, radius : float, brush : int) | Stroke(x : float, y : float, w : float, h : float, radius : float, pen : int) | Cast(x : float, y : float, w : float, h : float, radius : float, argb : int, fall : float, blur : float, spread : float) | Oval(x : float, y : float, w : float, h : float, brush : int) | Glyphs(layout : int, x : float, top : float) | Bitmap(bitmapId : int, x : float, y : float, w : float, h : float, opacity : float)
+
+// Bounded LRU cache of decoded PNG/JPG FerroUI bitmaps; unused handles above `maxCachedBitmaps` release at frame swap.
+effect ImageCache
+    getImage : string => int
+
+type ImageCacheState = ImageCacheState(handles : Map<string, int>, order : List<string>)
+type CachedBitmap = CachedBitmap(cache : ImageCacheState, bitmapId : int)
+type PruneAcc = PruneAcc(kept : List<string>, drop : int)
+
+maxCachedBitmaps = 14
+
+emptyImages () = ImageCacheState(handles = {}, order = [])
+
+// Decodes an encoded PNG/JPG file at `path` via `ferro_bitmap_decode`, returning its FerroUI handle or 0.
+decodeFile path =
+    stream = ferroui::fopen (path, "rb")
+    match ferroui::osprey_ffi_is_null stream == 0
+        false => 0
+        true => decodeStream stream
+
+decodeStream stream =
+    _ = ferroui::fseek (stream, 0, toInt32 ferroui::seekEnd)
+    size = ferroui::ftell stream
+    _ = ferroui::fseek (stream, 0, toInt32 ferroui::seekSet)
+    match size > 0
+        false =>
+            _ = ferroui::fclose stream
+            0
+        true => decodeBytes (stream, size)
+
+decodeBytes (stream, size) =
+    buf = ferroui::malloc size
+    match ferroui::osprey_ffi_is_null buf == 0
+        false =>
+            _ = ferroui::fclose stream
+            0
+        true =>
+            got = ferroui::fread (buf, 1, size, stream)
+            _ = ferroui::fclose stream
+            bitmapId = match got == size
+                true => ferroui::ferro_bitmap_decode (buf, size, toInt32 0)
+                false => 0
+            ferroui::free buf
+            bitmapId
+
+// Loads `asset` from `folder/asset` via `ferro_bitmap_decode`.
+loadAsset (folder, asset) = match length folder > 0
+    true => decodeFile "${folder}/${asset}"
+    false => 0
+
+touchKey (order, key) = listAppend (filterList (order, \k => k != key), key)
+
+rebuildHandles (handles, keys) = foldList (keys, {}, \(acc, key) => copyHandle (handles, acc, key))
+
+copyHandle (src, dst, key) = match mapGet (src, key)
+    Success h => mapSet (dst, key, h)
+    Error _ => dst
+
+// Returns the cached bitmap handle for `asset`, decoding on miss and refreshing its LRU position.
+cachedBitmap (cur, folder, asset) = match mapGet (cur.handles, asset)
+    Success h => CachedBitmap(cache = ImageCacheState(handles = cur.handles, order = touchKey (cur.order, asset)), bitmapId = h)
+    Error _ =>
+        h = loadAsset (folder, asset)
+        match h > 0
+            true => CachedBitmap(cache = ImageCacheState(handles = mapSet (cur.handles, asset, h), order = touchKey (cur.order, asset)), bitmapId = h)
+            false => CachedBitmap(cache = cur, bitmapId = 0)
+
+opUsesHandle (op, bitmapId) = match op
+    Bitmap h _ _ _ _ _ => h == bitmapId
+    _ => false
+
+inOps (ops, bitmapId) = foldList (ops, false, \(used, op) => used || opUsesHandle (op, bitmapId))
+
+pruneStep (cur, ops, acc, key) = match acc.drop <= 0
+    true => PruneAcc(kept = listAppend (acc.kept, key), drop = 0)
+    false => match mapGet (cur.handles, key)
+        Success h => match inOps (ops, h)
+            true => PruneAcc(kept = listAppend (acc.kept, key), drop = acc.drop)
+            false =>
+                _ = ferroui::ferro_release h
+                PruneAcc(kept = acc.kept, drop = satSub (acc.drop, 1))
+        Error _ => PruneAcc(kept = acc.kept, drop = satSub (acc.drop, 1))
+
+// Releases oldest unused bitmaps above `maxCachedBitmaps` once `ops` has replaced the kept frame.
+pruneImages (cur, ops) =
+    excess = satSub (listLength cur.order, maxCachedBitmaps)
+    match excess <= 0
+        true => cur
+        false =>
+            pruned = foldList (cur.order, PruneAcc(kept = [], drop = excess), \(acc, key) => pruneStep (cur, ops, acc, key))
+            ImageCacheState(handles = rebuildHandles (cur.handles, pruned.kept), order = pruned.kept)
 
 // One of the two shadows Flutter's engine casts under a raised surface, as multiples of its elevation: how far it
 // falls, how much it grows, the sigma of its Gaussian edge, and its share of the colour's alpha in thousandths.
@@ -52,6 +143,12 @@ stroke (x, y, w, h, radius, width, argb) = match width <= 0.0 || intDiv (argb, 1
     false => [Stroke(x = x + width / 2.0, y = y + width / 2.0, w = max (0.0, w - width), h = max (0.0, h - width),
                      radius = max (0.0, radius - width / 2.0), pen = ferroui::ferro_draw_pen (argb, width))]
 
+bitmapOp (asset, x, y, w, h, opacity) = match opacity <= 0.0 || w <= 0.0 || h <= 0.0
+    true => []
+    false => match perform ImageCache.getImage asset
+        0 => []
+        bitmapId => [Bitmap(bitmapId = bitmapId, x = x, y = y, w = w, h = h, opacity = opacity)]
+
 // One shape recorded with `fonts`.
 recordShape (fonts, shape) = match shape
     flutter_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
@@ -59,12 +156,21 @@ recordShape (fonts, shape) = match shape
     flutter_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (fonts.ratio, x, y, w, h, radius, elevation, argb)
     flutter_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
     flutter_ferroui_shapes::TextShape run x y size argb => glyphs (flutter_ferroui_text::glyphs (fonts, run, x, y, size, argb))
+    flutter_ferroui_shapes::ImageShape asset x y w h opacity => bitmapOp (asset, x, y, w, h, opacity)
 
 // A laid-out run as ops.
 glyphs laid = mapList (laid.placed, \(placed) => Glyphs(layout = placed.layout, x = placed.x, top = laid.top))
 
 // Every shape of a frame, recorded with `fonts`.
 record (fonts, shapes) = foldList (shapes, [], \(recorded, shape) => listConcat (recorded, recordShape (fonts, shape)))
+
+drawBitmap (context, bitmapId, x, y, w, h, opacity) = match opacity < 1.0
+    true =>
+        _ = ferroui::ferro_draw_push_opacity (context, opacity)
+        rc = ferroui::ferro_draw_image (context, bitmapId, 0.0, 0.0, 0.0, 0.0, x, y, w, h, toInt32 ferroui::interpHigh)
+        _ = ferroui::ferro_draw_pop context
+        rc
+    false => ferroui::ferro_draw_image (context, bitmapId, 0.0, 0.0, 0.0, 0.0, x, y, w, h, toInt32 ferroui::interpHigh)
 
 // Draws one recorded op on `context`.
 draw (context, op) = match op
@@ -73,6 +179,7 @@ draw (context, op) = match op
     Cast x y w h radius argb fall blur spread => ferroui::ferro_draw_shadow (context, x, y, w, h, radius, 0, argb, 0.0, fall, blur, spread, false)
     Oval x y w h brush => ferroui::ferro_draw_ellipse (context, x, y, w, h, brush, 0)
     Glyphs layout x top => ferroui::ferro_draw_text_layout (context, layout, x, top)
+    Bitmap bitmapId x y w h opacity => drawBitmap (context, bitmapId, x, y, w, h, opacity)
 
 // Replays `ops` on `context`: how many drew, from a render callback.
 counted (context, drawn, op) = match draw (context, op) == 0

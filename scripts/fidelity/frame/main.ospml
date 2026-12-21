@@ -17,6 +17,7 @@ import frame
 import flutter::TextEngine
 
 mut kept = flutter_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
+mut images = flutter_ferroui_paint::emptyImages ()
 
 // The render callback of the view: replays the recorded frame.
 render : (Ptr, int, int) -> int32
@@ -41,7 +42,14 @@ request arguments = match arguments
 // Records the fixture, keeping its frame: the commands it drew, or an Error when it was refused.
 recordFixture (fonts, ask) =
     handle flutter_ferroui_sink::KeepOps
-        keepOps next => kept := next
+        keepOps next =>
+            kept := next
+            images := flutter_ferroui_paint::pruneImages (images, next.ops)
+    handle flutter_ferroui_paint::ImageCache
+        getImage asset =>
+            got = flutter_ferroui_paint::cachedBitmap (images, fonts.folder, asset)
+            images := got.cache
+            got.bitmapId
     handle TextEngine::TextMeasure
         measure q => flutter_ferroui_text::measure (fonts, q.text, q.family, q.weight, q.size, q.spacing)
     match frame::fixture (fonts, ask.fixture, ask.width, ask.height) >= 0

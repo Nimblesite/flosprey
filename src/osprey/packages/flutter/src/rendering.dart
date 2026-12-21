@@ -75,6 +75,17 @@ class DrawText extends DrawOp {
   const DrawText(this.x, this.y, this.fontSize, this.color, this.run);
 }
 
+/// Decoded asset image stretched into `(x, y, width, height)` at `opacity` (0..1).
+class DrawImage extends DrawOp {
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final String asset;
+  final double opacity;
+  const DrawImage(this.x, this.y, this.width, this.height, this.asset, this.opacity);
+}
+
 /// How a line is set: its `text`, or the icon glyph `codePoint` when that is not 0, in `fontFamily`
 /// at `weight`, with its baseline `baseline` below the top of the line box.
 class TextRun {
@@ -101,6 +112,8 @@ class RenderNode {
   final int borderColor;
   final double borderWidth;
   final TextRun? text;
+  final String? imageAsset;
+  final double opacity;
   final bool enabled;
   final bool checked;
   final List<RenderNode> children;
@@ -117,6 +130,8 @@ class RenderNode {
     this.borderColor = 0x00000000,
     this.borderWidth = 0.0,
     this.text,
+    this.imageAsset,
+    this.opacity = 1.0,
     this.enabled = false,
     this.checked = false,
     this.children = const [],
@@ -139,6 +154,8 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     borderColor: node.borderColor,
     borderWidth: node.borderWidth,
     text: node.text,
+    imageAsset: node.imageAsset,
+    opacity: node.opacity,
     enabled: node.enabled,
     checked: node.checked,
     children: node.children,
@@ -334,6 +351,30 @@ RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildC
     color: color ?? (ctx.iconColor ?? Colors.black),
     fontSize: dim,
     text: TextRun(text: '', codePoint: icon.codePoint, fontFamily: 'MaterialIcons', weight: 400, letterSpacing: 0.0, baseline: dim),
+  );
+}
+
+/// An asset image stretched into its requested `(width, height)` (or bounded constraints) at `opacity`.
+RenderNode _layoutImage(
+  Widget w,
+  String asset,
+  double? width,
+  double? height,
+  Animation<double>? opacity,
+  BoxConstraints constraints,
+) {
+  final defW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : constraints.minWidth;
+  final defH = constraints.maxHeight < 100000.0 ? constraints.maxHeight : constraints.minHeight;
+  final alpha = switch (opacity) {
+    Some(value: final a) => _clampRange(a.value, 0.0, 1.0),
+    null => 1.0,
+  };
+  return RenderNode(
+    widget: w,
+    kind: 'Image',
+    size: constrainSize(constraints, Size(width: width ?? defW, height: height ?? defH)),
+    imageAsset: asset,
+    opacity: alpha,
   );
 }
 
@@ -1172,6 +1213,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutText(widget, d, s, of, ta, sw, ctx, constraints),
     SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, null, null, ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
+    Image(asset: final path, width: final w, height: final h, opacity: final op) => _layoutImage(widget, path, w, h, op, constraints),
     FadeTransition(opacity: _, child: final ch) => _layoutOptional(ch, ctx, constraints),
     Center(child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, constraints),
     Align(alignment: final a, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, constraints),
@@ -1440,12 +1482,21 @@ List<DrawOp> _paintNode(RenderNode node, double ox, double oy, List<DrawOp> acc)
   final painted = switch (node.text) {
     // A node that carries text paints glyphs in its colour, never a box.
     Some(value: final run) => listAppend(acc, DrawText(x: x, y: y, fontSize: node.fontSize, color: node.color, run: run)),
-    null => _paintBox(node, x, y, acc),
+    null => _paintSurface(node, x, y, acc),
   };
   final withKids = foldList(node.children, painted, (ops, child) => _paintNode(child, x, y, ops));
   return node.borderWidth > 0.0 && node.borderColor != Colors.transparent
       ? listAppend(withKids, DrawStrokeRect(x: x, y: y, width: node.size.width, height: node.size.height, radius: node.radius, strokeWidth: node.borderWidth, color: node.borderColor))
       : withKids;
+}
+
+List<DrawOp> _paintSurface(RenderNode node, double x, double y, List<DrawOp> acc) {
+  return switch (node.imageAsset) {
+    Some(value: final path) => node.opacity > 0.0 && node.size.width > 0.0 && node.size.height > 0.0
+        ? listAppend(acc, DrawImage(x: x, y: y, width: node.size.width, height: node.size.height, asset: path, opacity: node.opacity))
+        : acc,
+    null => _paintBox(node, x, y, acc),
+  };
 }
 
 /// The box of a node: nothing when transparent, else its shadow when raised, then its rounded rectangle.
@@ -1469,6 +1520,7 @@ List<T> mapDrawOps<T>(
   T Function(double, double, double, double, double, double, int, int) onShadow,
   T Function(double, double, double, int, int) onCircle,
   T Function(TextRun, double, double, double, int, int) onText,
+  T Function(String, double, double, double, double, double, int) onImage,
 ) {
   return foldList(ops, <T>[], (shapes, op) {
     final depth = listLength(shapes);
@@ -1483,6 +1535,8 @@ List<T> mapDrawOps<T>(
         onCircle(cx, cy, r, c, depth),
       DrawText(x: final x, y: final y, fontSize: final sz, color: final c, run: final run) =>
         onText(run, x, y, sz, c, depth),
+      DrawImage(x: final x, y: final y, width: final w, height: final h, asset: final a, opacity: final op) =>
+        onImage(a, x, y, w, h, op, depth),
     });
   });
 }

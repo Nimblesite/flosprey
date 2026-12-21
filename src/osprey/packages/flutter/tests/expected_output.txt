@@ -23,3 +23,4 @@ tabs set 0: 0<-1
 tabs set 2: 2<-0
 started at 1, set 0: 0<-1
 one tab, set 0: 0<-0
+img: [img@assets/bg.png:0.0,0.0+300.0,200.0@1.0][img@assets/sun.png:12.0,24.0+64.0,48.0@0.5]
