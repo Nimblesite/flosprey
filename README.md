@@ -1,19 +1,19 @@
-<p align="center">
-  <a href="https://www.ospreylang.dev/"><img src="https://github.com/Nimblesite/osprey/raw/main/src/toolchain/website/src/assets/images/logo.png" alt="Osprey logo" height="96"></a>
-</p>
+<h1 align="center"><a href="https://flosprey.dev/"><img src="src/website/osprey.png" alt="" height="72"></a><br>Flosprey</h1>
+
+<p align="center"><b>A port of the Flutter™ framework for Osprey.</b><br>Osprey compiles Dart as a syntax flavor; <a href="https://github.com/wieslawsoltes/FerroUI">FerroUI</a> draws the frames. No Dart VM, no Flutter engine.</p>
 
 <p align="center">
-  <img src="docs/assets/readme-hero.svg" alt="Flosprey: the Flutter framework in Osprey's Dart flavor, compiled natively and checked by its own upstream tests" width="100%">
-</p>
-
-<p align="center">
-  <a href="https://www.ospreylang.dev/docs/flavors/"><b>Osprey flavors</b></a> ·
+  <a href="https://flosprey.dev/"><b>Website</b></a> ·
+  <a href="https://flosprey.dev/playground.html">Playground</a> ·
+  <a href="https://flosprey.dev/benchmarks.html">Benchmarks</a> ·
   <a href="docs/specs/flosprey.md">Spec</a> ·
   <a href="docs/plans/flosprey.md">Plan</a> ·
-  <a href="scripts/known-failures.txt">Known failures</a> ·
-  <a href="https://github.com/Nimblesite/osprey">Osprey language</a>
-  <br><sub><i>A port of the Flutter™ framework for Osprey. Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub>
+  <a href="https://www.ospreylang.dev/">Osprey language</a>
 </p>
+
+<p align="center"><img src="docs/assets/wonderous.gif" width="300" alt="Our Wonderous port, compiled by Osprey and drawn by FerroUI on the iOS Simulator: the Taj Mahal scene"></p>
+
+<p align="center"><sub>Our port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a> (MIT, © 2022 gskinner.com), independent of gskinner. <a href="src/website/captures.md">Capture record</a>.<br><i>Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub></p>
 
 <h2>What this is</h2>
 

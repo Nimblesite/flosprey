@@ -33,3 +33,7 @@ The four small examples use `xcrun simctl io booted screenshot`. For Wonderous, 
 Screenshots were resized proportionally to 600 pixels wide. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flosprey_wonderous/NOTICE.md).
 
 Run `shasum -a 256 -c captures.sha256` in this directory to check the published media against this capture set.
+
+## README animation
+
+[wonderous.gif](../../docs/assets/wonderous.gif) (SHA-256 `de64294d397bea74eb6bb3a84b9e1e3bb63839cdc5e49faf46922a1b18da7587`) comes from the same verified Wonderous bundle. It was converted from a 7.60-second `simctl io booted recordVideo` excerpt that starts at 22.40 seconds (H.264, 600 pixels wide, SHA-256 `84965b20bf8a2f6c540a5ae659e33f9d05b335da74e7ecf6ade59a530a0bab1d`), with `ffmpeg -vf "fps=15,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" -loop 0`. No frames were added or edited.
