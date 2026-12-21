@@ -2,14 +2,14 @@
 # [FLUTTER-BENCH] Startup time and frame rate of stock Flutter against the Osprey port on FerroUI's C ABI host.
 # Runs what `make _stock-flutter-bench` and scripts/bench/build.sh built (`make _bench` runs both of its own steps).
 # Runs alternate, BENCH_RUNS per side (default 10), each window's top-left corner at BENCH_X, BENCH_Y (screen
-# points) on the display BENCH_DISPLAY names. Each side's first frame is screenshotted and the Osprey shot scored
-# against Flutter's with the fidelity comparer. Writes docs/benchmarks/README.md and the screenshots.
+# points) on the display BENCH_DISPLAY names, for the apps BENCH_APPS lists (default: demo cards buttons wonderous).
+# Each side's first frame is screenshotted and the Osprey shot scored against Flutter's with the fidelity comparer.
+# Writes docs/benchmarks/README.md and the screenshots.
 
 class Config:
     runs: int
     x: str
     y: str
-    fonts: str
     display: str
 
 class Run:
@@ -100,7 +100,7 @@ def ignore(_pid: int, _kind: int, _data: str):
 def command(config: Config, side, app: str, report: str):
     settings = f"/usr/bin/env BENCH_OUT={report} BENCH_IDLE_MS=2500 BENCH_SECONDS=5 BENCH_X={config.x} BENCH_Y={config.y}"
     flutter = f"{settings} target/bench/flutter-{app}.app/Contents/MacOS/bench"
-    osprey = f"{settings} target/bench/osprey-{app} --title bench --fonts {config.fonts}"
+    osprey = f"{settings} target/bench/osprey-{app} --title bench --fonts target/bench/osprey-{app}-fonts"
     return flutter if side == "flutter" else osprey
 
 def firstFrame(report, tries):
@@ -252,6 +252,7 @@ def method(config: Config, where: str):
         f"Written by `scripts/bench/bench.py` (Python-flavor Osprey) on {where}. Other work shares the machine, so read medians and minimums. Every number is over {config.runs} runs per side, the sides alternating; the first run of each starts cold.",
         "",
         "- 🧩 **Same app, same pixels.** Stock Flutter runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. Stock Flutter's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.",
+        "- 🏛️ **Wonderous** is a whole app: stock Flutter runs gskinner's own Wonderous (90f5dc3, MIT), unmodified with its own look; Osprey runs the port, whose home screens follow that commit and whose other screens are still being ported, so its row compares the same app, not the same pixels. Wonderous's first frame is its own, before its data has loaded.",
         "- 🚀 **Startup** is from the moment the runner starts the process to the first frame rasterized (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU).",
         "- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (Flutter's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. Both sides pace frames by vsync, so frames/s is the display's refresh rate ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).",
     ]
@@ -275,9 +276,8 @@ def main():
 
 def benchAll():
     config = Config(runs=number(envOr("BENCH_RUNS", "10")), x=envOr("BENCH_X", "160"), y=envOr("BENCH_Y", "120"),
-                    fonts=trim(textOf("target/bench/fonts.txt")),
                     display=envOr("BENCH_DISPLAY", "the main display"))
     where = machine(config)
-    results = mapList(["demo", "cards", "buttons"], lambda app: bench(config, app))
+    results = mapList(words(envOr("BENCH_APPS", "demo cards buttons wonderous")), lambda app: bench(config, app))
     checked("docs/benchmarks/README.md", writeFile("docs/benchmarks/README.md", page(config, where, results)))
     return f"wrote docs/benchmarks/README.md ({where})"
