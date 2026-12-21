@@ -1,8 +1,9 @@
 # Notice
 
-`flutter_wonderous` is a Dart-flavor Osprey port inspired by **Wonderous** by gskinner (`gskinnerTeam/flutter-wonderous-app`).
+`flutter_wonderous` is a Dart-flavor Osprey port of selected screens from **Wonderous** by gskinner (`gskinnerTeam/flutter-wonderous-app`).
 
-- Upstream design, colour palette, and wonder structure: MIT License, Copyright (c) 2022 gskinner.com.
+- Original illustration layers, icons, photographs and textures under `assets/images` come from [the initial public release](https://github.com/gskinnerTeam/flutter-wonderous-app/tree/a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8/assets/images). Layout and animation code adapts `lib/ui/wonder_illustrations` and `lib/ui/screens/{home,editorial}` from the same revision. MIT License, Copyright (c) 2022 gskinner.com.
+- Upstream design and application code:
 - Osprey port and adaptations: MIT License, Copyright (c) 2026 NIMBLESITE PTY LTD, Australia.
 - Uses the `@osprey/flutter` widget API port (BSD-3-Clause upstream Flutter API). This project is not affiliated with, endorsed by, or sponsored by Google, the Flutter Authors, or gskinner.
 
