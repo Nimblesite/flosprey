@@ -1,0 +1,10 @@
+mlLabel count = match count == 1
+    true => "1 tap"
+    false => "${count} taps"
+
+mlTally () = Ui::stateful (Ui::View(
+    initial = 0,
+    show = mlLabel,
+    steps = [
+        Ui::Step(label = "+1", next = \(n) => satAdd (n, 1)),
+        Ui::Step(label = "Reset", next = \(_) => 0)]))

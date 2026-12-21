@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Flosprey</title>
+  <meta name="description" content="A port of the Flutter framework for Osprey.">
+  <link rel="icon" href="osprey.png">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap masthead">
+  <a class="brand" href="index.html"><img src="osprey.png" width="54" height="54" alt=""> <span>Flosprey</span></a>
+  <nav aria-label="Primary">
+    <a href="#wonderous">Wonderous</a>
+    <a href="wonderous.html">Try live</a>
+    <a href="#apps">Apps</a>
+    <a href="#flavors">Flavors</a>
+  </nav>
+  <a class="repo" href="https://github.com/Nimblesite/flosprey">GitHub <span aria-hidden="true">↗</span></a>
+</header>
+<main id="main">
+  <section class="hero wrap">
+    <div class="intro">
+      <p class="eyebrow"><span class="signal"></span> <code>@osprey/flosprey</code></p>
+      <h1>Flosprey</h1>
+      <p class="lead">A port of the Flutter™ framework for Osprey. Osprey compiles Dart as a syntax flavor. Flosprey covers parts of six framework layers, from foundation types to Material widgets.</p>
+      <div class="actions">
+        <a class="button" href="wonderous.html">Try Wonderous live <span aria-hidden="true">→</span></a>
+        <a class="link" href="#start">Get started <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="notice">Flutter and the related logo are trademarks of Google LLC.<br>We are not endorsed by or affiliated with Google LLC.</p>
+    </div>
+    <a class="art" href="#wonderous" aria-label="Explore the Wonderous port running on Osprey">
+      <span class="orbit"></span><span class="spark"></span>
+      <img class="print wall" src="screens/great_wall_of_china.png" alt="Great Wall among autumn leaves">
+      <img class="print rome" src="screens/colosseum.png" alt="Colosseum with red poppies">
+      <img class="print agra" src="screens/taj_mahal.png" alt="Taj Mahal and reflecting pool">
+      <span class="caption">Wonderous <span>on Osprey</span> <b aria-hidden="true">↘</b></span>
+    </a>
+  </section>
+  <section class="night" id="wonderous" aria-labelledby="wonder-heading">
+    <div class="wrap feature">
+      <div class="feature-copy">
+        <p class="eyebrow">Featured sample</p>
+        <h2 id="wonder-heading">Wonderous</h2>
+        <p class="lead">Explore all eight landmarks in our port of gskinner’s travel app. Run the WebAssembly build directly in your browser or inspect iOS Simulator captures below.</p>
+        <a class="link" href="wonderous.html">Try live in WebAssembly <span aria-hidden="true">→</span></a>
+        <a class="link" href="#apps">Watch recordings <span aria-hidden="true">↓</span></a>
+        <a class="link" href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_wonderous">View the source <span aria-hidden="true">↗</span></a>
+        <p class="credit">Artwork © 2022 gskinner.com · <a href="credits.html#wonderous">MIT licence</a></p>
+      </div>
+      <fieldset class="gallery">
+        <legend class="sr">Choose a screenshot from the Osprey port</legend>
+        <input type="radio" name="scene" class="sr" id="machu_picchu">
+        <label for="machu_picchu">
+          <img src="screens/machu_picchu.png" alt="">
+          <span>Machu Picchu</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="petra">
+        <label for="petra">
+          <img src="screens/petra.png" alt="">
+          <span>Petra</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="pyramids">
+        <label for="pyramids">
+          <img src="screens/pyramids.png" alt="">
+          <span>Pyramids of Giza</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="chichen_itza">
+        <label for="chichen_itza">
+          <img src="screens/chichen_itza.png" alt="">
+          <span>Chichen Itza</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="christ_the_redeemer" checked>
+        <label for="christ_the_redeemer">
+          <img src="screens/christ_the_redeemer.png" alt="">
+          <span>Christ the Redeemer</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="colosseum">
+        <label for="colosseum">
+          <img src="screens/colosseum.png" alt="">
+          <span>Colosseum</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="great_wall_of_china">
+        <label for="great_wall_of_china">
+          <img src="screens/great_wall_of_china.png" alt="">
+          <span>Great Wall of China</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="taj_mahal">
+        <label for="taj_mahal">
+          <img src="screens/taj_mahal.png" alt="">
+          <span>Taj Mahal</span>
+        </label>
+      </fieldset>
+    </div>
+  </section>
+  <section class="wrap section demos" id="apps" aria-labelledby="apps-heading">
+    <div class="section-head">
+      <div><p class="eyebrow">On the iOS Simulator</p><h2 id="apps-heading">See the port in action.</h2></div>
+      <p>Osprey compiled all five apps. <a href="https://ferroui.com">FerroUI</a> rendered the frames. Watch Wonderous in motion or open the source for a smaller example.</p>
+    </div>
+    <div class="films">
+      <figure>
+        <video controls playsinline preload="none" poster="screens/machu_picchu.png" aria-label="Wonderous landmark transitions" src="screens/wonderous.mp4"></video>
+        <figcaption><h3>From Peru to Agra</h3><p>Swipe from Machu Picchu to the Taj Mahal. A swipe up opens the story cover with its four navigation buttons.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls playsinline preload="none" poster="screens/timeline.png" aria-label="Scrolling through the Wonderous timeline" src="screens/timeline.mp4"></video>
+        <figcaption><h3>A timeline in Rio</h3><p>Scroll through the history of Christ the Redeemer. The five menu buttons stay in place as the timeline moves.</p></figcaption>
+      </figure>
+    </div>
+    <div class="samples">
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_calculator"><img loading="lazy" src="screens/calculator.png" alt="Number pad and arithmetic operators below a zero display">Calculator <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_counter"><img loading="lazy" src="screens/counter.png" alt="Initial count with decrement, reset and theme controls">Counter <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_stopwatch"><img loading="lazy" src="screens/stopwatch.png" alt="Stopped timer with start, lap and reset controls">Stopwatch <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_todo"><img loading="lazy" src="screens/todo.png" alt="Three tasks with active and completed filters">To-do <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+  <section class="flavors" id="flavors" aria-labelledby="flavor-heading">
+    <div class="wrap section">
+      <p class="eyebrow">Inside <code>@osprey/flosprey</code></p>
+      <h2 id="flavor-heading">One stateful widget.<br>Five syntax flavors.</h2>
+      <p class="lead">Dart is a syntax flavor of Osprey. The same stateful widget, a tally that counts taps, is written below in all five flavors. One project builds them together, then taps each one and checks what it paints.</p>
+      <div class="playground">
+        <fieldset class="tabs">
+          <legend class="sr">Compare Osprey syntax flavors</legend>
+          <input type="radio" name="code" id="dart" class="sr" checked><label for="dart">Dart</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><b>import</b> <i>'package:flutter/material.dart'</i>;
+
+<b>class</b> <strong>Tally</strong> <b>extends</b> <strong>StatefulWidget</strong> {
+  <b>const</b> <u>Tally</u>({<b>super</b>.key});
+
+  <small>@override</small>
+  <strong>State</strong>&lt;<strong>Tally</strong>&gt; <u>createState</u>() =&gt; <strong>TallyState</strong>();
+}
+
+<b>class</b> <strong>TallyState</strong> <b>extends</b> <strong>State</strong>&lt;<strong>Tally</strong>&gt; {
+  <strong>int</strong> count = 0;
+
+  <small>@override</small>
+  <strong>Widget</strong> <u>build</u>(<strong>BuildContext</strong> _context) =&gt; <strong>Column</strong>(children: [
+    <strong>Text</strong>(count == 1 ? <i>'1 tap'</i> : <i>'$count taps'</i>),
+    <strong>ElevatedButton</strong>(
+      onPressed: () =&gt; <u>setState</u>(() { count = count + 1; }),
+      child: <b>const</b> <strong>Text</strong>(<i>'+1'</i>),
+    ),
+    <strong>ElevatedButton</strong>(
+      onPressed: () =&gt; <u>setState</u>(() { count = 0; }),
+      child: <b>const</b> <strong>Text</strong>(<i>'Reset'</i>),
+    ),
+  ]);
+}
+
+<strong>Widget</strong> <u>tally</u>() =&gt; <b>const</b> <strong>Tally</strong>();</code></pre>
+            <a href="flavors/tally.dart">tally.dart ↗</a>
+          </div>
+          <input type="radio" name="code" id="ts" class="sr"><label for="ts">TypeScript</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><small>// osprey: flavor=typescript</small>
+<b>import</b> { stateful } <b>from</b> <i>"./ui"</i>;
+
+<b>function</b> <u>label</u>(count) {
+  <b>return</b> count === 1 ? <i>"1 tap"</i> : <i>`${count} taps`</i>;
+}
+
+<b>export function</b> <u>tally</u>() {
+  <b>return</b> <u>stateful</u>({
+    initial: 0,
+    show: label,
+    steps: [
+      { label: <i>"+1"</i>, next: (n) =&gt; <u>satAdd</u>(n, 1) },
+      { label: <i>"Reset"</i>, next: (_) =&gt; 0 },
+    ],
+  });
+}</code></pre>
+            <a href="flavors/tally.ts">tally.ts ↗</a>
+          </div>
+          <input type="radio" name="code" id="ml" class="sr"><label for="ml">ML</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><u>mlLabel</u> count = <b>match</b> count == 1
+    true =&gt; <i>"1 tap"</i>
+    false =&gt; <i>"${count} taps"</i>
+
+<u>mlTally</u> () = <strong>Ui</strong>::<u>stateful</u> (<strong>Ui</strong>::<strong>View</strong>(
+    initial = 0,
+    show = mlLabel,
+    steps = [
+        <strong>Ui</strong>::<strong>Step</strong>(label = <i>"+1"</i>, next = \(n) =&gt; <u>satAdd</u> (n, 1)),
+        <strong>Ui</strong>::<strong>Step</strong>(label = <i>"Reset"</i>, next = \(_) =&gt; 0)]))</code></pre>
+            <a href="flavors/TallyMl.ospml">TallyMl.ospml ↗</a>
+          </div>
+          <input type="radio" name="code" id="osp" class="sr"><label for="osp">Default</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><b>fn</b> <u>defaultLabel</u>(count) = <b>match</b> count == 1 {
+    true =&gt; <i>"1 tap"</i>
+    false =&gt; <i>"${count} taps"</i>
+}
+
+<b>fn</b> <u>defaultTally</u>() = <strong>Ui</strong>::<u>stateful</u>(<strong>Ui</strong>::<strong>View</strong> {
+    initial: 0,
+    show: defaultLabel,
+    steps: [
+        <strong>Ui</strong>::<strong>Step</strong> { label: <i>"+1"</i>, next: <b>fn</b>(n) =&gt; <u>satAdd</u>(n, 1) },
+        <strong>Ui</strong>::<strong>Step</strong> { label: <i>"Reset"</i>, next: <b>fn</b>(_) =&gt; 0 }
+    ]
+})</code></pre>
+            <a href="flavors/TallyDefault.osp">TallyDefault.osp ↗</a>
+          </div>
+          <input type="radio" name="code" id="py" class="sr"><label for="py">Python</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><small># osprey: flavor=python</small>
+<b>from</b> samples.Ui <b>import</b> stateful, View, Step
+
+__all__ = [<i>"tally"</i>]
+
+
+<b>def</b> <u>label</u>(count):
+    <b>return</b> <i>"1 tap"</i> <b>if</b> count == 1 <b>else</b> <i>f"{count} taps"</i>
+
+
+<b>def</b> <u>tally</u>():
+    <b>return</b> <u>stateful</u>(<strong>View</strong>(initial=0, show=label, steps=[
+        <strong>Step</strong>(label=<i>"+1"</i>, next=<b>lambda</b> n: <u>satAdd</u>(n, 1)),
+        <strong>Step</strong>(label=<i>"Reset"</i>, next=<b>lambda</b> _: 0),
+    ]))</code></pre>
+            <a href="flavors/tally.py">tally.py ↗</a>
+          </div>
+        </fieldset>
+        <div class="result tally-run"><span class="kicker">Tapped in all five</span>
+          <ol>
+            <li><b>0 taps</b></li>
+            <li>+1 → <b>1 tap</b></li>
+            <li>+1, +1 → <b>3 taps</b></li>
+            <li>Reset → <b>0 taps</b></li>
+          </ol>
+        </div>
+      </div>
+      <div class="prose">
+        <p>Dart declares a real <code>StatefulWidget</code> whose <code>setState</code> rebuilds it. TypeScript, Python, ML and default Osprey have no classes yet, so each describes its tally as data: a first count, a pure function from count to label, and a pure step for each button. <a href="flavors/ui.dart">The shared Ui module</a> turns that into one <code>StatefulWidget</code> that holds the count and calls <code>setState</code> with the step of the button tapped. Steps use <code>satAdd</code> because Osprey arithmetic is overflow-checked, and a widget callback may not fail.</p>
+        <p>The <a href="flavors/main.ospml">example project</a> mounts each tally with <a href="flavors/tally_test.dart">a small test driver</a>, taps <b>+1</b> three times and then <b>Reset</b> where they are painted, and checks the text after each tap. Breaking any flavor’s step or label fails its own line, and breaking the shared widget fails all four.</p>
+        <details><summary>What has been ported?</summary>
+          <p>The <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/packages/flosprey">@osprey/flosprey package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. The port draws frames through the <a href="https://ferroui.com">FerroUI</a> C API.</p>
+          <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/specs/flosprey.md">port specification</a> and <a href="https://github.com/Nimblesite/flosprey/blob/main/scripts/known-failures.txt">known failures</a> before migrating an app.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section class="wrap start" id="start">
+    <div class="prose">
+      <p class="eyebrow">Get started</p>
+      <h2>Run the app.</h2>
+      <p>On an Apple silicon Mac, install Git LFS, Xcode and the <a href="https://github.com/Nimblesite/flosprey#readme">build prerequisites</a>. The Make targets fetch the pinned Osprey compiler. The iOS target uses the simulator.</p>
+      <p>To verify all five widget examples, run <code>make _setup</code> and then <code>$(scripts/osprey-compiler.sh) src/website/flavors --run</code> from the repository root.</p>
+    </div>
+    <div class="terminal">
+      <div class="bar">Terminal <span>Shell</span></div>
+      <pre tabindex="0"><code>git clone -b wonderous-upstream \
+  https://github.com/Nimblesite/flosprey.git
+cd flosprey
+git lfs pull
+
+<span># Run on macOS</span>
+make wonderous-macos
+
+<span># Or launch the iOS Simulator</span>
+make wonderous-ios
+
+<span># Build the WebAssembly website locally</span>
+make _website</code></pre>
+    </div>
+  </section>
+</main>
+<footer class="wrap" id="credits">
+  <div class="byline"><a class="brand" href="https://www.ospreylang.dev/"><img src="osprey.png" alt="" width="48" height="48">Osprey</a> <span>© 2026 <a href="https://nimblesite.co">Nimblesite Pty Ltd</a></span></div>
+  <div class="legal">
+    <a href="credits.html#captures">Capture record</a> <a href="credits.html#project">Project licence</a>
+    <a href="credits.html#wonderous">Wonderous credits &amp; MIT licence</a>
+    <a href="credits.html#fonts">Font licences</a>
+    <a href="credits.html#framework">Framework licence</a>
+  </div>
+</footer>
+</body>
+</html>

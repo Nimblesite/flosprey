@@ -1,14 +1,22 @@
 # AGENTS.md 🐦
 
-**Osprey Flutter:** Flutter's framework ported to Osprey's Dart flavor (`@osprey/flutter`, `@osprey/flutter-test`, `go_router`, `url_launcher`, `window_size`), the upstream Dart packages they need, unchanged, four Flutter example apps and the unchanged Bookstore sample. It moved out of [osprey](https://github.com/Nimblesite/osprey), which keeps the Dart flavor itself (frontend, lowering and its tests).
+## Flutter Licensing
+- Obey all Flutter [TOS](https://docs.flutter.dev/tos) and [Brand Guidelines](https://docs.flutter.dev/brand), keeping the [representation correct](https://flutter.dev/brand).
+
+**Flosprey:** the Flutter framework ported to Osprey's Dart flavor (`@osprey/flosprey`, `@osprey/flosprey-test`, `go_router`, `url_launcher`, `window_size`), the upstream Dart packages they need, unchanged, four Flutter example apps and the unchanged Bookstore sample. It moved out of [osprey](https://github.com/Nimblesite/osprey), which keeps the Dart flavor itself (frontend, lowering and its tests).
 
 ⚠️ RUST BANNED. USE THE [FERROUI C ABI](https://github.com/wieslawsoltes/FerroUI?utm_source=fossshelf.com&utm_medium=referral&utm_campaign=directory&ref=fossshelf). Also see the Osprey Native repo for use of the FerroUI C Abi
 
 ⚠️ **Not affiliated with Flutter or Google.** Never write anything that implies endorsement, sponsorship or affiliation (the Flutter logo may only name the framework); BSD-3-Clause clause 3 forbids using Google's or the Flutter Authors' names to promote this project.
 
+## Website
+- All claims must be 100% verified
+- Never add images rendered from the original Dart Flutter apps. All screenshots must be rendered from the Osprey FerroUI apps
+- Honor all licenses STRICTLY
+
 ## 🎯 What this repository promises
-- 🧩 **Flutter's public API, verbatim** where the language allows; logic as close to upstream as possible. A difference is a plan item, never a silent rename
-- 📜 **Licences to the letter and beyond.** Upstream files stay byte-identical (`verify-vendored-upstreams.mjs`); each port keeps Flutter's BSD notice and credits the authors in `NOTICE.md`
+- 🧩 **The Flutter SDK's public API, verbatim** where the language allows; logic as close to upstream as possible. A difference is a plan item, never a silent rename
+- 📜 **Licences to the letter and beyond.** Upstream files stay byte-identical (`verify-vendored-upstreams.mjs`); each port keeps the Flutter SDK's BSD notice and credits the authors in `NOTICE.md`
 - ✅ **Upstream tests are the oracle.** Unmodified Flutter suites and Bookstore's own test, under GC and ARC
 - 🧾 **Honest red.** A check that fails on the released compiler is in `scripts/known-failures.txt` with its issue. Once it passes, CI is red until the line goes ([FLUTTER-CHECKS])
 

@@ -1,4 +1,4 @@
-# Osprey Flutter builds from this checkout alone, with released tools only: the compiler at scripts/osprey-version.
+# This repository builds from this checkout alone, with released tools only: the compiler at scripts/osprey-version.
 # App launchers are public; tooling targets start with `_`.
 SHELL = bash
 .DEFAULT_GOAL = _help
@@ -10,7 +10,7 @@ _IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios wonderous-ios
 _MACOS_APPS = demo-macos cards-macos buttons-macos
 _IOS_APPS = demo-ios cards-ios buttons-ios
 
-.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _clean \
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _website _wasm-test _clean \
 	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore _stock-flutter-bench
 
 # ⚠️ Every target here runs Osprey, except the `_stock-flutter-*` ones at the end: those run Google's real
@@ -27,16 +27,16 @@ todo-macos:
 ## wonderous-macos: Run Wonderous on macOS with FerroUI's C ABI.
 wonderous-macos:
 $(_MACOS_EXAMPLES): %-macos: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
+	FLOSPREY_APP=src/osprey/examples/flosprey_$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flosprey-macos.sh
 
 ## demo-macos: Run flutter create's counter app on macOS with FerroUI's C ABI.
 demo-macos:
-## cards-macos: Run Flutter's Card variants sample on macOS with FerroUI's C ABI.
+## cards-macos: Run the Flutter SDK's Card variants sample on macOS with FerroUI's C ABI.
 cards-macos:
-## buttons-macos: Run Flutter's FilledButton sample on macOS with FerroUI's C ABI.
+## buttons-macos: Run the Flutter SDK's FilledButton sample on macOS with FerroUI's C ABI.
 buttons-macos:
 $(_MACOS_APPS): %-macos: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="Flutter $* (FerroUI C ABI)" bash scripts/desktop/flutter-macos.sh
+	FLOSPREY_APP=scripts/fidelity/live/$* OSPREY_MACOS_TITLE="$* (FerroUI C ABI)" bash scripts/desktop/flosprey-macos.sh
 
 ## counter-ios: Run Counter on the iOS Simulator with FerroUI's C ABI.
 counter-ios:
@@ -49,16 +49,16 @@ todo-ios:
 ## wonderous-ios: Run Wonderous on the iOS Simulator with FerroUI's C ABI.
 wonderous-ios:
 $(_IOS_EXAMPLES): %-ios: _setup
-	OSPREY_FLUTTER_APP=src/osprey/examples/flutter_$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
+	FLOSPREY_APP=src/osprey/examples/flosprey_$* bash scripts/mobile/flosprey-ios.sh
 
 ## demo-ios: Run flutter create's counter app on the iOS Simulator with FerroUI's C ABI.
 demo-ios:
-## cards-ios: Run Flutter's Card variants sample on the iOS Simulator with FerroUI's C ABI.
+## cards-ios: Run the Flutter SDK's Card variants sample on the iOS Simulator with FerroUI's C ABI.
 cards-ios:
-## buttons-ios: Run Flutter's FilledButton sample on the iOS Simulator with FerroUI's C ABI.
+## buttons-ios: Run the Flutter SDK's FilledButton sample on the iOS Simulator with FerroUI's C ABI.
 buttons-ios:
 $(_IOS_APPS): %-ios: _setup
-	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
+	FLOSPREY_APP=scripts/fidelity/live/$* bash scripts/mobile/flosprey-ios.sh
 
 ## _help: List the targets.
 _help:
@@ -75,7 +75,7 @@ _lint: _setup
 
 ## _host: Build the native FerroUI host (C ABI) with the counter app for macOS, warnings as errors.
 _host: _setup
-	BUILD_ONLY=1 bash scripts/desktop/flutter-macos.sh
+	BUILD_ONLY=1 bash scripts/desktop/flosprey-macos.sh
 
 ## _test: Suites under GC (with coverage) and ARC and project checks, against scripts/known-failures.txt. ONLY="go_router" narrows it.
 _test: _setup
@@ -97,6 +97,14 @@ _bench: _setup
 	bash scripts/bench/build.sh
 	bash scripts/desktop/paced.sh
 	"$(_COMPILER)" scripts/bench/bench.py --run
+
+## _website: Build the publishable static website with Wonderous WebAssembly into target/website.
+_website: _setup
+	bash scripts/website/build.sh target/website
+
+## _wasm-test: Compile Wonderous for WebAssembly (ARC) and run its end-to-end interaction test.
+_wasm-test: _setup
+	bash scripts/tests/wasm-wonderous-test.sh "$(_COMPILER)"
 
 ## _clean: Delete everything the build writes.
 _clean:

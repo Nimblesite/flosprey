@@ -1,0 +1,44 @@
+// [FLUTTER-WASM-HOST] Encodes `@osprey/flosprey` `DrawOp`s directly into tab-separated records and streams them to the
+// browser canvas host over `osprey_web.command`, then signals end-of-frame on `osprey_web.render`.
+namespace flutter_wasm_encode
+
+import flutter::Rendering
+import flosprey_ferroui_shapes
+import flutter_wasm_bridge
+
+row (tag, cols) = foldList (cols, tag, \(acc, col) => "${acc}\t${col}")
+
+nums xs = mapList (xs, toString)
+
+box (tag, x, y, w, h, tail) = row (tag, listConcat (nums [x, y, w, h], tail))
+
+stopText (colors, stops, i, count) = match listGet (colors, i)
+    Success ink => "${toString (flosprey_ferroui_shapes::stopOffset (stops, i, count))}:${toString ink.value}"
+    Error _ => ""
+
+joinComma (acc, part) = match length acc == 0
+    true => part
+    false => "${acc},${part}"
+
+gradientStops g =
+    count = listLength g.colors
+    foldList (toList (range (0, count)), "", \(acc, i) => joinComma (acc, stopText (g.colors, g.stops, i, count)))
+
+sendLine line = flutter_wasm_bridge::emit line
+
+// Streams every `DrawOp` of a frame to the browser host and returns the emitted command count.
+stream (ops, scheduled) =
+    _ = sendLine "B"
+    sent = Rendering::mapDrawOps (
+        ops,
+        \(x, y, w, h, r, argb, _) => sendLine (box ("R", x, y, w, h, [toString r, toString argb])),
+        \(x, y, w, h, r, sw, argb, _) => sendLine (box ("S", x, y, w, h, listConcat (nums [r, sw], [toString argb]))),
+        \(x, y, w, h, r, elev, argb, _) => sendLine (box ("H", x, y, w, h, listConcat (nums [r, elev], [toString argb]))),
+        \(cx, cy, r, argb, _) => sendLine (row ("O", listConcat (nums [cx, cy, r], [toString argb]))),
+        \(run, x, y, sz, argb, _) => sendLine (row ("T", listConcat (nums [x, y, sz], listConcat (nums [argb, run.codePoint, run.weight], listConcat (nums [run.letterSpacing, run.baseline], [run.fontFamily, run.text]))))),
+        \(p, x, y, w, h, op, _) => sendLine (box ("I", x, y, w, h, listConcat (nums [op], listConcat (nums [p.color, p.blend, p.fit, p.repeat], listConcat (nums [p.alignX, p.alignY], [p.asset]))))),
+        \(g, x, y, w, h, r, _) => sendLine (box ("G", x, y, w, h, listConcat (nums [r, g.begin.x, g.begin.y, g.end.x, g.end.y], [gradientStops g]))),
+        \(l, _) => sendLine (row ("L", listConcat (nums [l.kind], listConcat (nums [l.a, l.b, l.c, l.d, l.e, l.f, l.g, l.h], [toString l.color]))))
+    )
+    _ = flutter_wasm_bridge::finish scheduled
+    listLength sent

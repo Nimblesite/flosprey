@@ -3,6 +3,7 @@
 #include "host.h"
 #include <dispatch/dispatch.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static bool runtime_ready;
 static void (*finish)(int status);
@@ -17,47 +18,96 @@ static void after(double seconds, dispatch_block_t block) {
 }
 
 static FerroStatus render(__unused void *data, __unused FerroHandle object, int64_t context) {
-    int64_t action = osprey_flutter_ferroui_render(context);
-    if (action > 0) after(action / 1000.0, ^{ osprey_flutter_ferroui_benchMeasure(); });
-    else if (action == -1) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_benchNext(); });
+    int64_t action = osprey_flosprey_ferroui_render(context);
+    if (action > 0) after(action / 1000.0, ^{ osprey_flosprey_ferroui_benchMeasure(); });
+    else if (action == -1) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_benchNext(); });
     else if (action == -2 && finish) finish(0);
     return FERRO_OK;
 }
 
 static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int32_t kind, double x, double y,
                            __unused int64_t modifiers) {
-    if (kind != FERRO_POINTER_RELEASED) return FERRO_OK;
-    dispatch_async(dispatch_get_main_queue(), ^{ osprey_flutter_ferroui_tap(x, y); });
+    static double start_x, start_y;
+    static bool down, dragged;
+    if (kind == FERRO_POINTER_PRESSED) {
+        start_x = x;
+        start_y = y;
+        down = true;
+        dragged = false;
+        return 1;
+    }
+    if (!down) return FERRO_OK;
+    double dx = x - start_x, dy = y - start_y;
+    bool moving = kind == FERRO_POINTER_MOVED;
+    down = moving;
+    dragged |= dx * dx + dy * dy >= 18 * 18;
+    if (dragged) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(dx, dy, moving); });
+    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_tap(x, y); });
     return 1;
 }
 
 bool host_start(const char *folder, double ratio) {
-    return ensure_osprey() && osprey_flutter_ferroui_start(folder, ratio) == 0;
+    return ensure_osprey() && osprey_flosprey_ferroui_start(folder, ratio) == 0;
 }
 
 void host_show(FerroHandle view) {
-    int64_t cls = ferro_class_register("FlutterView", -1, FERRO_BASE_CONTROL);
+    int64_t cls = ferro_class_register("FlospreyView", -1, FERRO_BASE_CONTROL);
     ferro_class_on_render(cls, render);
     ferro_class_on_pointer(cls, pointer);
-    osprey_flutter_ferroui_attach(view, cls);
+    osprey_flosprey_ferroui_attach(view, cls);
 }
 
-void host_resize(double w, double h, double t) { osprey_flutter_ferroui_resize(w, h, t); }
+void host_resize(double w, double h, double t) { osprey_flosprey_ferroui_resize(w, h, t); }
 
 static void smoke(int64_t step, int64_t taps) {
     after(step == 0 ? 1.5 : 0.7, ^{
-        int64_t more = osprey_flutter_ferroui_smoke(step, taps);
+        int64_t more = osprey_flosprey_ferroui_smoke(step, taps);
         fflush(stdout);
         if (more > 0) smoke(step + 1, taps);
         else if (finish) finish(0);
     });
 }
 
-bool host_benchmarking(void) { return ensure_osprey() && osprey_flutter_ferroui_benchmarking() != 0; }
+bool host_benchmarking(void) { return ensure_osprey() && osprey_flosprey_ferroui_benchmarking() != 0; }
 
 void host_drive(const char *name, void (*done)(int status)) {
     finish = done;
-    int64_t taps = osprey_flutter_ferroui_smokeTaps(name);
+    int64_t taps = osprey_flosprey_ferroui_smokeTaps(name);
     if (taps >= 0) smoke(0, taps);
-    if (host_benchmarking()) osprey_flutter_ferroui_benchStart();
+    if (host_benchmarking()) osprey_flosprey_ferroui_benchStart();
+}
+
+// The Apple app ABI cannot pass FerroGradientStop or FerroBuffer by value.
+void *host_stops(int64_t count) {
+    return count >= 2 && count <= INT32_MAX ? calloc((size_t)count, sizeof(FerroGradientStop)) : NULL;
+}
+
+bool host_set_stop(void *stops, int64_t count, int64_t index, double offset, int64_t argb) {
+    if (!stops || index < 0 || index >= count) return false;
+    ((FerroGradientStop *)stops)[index] = (FerroGradientStop){ offset, argb };
+    return true;
+}
+
+int64_t host_tint_bitmap(int64_t bitmap, int64_t argb, int32_t blend_mode) {
+    FerroBuffer buf = { .layout = FERRO_BUFFER_LAYOUT };
+    int64_t lock = ferro_buffer_lock((FerroHandle)bitmap, FERRO_BUFFER_READ_WRITE, &buf);
+    if (lock <= 0) return bitmap;
+    uint32_t ta = (uint32_t)((argb >> 24) & 0xFF), tr = (uint32_t)((argb >> 16) & 0xFF);
+    uint32_t tg = (uint32_t)((argb >> 8) & 0xFF), tb = (uint32_t)(argb & 0xFF);
+    bool bgra = buf.format == FERRO_PIXEL_BGRA8888, premul = buf.alpha == FERRO_ALPHA_PREMUL;
+    for (int32_t y = 0; y < buf.height; y++) {
+        uint8_t *row = (uint8_t *)buf.data + (size_t)y * (size_t)buf.stride;
+        for (int32_t x = 0; x < buf.width; x++) {
+            uint8_t *p = row + (size_t)x * 4;
+            uint32_t a = p[3], out_a = (ta * a + 127) / 255;
+            uint32_t r = bgra ? p[2] : p[0], g = p[1], b = bgra ? p[0] : p[2];
+            uint32_t out_r = blend_mode == 1 ? (((r * tr + 127) / 255) * ta + 127) / 255 : (premul ? (tr * out_a + 127) / 255 : tr);
+            uint32_t out_g = blend_mode == 1 ? (((g * tg + 127) / 255) * ta + 127) / 255 : (premul ? (tg * out_a + 127) / 255 : tg);
+            uint32_t out_b = blend_mode == 1 ? (((b * tb + 127) / 255) * ta + 127) / 255 : (premul ? (tb * out_a + 127) / 255 : tb);
+            p[0] = (uint8_t)(bgra ? out_b : out_r); p[1] = (uint8_t)out_g;
+            p[2] = (uint8_t)(bgra ? out_r : out_b); p[3] = (uint8_t)out_a;
+        }
+    }
+    ferro_buffer_release(lock);
+    return bitmap;
 }

@@ -8,3 +8,6 @@ demo-1 360 640
 demo-2 360 640
 cards 360 640
 buttons 360 640
+wondertype 360 640
+layers 360 640
+images 360 640

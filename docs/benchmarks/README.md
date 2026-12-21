@@ -1,12 +1,12 @@
-# ⏱️ Startup and frame rate: stock Flutter and the Osprey port
+# ⏱️ Startup and frame rate: the stock Flutter™ SDK and the Osprey port
 
-> Osprey Flutter is not affiliated with, endorsed or sponsored by Flutter or Google.
+> Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.
 
 Written by `scripts/bench/bench.py` (Python-flavor Osprey) on Mac16,6 (Apple M4 Max), macOS 26.7.1, Flutter 3.47.4 • channel stable • https://github.com/flutter/flutter.git, Osprey v0.46.3, on the built-in Liquid Retina XDR display (120 Hz); 5-minute load average 5.87 at the start. Other work shares the machine, so read medians and minimums. Every number is over 10 runs per side, the sides alternating; the first run of each starts cold.
 
-- 🧩 **Same app, same pixels.** Stock Flutter runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. Stock Flutter's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.
+- 🧩 **Same app, same pixels.** The stock Flutter SDK runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. The stock SDK build's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.
 - 🚀 **Startup** is from the moment the runner starts the process to the first frame rasterized (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU).
-- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (Flutter's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. Flutter's frames are paced by vsync, so its frames/s is the refresh rate; the Osprey host draws back to back, unpaced, so its frames/s swings with the presentation queue. *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).
+- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (the Flutter SDK's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. The Flutter SDK's frames are paced by vsync, so its frames/s is the refresh rate; the Osprey host draws back to back, unpaced, so its frames/s swings with the presentation queue. *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).
 
 ## 🚀 Startup (ms to first frame)
 
@@ -29,7 +29,7 @@ Written by `scripts/bench/bench.py` (Python-flavor Osprey) on Mac16,6 (Apple M4 
 
 ## 📸 The same pixels
 
-Each side's first frame, screenshotted from its window; *difference* is the comparer's map against Flutter's frame (CIEDE2000, tolerance 2, the fidelity gate's).
+Each side's first frame, screenshotted from its window; *difference* is the comparer's map against the Flutter SDK's frame (CIEDE2000, tolerance 2, the fidelity gate's).
 
 ### demo: 99.751% of pixels within dE 2, worst dE 23.99; 0 glyphs, ink at most 0.00 px off
 

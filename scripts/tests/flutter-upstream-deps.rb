@@ -13,7 +13,7 @@ class PinnedFlutterPackages
     @revision = revision
     @cache = cache
     @locked = YAML.safe_load(git_show('pubspec.lock')).fetch('packages')
-    @roots = { 'flutter_upstream_suite' => '.' }
+    @roots = { 'upstream_suite' => '.' }
     @excludes = load_excludes(ENV['FLUTTER_EXCLUDE_FILES'].to_s)
     @includes = load_excludes(ENV['FLUTTER_INCLUDE_FILES'].to_s)
   end

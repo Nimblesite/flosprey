@@ -5,11 +5,19 @@
 #import <UIKit/UIKit.h>
 #include "host.h"
 
-@interface FlutterHostController : UIViewController
+@interface FlospreyHostController : UIViewController
 @property(nonatomic) FerroHandle ferroView;
 @end
 
-@implementation FlutterHostController
+@implementation FlospreyHostController
+- (BOOL)edgeToEdge {
+    return [[NSBundle.mainBundle objectForInfoDictionaryKey:@"FlospreyEdgeToEdge"] boolValue];
+}
+
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return self.edgeToEdge ? UIStatusBarStyleLightContent : UIStatusBarStyleDefault;
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.ferroView = ferro_view_create((__bridge void *)self.view, FERRO_VIEW_UIVIEW);
@@ -20,28 +28,28 @@
     [super viewDidLayoutSubviews];
     CGSize size = self.view.bounds.size;
     ferro_view_set_bounds(self.ferroView, 0, 0, size.width, size.height);
-    host_resize(size.width, size.height, self.view.safeAreaInsets.top);
+    host_resize(size.width, size.height, self.edgeToEdge ? 0 : self.view.safeAreaInsets.top);
 }
 @end
 
-@interface FlutterSceneDelegate : UIResponder <UIWindowSceneDelegate>
+@interface FlospreySceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property(nonatomic, strong) UIWindow *window;
 @end
 
-@implementation FlutterSceneDelegate
+@implementation FlospreySceneDelegate
 - (void)scene:(UIScene *)scene willConnectToSession:(__unused UISceneSession *)session
       options:(__unused UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
-    self.window.rootViewController = [FlutterHostController new];
+    self.window.rootViewController = [FlospreyHostController new];
     [self.window makeKeyAndVisible];
     host_drive("OSPREY_IOS_SMOKE_TAPS", NULL);
 }
 @end
 
-@interface FlutterHostDelegate : UIResponder <UIApplicationDelegate>
+@interface FlospreyHostDelegate : UIResponder <UIApplicationDelegate>
 @end
 
-@implementation FlutterHostDelegate
+@implementation FlospreyHostDelegate
 - (BOOL)application:(__unused UIApplication *)application
     didFinishLaunchingWithOptions:(__unused NSDictionary *)options {
     // The Material fonts sit beside the executable in the bundle.
@@ -51,6 +59,6 @@
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
-        return UIApplicationMain(argc, argv, nil, NSStringFromClass(FlutterHostDelegate.class));
+        return UIApplicationMain(argc, argv, nil, NSStringFromClass(FlospreyHostDelegate.class));
     }
 }

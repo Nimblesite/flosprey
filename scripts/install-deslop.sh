@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The deslop duplication gate scripts/lint.sh runs, at the release it pins, SHA-256 verified, into <dir>.
-# Caches the verified archive in ~/.cache/osprey-flutter/deslop so CI and local runs reuse it.
+# Caches the verified archive in ~/.cache/flosprey/deslop so CI and local runs reuse it.
 # Usage: scripts/install-deslop.sh <dir>
 set -euo pipefail
 version=0.53.2
@@ -14,7 +14,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 asset="deslop-$version-$target.tar.gz"
 url="https://github.com/Nimblesite/Deslop/releases/download/v$version/$asset"
-cache="$HOME/.cache/osprey-flutter/deslop"
+cache="$HOME/.cache/flosprey/deslop"
 archive="$cache/$asset"
 mkdir -p "$cache"
 verify() {

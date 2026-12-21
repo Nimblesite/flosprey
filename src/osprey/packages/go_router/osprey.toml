@@ -1,11 +1,11 @@
 [package]
 name = "@osprey/go-router"
 license = "MIT AND BSD-3-Clause"
-summary = "Declarative router for @osprey/flutter ported from flutter/packages go_router-16.3.0 (BSD-3-Clause)"
+summary = "Declarative router for @osprey/flosprey ported from flutter/packages go_router-16.3.0 (BSD-3-Clause)"
 keywords = ["dart", "flutter", "router"]
 
 [dependencies]
-"@osprey/flutter" = { epoch = 1, min_release = 1 }
+"@osprey/flosprey" = { epoch = 1, min_release = 1 }
 
 [project]
 name = "go-router"

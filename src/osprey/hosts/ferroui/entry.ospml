@@ -1,79 +1,95 @@
 // [FLUTTER-RENDERER-HOST] The one entry of every FerroUI app: the exports the thin native shell calls (native/host.h).
 // The compiler allows `mut` cells only in the entry source, written only in its handler arms, so the served fonts,
-// kept frame, app state and host viewport/benchmark state live here; each app's `flutter_ferroui_view` draws its frame.
-namespace flutter_ferroui
+// kept frame, app state and host viewport/benchmark state live here; each app's `flosprey_ferroui_view` draws its frame.
+namespace flosprey_ferroui
 
-import flutter_ferroui_app
-import flutter_ferroui_sink
-import flutter_ferroui_view
+import flosprey_ferroui_app
+import flosprey_ferroui_paint
+import flosprey_ferroui_sink
+import flosprey_ferroui_view
 
-mut served = flutter_ferroui_app::unserved ()
-mut kept = flutter_ferroui_app::unrecorded ()
-mut snap = flutter_ferroui_view::empty ()
-mut host = flutter_ferroui_app::emptyHost ()
+mut served = flosprey_ferroui_app::unserved ()
+mut kept = flosprey_ferroui_app::unrecorded ()
+mut images = flosprey_ferroui_paint::emptyImages ()
+mut snap = flosprey_ferroui_view::empty ()
+mut host = flosprey_ferroui_app::emptyHost ()
 
-runFrame (w, h, tapped, x, y) =
-    handle flutter_ferroui_sink::KeepOps
-        keepOps next => kept := flutter_ferroui_app::replaced (kept, next)
-    handle flutter_ferroui_sink::KeepSnap
+runFrame (w, h, tapped, x, y, motion) =
+    handle flosprey_ferroui_sink::KeepOps
+        keepOps next =>
+            kept := flosprey_ferroui_app::replaced (kept, next)
+            images := flosprey_ferroui_paint::pruneImages (images, next.ops)
+    handle flosprey_ferroui_sink::KeepSnap
         keepSnap next => snap := next
-    flutter_ferroui_view::frame (served, snap, w, h, tapped, x, y)
+    handle flosprey_ferroui_paint::ImageCache
+        getImage asset =>
+            got = flosprey_ferroui_paint::cachedBitmap (images, served.folder, asset)
+            images := got.cache
+            got.bitmapId
+    flosprey_ferroui_view::frame (served, snap, w, h, tapped, x, y, motion)
 
 setHost next =
-    handle flutter_ferroui_app::KeepHost
+    handle flosprey_ferroui_app::KeepHost
         keepHost value => host := value
-    _ = perform flutter_ferroui_app::KeepHost.keepHost next
+    _ = perform flosprey_ferroui_app::KeepHost.keepHost next
     0
 
-drawNow (tapped, x, y) =
+drawNow (tapped, x, y) = dispatch (tapped, x, y, 0.0, 0.0, false)
+
+drag (dx, dy, moving) = dispatch (false, 0.0, 0.0, dx, dy, moving == 1)
+
+dispatch (tapped, x, y, dx, dy, moving) =
     v = host.view
     match v.width > 0.0 && v.height > v.top
         false => 0
         true =>
-            started = flutter_ferroui_app::uptimeNs ()
-            drawn = runFrame (v.width, v.height - v.top, tapped, x, y - v.top)
-            elapsed = satSub (flutter_ferroui_app::uptimeNs (), started)
-            _ = setHost (flutter_ferroui_app::bump (flutter_ferroui_app::withBuild (host, elapsed)))
+            started = flosprey_ferroui_app::uptimeNs ()
+            motion = flosprey_ferroui_app::Motion(ms = intDiv (started, 1000000), dx = dx, dy = dy, moving = moving)
+            drawn = runFrame (v.width, v.height - v.top, tapped, x, y - v.top, motion)
+            elapsed = satSub (flosprey_ferroui_app::uptimeNs (), started)
+            _ = setHost (flosprey_ferroui_app::bump (flosprey_ferroui_app::withBuild (host, elapsed)))
             drawn
 
 start (folder, ratio) =
-    handle flutter_ferroui_app::KeepFonts
+    handle flosprey_ferroui_app::KeepFonts
         keepFonts next => served := next
-    flutter_ferroui_app::start (folder, ratio)
+    flosprey_ferroui_app::start (folder, ratio)
 
-attach (view, cls) = setHost (flutter_ferroui_app::attach (host, view, cls))
+attach (view, cls) = setHost (flosprey_ferroui_app::attach (host, view, cls))
 
 resize (w, h, top) =
-    _ = setHost (flutter_ferroui_app::withBounds (host, w, h, top))
+    _ = setHost (flosprey_ferroui_app::withBounds (host, w, h, top))
     drawNow (false, 0.0, 0.0)
 
 tap : (float, float) -> int
 tap (x, y) = drawNow (true, x, y)
 
 render context =
-    started = flutter_ferroui_app::uptimeNs ()
-    _ = flutter_ferroui_app::renderChrome (context, kept, host)
-    raster = satSub (flutter_ferroui_app::uptimeNs (), started)
-    step = flutter_ferroui_app::onRendered (host, raster)
+    started = flosprey_ferroui_app::uptimeNs ()
+    _ = flosprey_ferroui_app::renderChrome (context, kept, host)
+    raster = satSub (flosprey_ferroui_app::uptimeNs (), started)
+    step = flosprey_ferroui_app::onRendered (host, raster)
     _ = setHost step.next
-    step.action
+    match step.action == 0 && kept.scheduled
+        true => -1
+        false => step.action
 
 // Smoke step `step` of `taps`: reports the frame's texts, taps the FAB if more steps remain, and returns 1 or 0.
 smoke : (int, int) -> int
-smoke (step, taps) = match flutter_ferroui_app::smokeReport (kept, step, taps)
+smoke (step, taps) = match flosprey_ferroui_app::smokeReport (kept, step, taps)
     true =>
-        _ = drawNow (true, flutter_ferroui_app::fabX kept, flutter_ferroui_app::fabY kept + host.view.top)
+        _ = drawNow (true, flosprey_ferroui_app::fabX kept, flosprey_ferroui_app::fabY kept + host.view.top)
         1
     false => 0
 
-smokeTaps name = flutter_ferroui_app::smokeTaps name
+smokeTaps name = flosprey_ferroui_app::smokeTaps name
 
-benchmarking () = flutter_ferroui_app::benchmarking ()
+benchmarking () = flosprey_ferroui_app::benchmarking ()
 
-benchStart () = setHost (flutter_ferroui_app::benchStart host)
+benchStart () = setHost (flosprey_ferroui_app::benchStart host)
 
 benchMeasure () =
-    _ = setHost (flutter_ferroui_app::benchMeasure host)
+    _ = setHost (flosprey_ferroui_app::benchMeasure host)
     drawNow (false, 0.0, 0.0)
 
 benchNext () = drawNow (false, 0.0, 0.0)

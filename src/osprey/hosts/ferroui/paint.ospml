@@ -1,12 +1,121 @@
 // [FLUTTER-RENDERER-DISPLAY-LIST] A frame's display list for FerroUI's C ABI: recorded outside any callback (text laid
 // out, shadows resolved, brushes made), then replayed by a render callback with total drawing calls only.
-namespace flutter_ferroui_paint
+namespace flosprey_ferroui_paint
 
 import ferroui
-import flutter_ferroui_text
-import flutter_ferroui_shapes
+import gradient_stops
+import flosprey_ferroui_text
+import flosprey_ferroui_shapes
 
-type Op = Fill(x : float, y : float, w : float, h : float, radius : float, brush : int) | Stroke(x : float, y : float, w : float, h : float, radius : float, pen : int) | Cast(x : float, y : float, w : float, h : float, radius : float, argb : int, fall : float, blur : float, spread : float) | Oval(x : float, y : float, w : float, h : float, brush : int) | Glyphs(layout : int, x : float, top : float)
+type Op = Fill(x : float, y : float, w : float, h : float, radius : float, brush : int) | Stroke(x : float, y : float, w : float, h : float, radius : float, pen : int) | Cast(x : float, y : float, w : float, h : float, radius : float, argb : int, fall : float, blur : float, spread : float) | Oval(x : float, y : float, w : float, h : float, brush : int) | Glyphs(layout : int, x : float, top : float) | Bitmap(bitmapId : int, sx : float, sy : float, sw : float, sh : float, x : float, y : float, w : float, h : float, opacity : float) | PushClip(x : float, y : float, w : float, h : float) | PushClipGeom(geometry : int) | PushOpacity(opacity : float) | PushTransform(m11 : float, m12 : float, m21 : float, m22 : float, dx : float, dy : float) | PushDropShadow(dx : float, dy : float, blur : float, argb : int, x : float, y : float, w : float, h : float) | Pop
+
+// Bounded LRU cache of decoded PNG/JPG FerroUI bitmaps (optionally tinted); unused handles above `maxCachedBitmaps` release at frame swap.
+type ImageKey = ImageKey(asset : string, tint : int, blend : int)
+
+effect ImageCache
+    getImage : ImageKey => int
+
+type ImageCacheState = ImageCacheState(handles : Map<string, int>, order : List<string>)
+type CachedBitmap = CachedBitmap(cache : ImageCacheState, bitmapId : int)
+type PruneAcc = PruneAcc(kept : List<string>, drop : int)
+type FitRect = FitRect(sx : float, sy : float, sw : float, sh : float, dx : float, dy : float, dw : float, dh : float)
+
+maxCachedBitmaps = 14
+
+emptyImages () = ImageCacheState(handles = {}, order = [])
+
+cacheKey key = match key.tint == 0
+    true => key.asset
+    false => "${key.asset}@${key.tint}:${key.blend}"
+
+// Decodes an encoded PNG/JPG file at `path` via `ferro_bitmap_decode`, returning its FerroUI handle or 0.
+decodeFile (path, flags) =
+    stream = ferroui::fopen (path, "rb")
+    match ferroui::osprey_ffi_is_null stream == 0
+        false => 0
+        true => decodeStream (stream, flags)
+
+decodeStream (stream, flags) =
+    _ = ferroui::fseek (stream, 0, toInt32 ferroui::seekEnd)
+    size = ferroui::ftell stream
+    _ = ferroui::fseek (stream, 0, toInt32 ferroui::seekSet)
+    match size > 0
+        false =>
+            _ = ferroui::fclose stream
+            0
+        true => decodeBytes (stream, size, flags)
+
+decodeBytes (stream, size, flags) =
+    buf = ferroui::malloc size
+    match ferroui::osprey_ffi_is_null buf == 0
+        false =>
+            _ = ferroui::fclose stream
+            0
+        true =>
+            got = ferroui::fread (buf, 1, size, stream)
+            _ = ferroui::fclose stream
+            bitmapId = match got == size
+                true => ferroui::ferro_bitmap_decode (buf, size, flags)
+                false => 0
+            ferroui::free buf
+            bitmapId
+
+// Loads `key.asset` from `folder/asset`, tinting in-place when `key.tint != 0`.
+loadFlags tint = match tint == 0
+    true => toInt32 0
+    false => toInt32 1
+
+loadAsset (folder, key) = match length folder > 0
+    false => 0
+    true =>
+        h = decodeFile ("${folder}/${key.asset}", loadFlags key.tint)
+        match h > 0 && key.tint != 0
+            true => gradient_stops::tint (h, key.tint, key.blend)
+            false => h
+
+touchKey (order, key) = listAppend (filterList (order, \k => k != key), key)
+
+rebuildHandles (handles, keys) = foldList (keys, {}, \(acc, key) => copyHandle (handles, acc, key))
+
+copyHandle (src, dst, key) = match mapGet (src, key)
+    Success h => mapSet (dst, key, h)
+    Error _ => dst
+
+// Returns the cached bitmap handle for `key`, decoding/tinting on miss and refreshing its LRU position.
+cachedBitmap (cur, folder, key) =
+    id = cacheKey key
+    match mapGet (cur.handles, id)
+        Success h => CachedBitmap(cache = ImageCacheState(handles = cur.handles, order = touchKey (cur.order, id)), bitmapId = h)
+        Error _ =>
+            h = loadAsset (folder, key)
+            match h > 0
+                true => CachedBitmap(cache = ImageCacheState(handles = mapSet (cur.handles, id, h), order = touchKey (cur.order, id)), bitmapId = h)
+                false => CachedBitmap(cache = cur, bitmapId = 0)
+
+opUsesHandle (op, bitmapId) = match op
+    Bitmap h _ _ _ _ _ _ _ _ _ => h == bitmapId
+    _ => false
+
+inOps (ops, bitmapId) = foldList (ops, false, \(used, op) => used || opUsesHandle (op, bitmapId))
+
+pruneStep (cur, ops, acc, key) = match acc.drop <= 0
+    true => PruneAcc(kept = listAppend (acc.kept, key), drop = 0)
+    false => match mapGet (cur.handles, key)
+        Success h => match inOps (ops, h)
+            true => PruneAcc(kept = listAppend (acc.kept, key), drop = acc.drop)
+            false =>
+                _ = ferroui::ferro_release h
+                PruneAcc(kept = acc.kept, drop = satSub (acc.drop, 1))
+        Error _ => PruneAcc(kept = acc.kept, drop = satSub (acc.drop, 1))
+
+// Releases oldest unused bitmaps above `maxCachedBitmaps` once `ops` has replaced the kept frame.
+pruneImages (cur, ops) =
+    excess = satSub (listLength cur.order, maxCachedBitmaps)
+    match excess <= 0
+        true => cur
+        false =>
+            pruned = foldList (cur.order, PruneAcc(kept = [], drop = excess), \(acc, key) => pruneStep (cur, ops, acc, key))
+            ImageCacheState(handles = rebuildHandles (cur.handles, pruned.kept), order = pruned.kept)
 
 // One of the two shadows Flutter's engine casts under a raised surface, as multiples of its elevation: how far it
 // falls, how much it grows, the sigma of its Gaussian edge, and its share of the colour's alpha in thousandths.
@@ -52,19 +161,167 @@ stroke (x, y, w, h, radius, width, argb) = match width <= 0.0 || intDiv (argb, 1
     false => [Stroke(x = x + width / 2.0, y = y + width / 2.0, w = max (0.0, w - width), h = max (0.0, h - width),
                      radius = max (0.0, radius - width / 2.0), pen = ferroui::ferro_draw_pen (argb, width))]
 
+scaleDownFit (bw, bh, w, h) = match bw > w || bh > h
+    true => min (w / bw, h / bh)
+    false => 1.0
+
+fitScale (bw, bh, w, h, fit) = match fit
+    1 => min (w / bw, h / bh)
+    2 => max (w / bw, h / bh)
+    3 => w / bw
+    4 => h / bh
+    5 => 1.0
+    6 => scaleDownFit (bw, bh, w, h)
+    _ => 1.0
+
+// Computes Flutter's `applyBoxFit` + `Alignment` source and destination rects for natural size `(bw, bh)`.
+fitRect (bw, bh, x, y, w, h, fit, ax, ay) = match fit == 0 || bw <= 0.0 || bh <= 0.0
+    true => FitRect(sx = 0.0, sy = 0.0, sw = 0.0, sh = 0.0, dx = x, dy = y, dw = w, dh = h)
+    false =>
+        s = fitScale (bw, bh, w, h, fit)
+        dw = min (w, bw * s)
+        dh = min (h, bh * s)
+        sw = dw / s
+        sh = dh / s
+        FitRect(
+            sx = (bw - sw) * (ax + 1.0) * 0.5, sy = (bh - sh) * (ay + 1.0) * 0.5, sw = sw, sh = sh,
+            dx = x + (w - dw) * (ax + 1.0) * 0.5, dy = y + (h - dh) * (ay + 1.0) * 0.5, dw = dw, dh = dh
+        )
+
+tileStart (anchor, bound, step, limit) = match limit <= 0 || anchor <= bound || step <= 0.5
+    true => anchor
+    false => tileStart (anchor - step, bound, step, satSub (limit, 1))
+
+bitmapAt (bitmapId, r, x, y, opacity) =
+    Bitmap(bitmapId = bitmapId, sx = r.sx, sy = r.sy, sw = r.sw, sh = r.sh, x = x, y = y, w = r.dw, h = r.dh, opacity = opacity)
+
+tileRow (bitmapId, r, cx, cy, endX, opacity, limit, acc) = match limit <= 0 || cx >= endX || r.dw <= 0.5
+    true => acc
+    false =>
+        next = listAppend (acc, bitmapAt (bitmapId, r, cx, cy, opacity))
+        tileRow (bitmapId, r, cx + r.dw, cy, endX, opacity, satSub (limit, 1), next)
+
+tileGrid (bitmapId, r, startX, cy, endX, endY, opacity, limit, acc) = match limit <= 0 || cy >= endY || r.dh <= 0.5
+    true => acc
+    false =>
+        row = tileRow (bitmapId, r, startX, cy, endX, opacity, 64, acc)
+        tileGrid (bitmapId, r, startX, cy + r.dh, endX, endY, opacity, satSub (limit, 1), row)
+
+pickFloat (cond, a, b) = match cond
+    true => a
+    false => b
+
+repeatOps (bitmapId, r, x, y, w, h, repeat, opacity) =
+    repX = repeat == 1 || repeat == 2
+    repY = repeat == 1 || repeat == 3
+    sx0 = pickFloat (repX, tileStart (r.dx, x, r.dw, 64), r.dx)
+    sy0 = pickFloat (repY, tileStart (r.dy, y, r.dh, 64), r.dy)
+    ex = pickFloat (repX, x + w, sx0 + r.dw)
+    ey = pickFloat (repY, y + h, sy0 + r.dh)
+    tiles = tileGrid (bitmapId, r, sx0, sy0, ex, ey, opacity, 64, [PushClip(x = x, y = y, w = w, h = h)])
+    listAppend (tiles, Pop)
+
+bitmapOp (paint, x, y, w, h, opacity) = match opacity <= 0.0 || w <= 0.0 || h <= 0.0
+    true => []
+    false => match perform ImageCache.getImage (ImageKey(asset = paint.asset, tint = paint.color, blend = paint.blend))
+        0 => []
+        bitmapId =>
+            bw = toFloat (ferroui::ferro_bitmap_pixel_width bitmapId)
+            bh = toFloat (ferroui::ferro_bitmap_pixel_height bitmapId)
+            r = fitRect (bw, bh, x, y, w, h, paint.fit, paint.alignX, paint.alignY)
+            match paint.repeat == 0
+                true => [bitmapAt (bitmapId, r, r.dx, r.dy, opacity)]
+                false => repeatOps (bitmapId, r, x, y, w, h, paint.repeat, opacity)
+
+beginClip (x, y) =
+    p = ferroui::ferro_path_begin (toInt32 0)
+    _ = ferroui::ferro_path_figure (p, x, y, true)
+    p
+
+rectClip (x, y, w, h) = [PushClip(x = x, y = y, w = w, h = h)]
+
+finishClip (p, x, y, w, h) =
+    _ = ferroui::ferro_path_end_figure (p, true)
+    g = ferroui::ferro_path_finish p
+    match g > 0
+        true => [PushClipGeom(geometry = g)]
+        false => rectClip (x, y, w, h)
+
+clipArc (p, x, y, rx, ry) = ferroui::ferro_path_arc_to (p, x, y, rx, ry, 0.0, false, true)
+
+arcCorner (p, r, x, y) = match r > 0.0
+    true => toInt (clipArc (p, x, y, r, r))
+    false => 0
+
+clampCorner (r, cap) = min (max (0.0, r), cap)
+
+roundedClip (x, y, w, h, tl, tr, br, bl) =
+    cap = min (w * 0.5, h * 0.5)
+    rtl = clampCorner (tl, cap)
+    rtr = clampCorner (tr, cap)
+    rbr = clampCorner (br, cap)
+    rbl = clampCorner (bl, cap)
+    match rtl <= 0.0 && rtr <= 0.0 && rbr <= 0.0 && rbl <= 0.0
+        true => rectClip (x, y, w, h)
+        false =>
+            p = beginClip (x + rtl, y)
+            _ = ferroui::ferro_path_line_to (p, x + w - rtr, y)
+            _ = arcCorner (p, rtr, x + w, y + rtr)
+            _ = ferroui::ferro_path_line_to (p, x + w, y + h - rbr)
+            _ = arcCorner (p, rbr, x + w - rbr, y + h)
+            _ = ferroui::ferro_path_line_to (p, x + rbl, y + h)
+            _ = arcCorner (p, rbl, x, y + h - rbl)
+            _ = ferroui::ferro_path_line_to (p, x, y + rtl)
+            _ = arcCorner (p, rtl, x + rtl, y)
+            finishClip (p, x, y, w, h)
+
+ovalClip (x, y, w, h) =
+    rx = w * 0.5
+    ry = h * 0.5
+    match rx <= 0.0 || ry <= 0.0
+        true => rectClip (x, y, w, h)
+        false =>
+            p = beginClip (x + rx, y)
+            _ = clipArc (p, x + w, y + ry, rx, ry)
+            _ = clipArc (p, x + rx, y + h, rx, ry)
+            _ = clipArc (p, x, y + ry, rx, ry)
+            _ = clipArc (p, x + rx, y, rx, ry)
+            finishClip (p, x, y, w, h)
+
+layerOp layer = match layer.kind
+    0 => [Pop]
+    1 => [PushClip(x = layer.a, y = layer.b, w = layer.c, h = layer.d)]
+    2 => roundedClip (layer.a, layer.b, layer.c, layer.d, layer.e, layer.f, layer.g, layer.h)
+    3 => [PushOpacity(opacity = layer.a)]
+    4 => [PushTransform(m11 = layer.a, m12 = layer.b, m21 = layer.c, m22 = layer.d, dx = layer.e, dy = layer.f)]
+    5 => [PushDropShadow(dx = layer.a, dy = layer.b, blur = layer.c, argb = layer.color, x = layer.d, y = layer.e, w = layer.f, h = layer.g)]
+    6 => ovalClip (layer.a, layer.b, layer.c, layer.d)
+    _ => []
+
 // One shape recorded with `fonts`.
 recordShape (fonts, shape) = match shape
-    flutter_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
-    flutter_ferroui_shapes::StrokeShape x y w h radius width argb => stroke (x, y, w, h, radius, width, argb)
-    flutter_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (fonts.ratio, x, y, w, h, radius, elevation, argb)
-    flutter_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
-    flutter_ferroui_shapes::TextShape run x y size argb => glyphs (flutter_ferroui_text::glyphs (fonts, run, x, y, size, argb))
+    flosprey_ferroui_shapes::RectShape x y w h radius argb => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = ferroui::ferro_draw_brush argb)]
+    flosprey_ferroui_shapes::StrokeShape x y w h radius width argb => stroke (x, y, w, h, radius, width, argb)
+    flosprey_ferroui_shapes::ShadowShape x y w h radius elevation argb => shadow (fonts.ratio, x, y, w, h, radius, elevation, argb)
+    flosprey_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
+    flosprey_ferroui_shapes::TextShape run x y size argb => glyphs (flosprey_ferroui_text::glyphs (fonts, run, x, y, size, argb))
+    flosprey_ferroui_shapes::ImageShape paint x y w h opacity => bitmapOp (paint, x, y, w, h, opacity)
+    flosprey_ferroui_shapes::GradientShape g x y w h radius => gradient (g, x, y, w, h, radius)
+    flosprey_ferroui_shapes::LayerShape layer => layerOp layer
 
 // A laid-out run as ops.
 glyphs laid = mapList (laid.placed, \(placed) => Glyphs(layout = placed.layout, x = placed.x, top = laid.top))
 
 // Every shape of a frame, recorded with `fonts`.
 record (fonts, shapes) = foldList (shapes, [], \(recorded, shape) => listConcat (recorded, recordShape (fonts, shape)))
+
+drawBitmap (context, bitmapId, sx, sy, sw, sh, x, y, w, h, opacity) = match opacity < 1.0
+    true =>
+        _ = ferroui::ferro_draw_push_opacity (context, opacity)
+        rc = ferroui::ferro_draw_image (context, bitmapId, sx, sy, sw, sh, x, y, w, h, toInt32 ferroui::interpHigh)
+        _ = ferroui::ferro_draw_pop context
+        rc
+    false => ferroui::ferro_draw_image (context, bitmapId, sx, sy, sw, sh, x, y, w, h, toInt32 ferroui::interpHigh)
 
 // Draws one recorded op on `context`.
 draw (context, op) = match op
@@ -73,6 +330,13 @@ draw (context, op) = match op
     Cast x y w h radius argb fall blur spread => ferroui::ferro_draw_shadow (context, x, y, w, h, radius, 0, argb, 0.0, fall, blur, spread, false)
     Oval x y w h brush => ferroui::ferro_draw_ellipse (context, x, y, w, h, brush, 0)
     Glyphs layout x top => ferroui::ferro_draw_text_layout (context, layout, x, top)
+    Bitmap bitmapId sx sy sw sh x y w h opacity => drawBitmap (context, bitmapId, sx, sy, sw, sh, x, y, w, h, opacity)
+    PushClip x y w h => ferroui::ferro_draw_push_clip (context, x, y, w, h)
+    PushClipGeom geom => ferroui::ferro_draw_push_geometry_clip (context, geom)
+    PushOpacity opacity => ferroui::ferro_draw_push_opacity (context, opacity)
+    PushTransform m11 m12 m21 m22 dx dy => ferroui::ferro_draw_push_transform (context, m11, m12, m21, m22, dx, dy)
+    PushDropShadow dx dy blur argb x y w h => ferroui::ferro_draw_push_drop_shadow (context, dx, dy, blur, argb, x, y, w, h)
+    Pop => ferroui::ferro_draw_pop context
 
 // Replays `ops` on `context`: how many drew, from a render callback.
 counted (context, drawn, op) = match draw (context, op) == 0
@@ -81,11 +345,37 @@ counted (context, drawn, op) = match draw (context, op) == 0
 
 replay (context, ops) = foldList (ops, 0, \(drawn, op) => counted (context, drawn, op))
 
-// Releases the text layouts `ops` hold, once a newer frame replaces them: how many.
+// Releases the text layouts and clip geometries `ops` hold, once a newer frame replaces them: how many.
 release ops = foldList (ops, 0, \(released, op) => releaseOp (released, op))
 
+releaseHandle (released, resource) =
+    _ = ferroui::ferro_release resource
+    satAdd (released, 1)
+
 releaseOp (released, op) = match op
-    Glyphs layout _ _ =>
-        _ = ferroui::ferro_release layout
-        satAdd (released, 1)
+    Glyphs layout _ _ => releaseHandle (released, layout)
+    PushClipGeom geom => releaseHandle (released, geom)
     _ => released
+
+// Flutter alignment coordinates run from -1 to 1 across a box.
+axis (origin, span, alignment) = origin + (alignment + 1.0) * span * 0.5
+
+gradient (g, x, y, w, h, radius) =
+    count = listLength g.colors
+    match count < 2
+        true => []
+        false =>
+            stops = gradient_stops::allocate count
+            ok = foldList (toList (range (0, count)), true, \(ready, i) => ready && writeStop (stops, g.colors, g.stops, i, count))
+            brush = match ok
+                true => ferroui::ferro_draw_linear_gradient (axis (x, w, g.begin.x), axis (y, h, g.begin.y),
+                    axis (x, w, g.end.x), axis (y, h, g.end.y), stops, toInt32 count, toInt32 0)
+                false => -1
+            _ = gradient_stops::release stops
+            match brush < 0
+                true => []
+                false => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = brush)]
+
+writeStop (stops, colors, offsets, i, count) = match listGet (colors, i)
+    Success ink => gradient_stops::put (stops, count, i, flosprey_ferroui_shapes::stopOffset (offsets, i, count), ink.value)
+    Error _ => false

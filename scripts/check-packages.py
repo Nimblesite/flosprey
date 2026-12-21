@@ -40,7 +40,7 @@ def check_package(root: Path) -> list[str]:
 
 def check_examples() -> list[str]:
     problems: list[str] = []
-    for manifest in sorted(EXAMPLES.glob("flutter_*/osprey.toml")):
+    for manifest in sorted(EXAMPLES.glob("flosprey_*/osprey.toml")):
         app = manifest.parent
         if not (app / "tests/expected_output.txt").is_file():
             problems.append(f"{app.name}: missing tests/expected_output.txt")

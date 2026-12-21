@@ -1,6 +1,6 @@
 # ⚠️⚠️⚠️ STOCK FLUTTER SDK: NOT OSPREY ⚠️⚠️⚠️
 
-Everything in this folder runs Google's real `flutter` and `dart` tools. The Osprey compiler is never involved. This code exists only to produce the **reference**: what upstream Flutter draws or prints, which the Osprey port is then compared against. None of it is Osprey Flutter, and it is never a way to run an app.
+Everything in this folder runs the stock Flutter™ SDK's real `flutter` and `dart` tools. The Osprey compiler is never involved. This code exists only to produce the **reference**: what the upstream Flutter SDK draws or prints, which the Osprey port is then compared against. None of it is Osprey, and it is never a way to run an app.
 
 | Script | Make target | Produces |
 |---|---|---|

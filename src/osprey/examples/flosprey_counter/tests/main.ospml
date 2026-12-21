@@ -1,0 +1,35 @@
+// End-to-end tap + snapshot-persistence journey for the Counter app
+// ([FLAVOR-DART-FLUTTER], [FLAVOR-DART-STATE]).
+namespace counter_tests
+
+import flutter_tap_tests
+
+zero = "0"
+two = "2"
+darkTheme = "Dark Theme"
+lightTheme = "Light Theme"
+
+main () = flutter_tap_tests::runJourney ("flosprey_counter", [
+    flutter_tap_tests::Expect ["Counter (Osprey Dart)", zero, darkTheme] [lightTheme] "initial state",
+    // Decrement at zero must clamp at 0.
+    flutter_tap_tests::Tap "- 1" "decrement at zero",
+    flutter_tap_tests::Check zero 1 "still 0 after decrement",
+    // Tap FAB three times -> 1, 2, 3 across separate host frames/snapshots.
+    flutter_tap_tests::Fab "inc 1",
+    flutter_tap_tests::Expect ["1"] [zero] "count 1",
+    flutter_tap_tests::Fab "inc 2",
+    flutter_tap_tests::Check two 1 "count 2",
+    flutter_tap_tests::Fab "inc 3",
+    flutter_tap_tests::Check "3" 1 "count 3",
+    // Decrement once -> 2.
+    flutter_tap_tests::Tap "- 1" "decrement from 3",
+    flutter_tap_tests::Expect [two] ["3"] "count 2 after dec",
+    // Toggle theme dark -> Light Theme label, count stays 2.
+    flutter_tap_tests::Tap darkTheme "enable dark theme",
+    flutter_tap_tests::Expect [lightTheme, two] [darkTheme] "dark theme active",
+    // Toggle back -> Dark Theme, then Reset -> 0.
+    flutter_tap_tests::Tap lightTheme "disable dark theme",
+    flutter_tap_tests::Check darkTheme 1 "Dark Theme restored",
+    flutter_tap_tests::Tap "Reset" "reset counter",
+    flutter_tap_tests::Expect [zero] [two] "reset to 0"
+])

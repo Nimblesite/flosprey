@@ -1,0 +1,125 @@
+// The headless build marshals FerroGradientStop and FerroBuffer records directly in pure Osprey.
+namespace gradient_stops
+
+import ferroui
+
+type Stop = Stop(offset : float, argb : int)
+
+type FerroBuffer =
+    layout : uint32
+    format : int32
+    alpha : int32
+    width : int32
+    height : int32
+    stride : int32
+    data : Ptr
+    length : int
+    generation : int
+
+type RgbaBytes =
+    c0 : uint8
+    c1 : uint8
+    c2 : uint8
+    c3 : uint8
+
+extern osprey_ffi_new_stops (count : int, initial : Stop) -> Ptr ![]
+extern osprey_ffi_write_stops (p : Ptr, index : int, value : Stop) -> bool ![]
+extern osprey_ffi_new_fbuf (count : int, initial : FerroBuffer) -> Ptr ![]
+extern osprey_ffi_read_fbuf (p : Ptr, index : int) -> Result<FerroBuffer, string> ![]
+extern osprey_ffi_new_px (count : int, initial : RgbaBytes) -> Ptr ![]
+extern osprey_ffi_borrow_px (p : Ptr, count : int, index : int) -> Result<RgbaBytes, string> ![]
+extern osprey_ffi_write_px (p : Ptr, index : int, value : RgbaBytes) -> bool ![]
+extern osprey_ffi_free (p : Ptr) -> int ![]
+
+allocate count = osprey_ffi_new_stops (count, Stop(offset = 0.0, argb = 0))
+put (stops, _, i, offset, argb) = osprey_ffi_write_stops (stops, i, Stop(offset = offset, argb = argb))
+release stops = osprey_ffi_free stops
+
+emptyBuf () = FerroBuffer(
+    layout = toUint32 1, format = toInt32 0, alpha = toInt32 0,
+    width = toInt32 0, height = toInt32 0, stride = toInt32 0,
+    data = ferroui::osprey_ffi_null (), length = 0, generation = 0
+)
+
+zeroPx () = RgbaBytes(c0 = toUint8 0, c1 = toUint8 0, c2 = toUint8 0, c3 = toUint8 0)
+
+mul255 (a, b) = intDiv (satAdd (satMul (a, b), 127), 255)
+
+pickInt (cond, a, b) = match cond
+    true => a
+    false => b
+
+blendChannel (c, tc, ta, outA, premul, blend) = match blend == 1
+    true => mul255 (mul255 (c, tc), ta)
+    false => pickInt (premul, mul255 (tc, outA), tc)
+
+tintPixel (px, ta, tr, tg, tb, bgra, premul, blend) =
+    a = toInt px.c3
+    outA = mul255 (ta, a)
+    r = pickInt (bgra, toInt px.c2, toInt px.c0)
+    g = toInt px.c1
+    b = pickInt (bgra, toInt px.c0, toInt px.c2)
+    outR = blendChannel (r, tr, ta, outA, premul, blend)
+    outG = blendChannel (g, tg, ta, outA, premul, blend)
+    outB = blendChannel (b, tb, ta, outA, premul, blend)
+    RgbaBytes(
+        c0 = toUint8 (pickInt (bgra, outB, outR)),
+        c1 = toUint8 outG,
+        c2 = toUint8 (pickInt (bgra, outR, outB)),
+        c3 = toUint8 outA
+    )
+
+tintRow (src, dst, pxCount, rowStart, width, x, ta, tr, tg, tb, bgra, premul, blend) = match x >= width
+    true => 0
+    false =>
+        idx = satAdd (rowStart, x)
+        _ = match osprey_ffi_borrow_px (src, pxCount, idx)
+            Success px => osprey_ffi_write_px (dst, idx, tintPixel (px, ta, tr, tg, tb, bgra, premul, blend))
+            Error _ => false
+        tintRow (src, dst, pxCount, rowStart, width, satAdd (x, 1), ta, tr, tg, tb, bgra, premul, blend)
+
+tintRows (src, dst, pxCount, rowPx, width, height, y, ta, tr, tg, tb, bgra, premul, blend) = match y >= height
+    true => 0
+    false =>
+        _ = tintRow (src, dst, pxCount, satMul (y, rowPx), width, 0, ta, tr, tg, tb, bgra, premul, blend)
+        tintRows (src, dst, pxCount, rowPx, width, height, satAdd (y, 1), ta, tr, tg, tb, bgra, premul, blend)
+
+tintBuffer (info, argb, blend) =
+    pxCount = intDiv (info.length, 4)
+    dst = osprey_ffi_new_px (pxCount, zeroPx ())
+    match ferroui::osprey_ffi_is_null dst == 0
+        false => 0
+        true =>
+            ta = intDiv (argb, 16777216) % 256
+            tr = intDiv (argb, 65536) % 256
+            tg = intDiv (argb, 256) % 256
+            tb = argb % 256
+            _ = tintRows (info.data, dst, pxCount, intDiv (toInt info.stride, 4), toInt info.width, toInt info.height, 0, ta, tr, tg, tb, toInt info.format == 1, toInt info.alpha == 0, blend)
+            tinted = ferroui::ferro_bitmap_from_pixels (info.width, info.height, info.format, info.alpha, info.stride, dst, info.length)
+            _ = osprey_ffi_free dst
+            tinted
+
+tintLocked (cell, argb, blend) = match osprey_ffi_read_fbuf (cell, 0)
+    Success info => tintBuffer (info, argb, blend)
+    Error _ => 0
+
+replaceBitmap (bitmap, tinted) = match tinted > 0
+    true =>
+        _ = ferroui::ferro_release bitmap
+        tinted
+    false => bitmap
+
+tint (bitmap, argb, blend) =
+    cell = osprey_ffi_new_fbuf (1, emptyBuf ())
+    match ferroui::osprey_ffi_is_null cell == 0
+        false => bitmap
+        true =>
+            lock = ferroui::ferro_buffer_lock (bitmap, toInt32 1, cell)
+            tinted = match lock > 0
+                false => 0
+                true =>
+                    res = tintLocked (cell, argb, blend)
+                    _ = ferroui::ferro_buffer_release lock
+                    res
+            _ = osprey_ffi_free cell
+            replaceBitmap (bitmap, tinted)

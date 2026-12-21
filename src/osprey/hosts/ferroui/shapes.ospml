@@ -1,15 +1,21 @@
-// [FLUTTER-RENDERER-DISPLAY-LIST] The commands of a frame as plain values: read from `@osprey/flutter`'s `DrawOp`s
+// [FLUTTER-RENDERER-DISPLAY-LIST] The commands of a frame as plain values: read from `@osprey/flosprey`'s `DrawOp`s
 // with no effect, so the host records them (text laid out, brushes made) in its own folds.
-namespace flutter_ferroui_shapes
+namespace flosprey_ferroui_shapes
 
 import flutter::Rendering
+import flutter::Painting
 
 // A run of text: its characters (or icon code point), font, letter spacing and baseline below its top.
 type Run = Run(text : string, codePoint : int, family : string, weight : int, spacing : float, baseline : float)
 
-type Shape = RectShape(x : float, y : float, w : float, h : float, radius : float, argb : int) | StrokeShape(x : float, y : float, w : float, h : float, radius : float, width : float, argb : int) | ShadowShape(x : float, y : float, w : float, h : float, radius : float, elevation : float, argb : int) | OvalShape(cx : float, cy : float, r : float, argb : int) | TextShape(run : Run, x : float, y : float, size : float, argb : int)
+type Shape = RectShape(x : float, y : float, w : float, h : float, radius : float, argb : int) | StrokeShape(x : float, y : float, w : float, h : float, radius : float, width : float, argb : int) | ShadowShape(x : float, y : float, w : float, h : float, radius : float, elevation : float, argb : int) | OvalShape(cx : float, cy : float, r : float, argb : int) | TextShape(run : Run, x : float, y : float, size : float, argb : int) | ImageShape(paint : Rendering::ImagePaint, x : float, y : float, w : float, h : float, opacity : float) | GradientShape(gradient : Painting::LinearGradient, x : float, y : float, w : float, h : float, radius : float) | LayerShape(layer : Rendering::CanvasLayer)
 
 runOf run = Run(text = run.text, codePoint = run.codePoint, family = run.fontFamily, weight = run.weight, spacing = run.letterSpacing, baseline = run.baseline)
+
+// Gradient stop position at index `i` of `count`, defaulting to evenly spaced `[0..1]`.
+stopOffset (stops, i, count) = match stops
+    Some list => listGet (list, i) ?: (toFloat i / toFloat (satSub (count, 1)))
+    None => toFloat i / toFloat (satSub (count, 1))
 
 // Every command of `ops`, in paint order.
 ofDrawOps ops = Rendering::mapDrawOps (
@@ -18,5 +24,8 @@ ofDrawOps ops = Rendering::mapDrawOps (
     \(x, y, w, h, radius, width, argb, _) => StrokeShape(x = x, y = y, w = w, h = h, radius = radius, width = width, argb = argb),
     \(x, y, w, h, radius, elevation, argb, _) => ShadowShape(x = x, y = y, w = w, h = h, radius = radius, elevation = elevation, argb = argb),
     \(cx, cy, r, argb, _) => OvalShape(cx = cx, cy = cy, r = r, argb = argb),
-    \(run, x, y, size, argb, _) => TextShape(run = runOf run, x = x, y = y, size = size, argb = argb)
+    \(run, x, y, size, argb, _) => TextShape(run = runOf run, x = x, y = y, size = size, argb = argb),
+    \(paint, x, y, w, h, opacity, _) => ImageShape(paint = paint, x = x, y = y, w = w, h = h, opacity = opacity),
+    \(gradient, x, y, w, h, radius, _) => GradientShape(gradient = gradient, x = x, y = y, w = w, h = h, radius = radius),
+    \(layer, _) => LayerShape(layer = layer)
 )

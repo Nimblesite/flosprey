@@ -7,13 +7,13 @@
 
 static void quit(int status) { exit(status); }
 
-@interface FlutterHostDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
+@interface FlospreyHostDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
 @property(nonatomic, strong) NSWindow *window;
 @property(nonatomic) FerroHandle ferroView;
 @property(nonatomic, copy) NSString *title, *fonts;
 @end
 
-@implementation FlutterHostDelegate
+@implementation FlospreyHostDelegate
 - (void)applicationDidFinishLaunching:(__unused NSNotification *)notification {
     if (!host_start(self.fonts.UTF8String, NSScreen.mainScreen.backingScaleFactor)) exit(1);
     const char *x = getenv("BENCH_X"), *y = getenv("BENCH_Y");
@@ -53,8 +53,8 @@ static void quit(int status) { exit(status); }
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
-        FlutterHostDelegate *delegate = [FlutterHostDelegate new];
-        delegate.title = @"Osprey Flutter";
+        FlospreyHostDelegate *delegate = [FlospreyHostDelegate new];
+        delegate.title = @"Osprey";
         delegate.fonts = @"";
         for (int i = 1; i + 1 < argc; i += 2) {
             NSString *value = @(argv[i + 1]);

@@ -24,12 +24,12 @@ trap 'rm -rf "$project"' EXIT
 tests=$project/lib
 mkdir -p "$project/.dart_tool" "$project/flutter" "$project/flutter_test" "$tests"
 if [[ "$vendored" == 1 ]]; then
-    cp "$packages"/flutter/src/*.dart "$project/flutter/"
-    cp "$packages"/flutter_test/src/*.dart "$project/flutter_test/"
-    cp -R "$packages/flutter_test/tests/"{material,widgets} "$tests/"
+    cp "$packages"/flosprey/src/*.dart "$project/flutter/"
+    cp "$packages"/flosprey_test/src/*.dart "$project/flutter_test/"
+    cp -R "$packages/flosprey_test/tests/"{material,widgets} "$tests/"
 else
-    cp -R "$packages/flutter/lib" "$project/flutter/"
-    cp -R "$packages/flutter_test/lib" "$project/flutter_test/"
+    cp -R "$packages/flosprey/lib" "$project/flutter/"
+    cp -R "$packages/flosprey_test/lib" "$project/flutter_test/"
     git -C "$upstream" archive "$revision:packages/flutter/test" | tar -x -C "$tests"
 fi
 
@@ -89,7 +89,7 @@ for path in "${suites[@]}"; do
         LC_ALL=C sort | awk '{printf "\"%s\", ", $0}')
     cat > osprey.toml <<EOF
 [project]
-name = "flutter-upstream-suite"
+name = "upstream-suite"
 entry = "lib/$entry"
 source_roots = ["."]
 dart_sources = [${sources%\, }]

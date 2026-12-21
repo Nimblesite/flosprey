@@ -1,6 +1,6 @@
 # @osprey/dart-ui
 
-Flutter's `dart:ui` library, unchanged: the 19 files of `engine/src/flutter/lib/ui` at the commit `@osprey/flutter` pins. It is the base of the direct port, where Flutter's framework compiles verbatim on `dart:ui` and the `@Native` functions draw through FerroUI's C ABI. It does not compile on Osprey yet ([osprey#758](https://github.com/Nimblesite/osprey/issues/758)). This is not an official Flutter package and is not endorsed by Google or The Flutter Authors; see [NOTICE.md](NOTICE.md).
+The Flutter SDK's `dart:ui` library, unchanged: the 19 files of `engine/src/flutter/lib/ui` at the commit `@osprey/flosprey` pins. It is the base of the direct port, where the Flutter framework compiles verbatim on `dart:ui` and the `@Native` functions draw through FerroUI's C ABI. It does not compile on Osprey yet ([osprey#758](https://github.com/Nimblesite/osprey/issues/758)). This is not an official Flutter package and is not endorsed by Google or The Flutter Authors; see [NOTICE.md](NOTICE.md).
 
 ```dart
 import 'package:dart_ui/ui.dart';

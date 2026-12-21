@@ -30,6 +30,9 @@ echo "==> Vendored upstream files are byte-identical to their pinned source [FLU
 node scripts/packages/verify-vendored-upstreams.mjs
 python3 scripts/check-packages.py
 python3 scripts/check-links.py
+bash scripts/check-website.sh
+bash scripts/check-brand.sh
+bash scripts/tests/check-brand-test.sh
 (cd scripts && python3 -m unittest -q test_scripts)
 
 echo "==> Shell, Python, Ruby, workflows"

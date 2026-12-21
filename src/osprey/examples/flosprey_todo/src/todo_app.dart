@@ -1,0 +1,120 @@
+// osprey: namespace=flutter_app
+// osprey: module=App
+
+import 'package:flutter/material.dart';
+
+/// Verbatim Flutter Todo App in Dart-flavor Osprey ([FLAVOR-DART-FLUTTER]).
+
+enum TodoFilter {
+  all,
+  active,
+  done,
+}
+
+class TodoItem {
+  final int id;
+  final String title;
+  final bool completed;
+  const TodoItem({required this.id, required this.title, required this.completed});
+}
+
+List<TodoItem> _initialTodos() {
+  return [
+    TodoItem(id: 1, title: 'Port Dart flavor', completed: true),
+    TodoItem(id: 2, title: 'Port Flutter widgets', completed: true),
+    TodoItem(id: 3, title: 'Ship iOS app', completed: false),
+  ];
+}
+
+class TodoApp extends StatefulWidget {
+  const TodoApp({super.key});
+
+  @override
+  State<TodoApp> createState() => AppState();
+}
+
+class AppState extends State<TodoApp> {
+  List<TodoItem> items = _initialTodos();
+  int nextId = 4;
+  TodoFilter filter = TodoFilter.all;
+  bool darkMode = false;
+
+  void toggleTodo(int targetId) {
+    setState(() {
+      items = mapList(items, (item) {
+        if (item.id == targetId) {
+          return TodoItem(id: item.id, title: item.title, completed: !item.completed);
+        }
+        return item;
+      });
+    });
+  }
+
+  void addPresetTodo() {
+    setState(() {
+      items = listAppend(
+        items,
+        TodoItem(id: nextId, title: 'Task #$nextId', completed: false),
+      );
+      nextId = satAdd(nextId, 1);
+    });
+  }
+
+  void setFilter(TodoFilter next) => setState(() { filter = next; });
+  void clearCompleted() => setState(() { items = filterList(items, (item) => !item.completed); });
+  void toggleTheme() => setState(() { darkMode = !darkMode; });
+
+  List<TodoItem> _visibleTodos() => switch (filter) {
+    TodoFilter.all => items,
+    TodoFilter.active => filterList(items, (item) => !item.completed),
+    TodoFilter.done => filterList(items, (item) => item.completed),
+  };
+
+  Widget _buttonRow(List<Widget> buttons) => Row(
+    mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center,
+    children: buttons,
+  );
+
+  Widget buildFilterRow() => _buttonRow([
+    ElevatedButton(onPressed: () => setFilter(TodoFilter.all), child: const Text('All')),
+    ElevatedButton(onPressed: () => setFilter(TodoFilter.active), child: const Text('Active')),
+    ElevatedButton(onPressed: () => setFilter(TodoFilter.done), child: const Text('Done')),
+  ]);
+
+  Widget buildFooterRow() => _buttonRow([
+    ElevatedButton(onPressed: () => clearCompleted(), child: const Text('Clear Done')),
+    ElevatedButton(onPressed: () => toggleTheme(), child: const Text('Theme')),
+  ]);
+
+  @override
+  Widget build(BuildContext _context) {
+    final theme = darkMode ? ThemeData.dark() : ThemeData.light();
+    final scheme = theme.colorScheme;
+    final titleStyle = TextStyle(fontSize: 22.0, color: scheme.onPrimary, weight: 700);
+    final summaryStyle = TextStyle(fontSize: 15.0, color: scheme.onSurface, weight: 500);
+    final visible = _visibleTodos();
+    final remaining = listLength(filterList(items, (item) => !item.completed));
+    final rows = mapList(visible, (item) {
+      final mark = item.completed ? '[x] ' : '[ ] ';
+      final itemId = item.id;
+      return ElevatedButton(onPressed: () => toggleTodo(itemId), child: Text('$mark${item.title}'));
+    });
+    final list = Column(mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: rows);
+    final body = Column(
+      mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.center,
+      children: [Text('$remaining items left (${listLength(visible)} shown)', style: summaryStyle), buildFilterRow(), list, buildFooterRow()],
+    );
+    return MaterialApp(
+      title: 'Todos', theme: theme,
+      home: Scaffold(
+        appBar: AppBar(title: Text('Todos (Osprey Dart)', style: titleStyle), backgroundColor: scheme.primary),
+        body: Center(child: Padding(padding: EdgeInsets.all(20.0), child: body)),
+        floatingActionButton: FloatingActionButton(tooltip: 'Add Todo', child: const Icon(Icons.add, size: 24.0), onPressed: () => addPresetTodo()),
+      ),
+    );
+  }
+}
+
+void main() {
+  runApp(const TodoApp());
+}

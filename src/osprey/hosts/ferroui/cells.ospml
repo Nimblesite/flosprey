@@ -1,9 +1,9 @@
 // [FLUTTER-RENDERER-FIDELITY] The cell of each glyph a frame draws, in device pixels, for the glyph score of
 // scripts/fidelity/compare.py: as wide as the glyph's advance, from the face's ascent to its descent.
-namespace flutter_ferroui_cells
+namespace flosprey_ferroui_cells
 
-import flutter_ferroui_text
-import flutter_ferroui_shapes
+import flosprey_ferroui_text
+import flosprey_ferroui_shapes
 
 type Cell = Cell(left : int, top : int, right : int, bottom : int)
 
@@ -12,13 +12,14 @@ edge (logical, ratio) = floatToInt (round (max (0.0, logical * ratio))) ?: 0
 
 // The cells of one run of text with its baseline at `y`.
 runCells (fonts, ratio, run, x, y, size) =
-    characters = flutter_ferroui_text::characters (flutter_ferroui_text::shown run, 0)
-    rise = flutter_ferroui_text::metrics (fonts, run.family, run.weight, size)
+    characters = flosprey_ferroui_text::characters (flosprey_ferroui_text::shown run, 0)
+    served = flosprey_ferroui_text::face (fonts, run.family, run.weight)
+    rise = flosprey_ferroui_text::metrics (served, size)
     baseline = y + run.baseline
     origin = x + run.spacing / 2.0
     top = edge (baseline - rise.ascent, ratio)
     bottom = edge (baseline + rise.descent, ratio)
-    lefts = mapList (flutter_ferroui_text::edges (characters, run.family, run.weight, size, run.spacing), \(left) => edge (origin + left, ratio))
+    lefts = mapList (flosprey_ferroui_text::edges (characters, served, size, run.spacing), \(left) => edge (origin + left, ratio))
     mapList (toList (range (0, listLength characters)), \(index) => cellAt (lefts, index, top, bottom))
 
 cellAt (lefts, index, top, bottom) = Cell(left = listGet (lefts, index) ?: 0, top = top, right = listGet (lefts, satAdd (index, 1)) ?: 0, bottom = bottom)
@@ -28,7 +29,7 @@ cellAt (lefts, index, top, bottom) = Cell(left = listGet (lefts, index) ?: 0, to
 cells (fonts, ratio, shapes) = foldList (shapes, [], \(found, shape) => listConcat (found, shapeCells (fonts, ratio, shape)))
 
 shapeCells (fonts, ratio, shape) = match shape
-    flutter_ferroui_shapes::TextShape run x y size _ => runCells (fonts, ratio, run, x, y, size)
+    flosprey_ferroui_shapes::TextShape run x y size _ => runCells (fonts, ratio, run, x, y, size)
     _ => []
 
 // The cells as `left top right bottom` lines.

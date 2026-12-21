@@ -1,0 +1,33 @@
+# Notice
+
+`flosprey_wonderous` is a Dart-flavor Osprey port of selected screens from **Wonderous** by gskinner (`gskinnerTeam/flutter-wonderous-app`).
+
+- Initial illustration layers, icons, photographs and textures under `assets/images` come from [the initial public release](https://github.com/gskinnerTeam/flutter-wonderous-app/tree/a1e1aa156fb6e0531fd2fcbccb73f8c5ea2b74c8/assets/images). Layout and animation code adapts `lib/ui/wonder_illustrations` and `lib/ui/screens/{home,editorial}` from the same revision. MIT License, Copyright (c) 2022 gskinner.com.
+- The updated illustrations, 8 timeline portraits, 8 home buttons, selected tab icons, timeline glyph, editorial photos (`photo-2.jpg`..`photo-4.jpg`), editorial section icons (`history.png`, `construction.png`, `geography.png`), and collectible icons (`collectibles/3.0x/*.png`) come from [Wonderous 90f5dc3](https://github.com/gskinnerTeam/flutter-wonderous-app/tree/90f5dc37cc6c25fdb03dc1ec35414dacc0e01767). The timeline and editorial screens adapt its `wonder_events`, `WonderEditorialScreen`, `WonderDetailsTabMenu`, `WondersTimelineBuilder`, and English editorial/event copy in `lib/l10n/app_en.arb`. Two additional images under `assets/images/_common/3.0x` are raster versions of the upstream SVGs. `cloud-cream.png` uses `cloud-white.svg` tinted `#ffe5c6` and `compass.png` uses `compass-simple.svg` tinted `#f8ece5`.
+- The Yeseva One, Tenor Sans, Raleway, Cinzel Decorative, and B612 Mono font files come verbatim from upstream Wonderous. See the [copyright notices and SIL Open Font License 1.1](assets/fonts/OFL.txt).
+- Osprey port and adaptations: MIT License, Copyright (c) 2026 NIMBLESITE PTY LTD, Australia.
+- Uses the `@osprey/flosprey` widget API port (BSD-3-Clause upstream Flutter API). This project is not affiliated with, endorsed by, or sponsored by Google, the Flutter Authors, or gskinner.
+
+```text
+MIT License
+
+Copyright (c) 2022 gskinner.com
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
