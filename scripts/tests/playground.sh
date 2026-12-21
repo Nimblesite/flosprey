@@ -12,7 +12,13 @@ async function run(page) {
   const action = page.locator("[data-action-compile]");
   const rendered = () => canvas.getAttribute("aria-label");
   async function build(source, shortcut = false) {
-    await editor.fill(source);
+    if (shortcut) {
+      await page.evaluate(code => navigator.clipboard.writeText(code), source);
+      await editor.focus();
+      await editor.selectText();
+      await page.keyboard.press("ControlOrMeta+v");
+    } else await editor.fill(source);
+    assert.equal(await editor.inputValue(), source);
     assert.equal(await page.locator("[data-highlight]").textContent(), source + "\n");
     if (shortcut) await editor.press("Control+Enter");
     else await action.click();
@@ -65,7 +71,7 @@ class MyApp extends StatelessWidget {
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });
+    const page = await browser.newPage({ permissions: ["clipboard-read", "clipboard-write"], viewport: { width: 1440, height: 940 } });
     const unexpected = [];
     page.on("pageerror", error => unexpected.push(error.message));
     page.on("request", request => {
