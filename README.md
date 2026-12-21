@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme-hero.svg" alt="Framework port for Osprey: the Flutter framework in Osprey's Dart flavor, compiled natively and checked by its own upstream tests" width="100%">
+  <img src="docs/assets/readme-hero.svg" alt="Flosprey: the Flutter framework in Osprey's Dart flavor, compiled natively and checked by its own upstream tests" width="100%">
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="docs/plans/flutter.md">Plan</a> ·
   <a href="scripts/known-failures.txt">Known failures</a> ·
   <a href="https://github.com/Nimblesite/osprey">Osprey language</a>
-  <br><sub><i>An independent port of the Flutter™ framework by Nimblesite. Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub>
+  <br><sub><i>A port of the Flutter™ framework for Osprey. Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub>
 </p>
 
 <h2>What this is</h2>
@@ -63,7 +63,7 @@
 
 <h2>Website and examples</h2>
 
-<p>Run <code>git lfs pull</code> and open <a href="src/website/index.html">the framework port website</a> locally. The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
+<p>Run <code>git lfs pull</code> and open <a href="src/website/index.html">the Flosprey website</a> locally. The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
 
 <h2>Wonderous</h2>
 

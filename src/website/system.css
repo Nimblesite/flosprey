@@ -211,7 +211,6 @@ summary{font:700 20px var(--display);cursor:pointer}
   .night h2{font-size:12vw}
   .actions{gap:10px}
 }
-.brand small{display:block;font:600 12px/1.45 var(--display);color:var(--body);letter-spacing:0;margin-top:3px}
 .eyebrow code{font:700 16px var(--mono);letter-spacing:0;text-transform:none}
 @media(max-width:380px){
   .masthead .brand{font-size:16px;gap:4px}

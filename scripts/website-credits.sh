@@ -14,15 +14,15 @@ section() {
   echo '<a class="link" href="#main">Back to credits ↑</a></section>'
 }
 sed -n '1,/<main /p' index.html | sed -E '
-  s|<title>.*</title>|<title>Credits and licences · Framework port for Osprey</title>|
+  s|<title>.*</title>|<title>Credits and licences · Flosprey</title>|
   /<nav /,/<\/nav>/s/href="#/href="index.html#/g
   s/<main id="main">/<main id="main" class="docs wrap credits">/
 '
 cat <<'HTML'
 <section class="section">
-  <p class="eyebrow">Framework port for Osprey</p>
+  <p class="eyebrow">Flosprey</p>
   <h1>Credits &amp; <em>licences.</em></h1>
-  <p class="lead">An independent port of the Flutter™ framework for Osprey.</p>
+  <p class="lead">A port of the Flutter™ framework for Osprey.</p>
   <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
 HTML
 sed -n '/<div class="legal">/,/<\/div>/p' index.html
