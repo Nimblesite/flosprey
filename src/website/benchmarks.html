@@ -27,23 +27,23 @@
   <h1>Benchmarks, <em>measured.</em></h1>
   <p class="lead">Startup, frame rate, frame cost and memory: the stock Flutter™ SDK against the Osprey port. Same apps, release builds on both sides, on the same machine.</p>
   <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
-  <div class="legal"><a href="#macos">macOS</a> <a href="#method">Method</a> <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/README.md">Raw report ↗</a></div>
+  <div class="legal"><a href="#macos">macOS</a> <a href="#method">Method</a> <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/macos.md">Raw macOS report ↗</a></div>
 </section>
 <section class="section" id="macos">
   <h2>macOS</h2>
   <p>Mac16,6 (M4 Max), macOS 26.7.1, 120 Hz built-in display. Stock Flutter SDK 3.50.3 against Osprey v0.49.0. Medians of 10 launches per side.</p>
   <div class="table" tabindex="0">
     <table>
-      <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Frame p50 (ms)</th><th>Frame p99 (ms)</th><th>Peak footprint (MiB)</th><th>Max RSS (MiB)</th></tr></thead>
+      <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Frame p50 (ms)</th><th>Frame p99 (ms)</th><th>Peak memory (MiB)</th></tr></thead>
       <tbody>
-          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>189</td><td>120</td><td>0.95</td><td>2.69</td><td>469</td><td>146</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>154</td><td>124</td><td>0.83</td><td>2.77</td><td>1,106</td><td>359</td></tr>
-          <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>187</td><td>120</td><td>0.79</td><td>0.98</td><td>424</td><td>114</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>160</td><td>120</td><td>3.71</td><td>4.74</td><td>395</td><td>103</td></tr>
-          <tr><th rowspan="2">Cards</th><td>Flutter SDK</td><td>173</td><td>120</td><td>0.51</td><td>1.58</td><td>413</td><td>112</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>135</td><td>121</td><td>0.48</td><td>2.20</td><td>391</td><td>102</td></tr>
-          <tr><th rowspan="2">Buttons</th><td>Flutter SDK</td><td>180</td><td>120</td><td>0.85</td><td>2.04</td><td>429</td><td>131</td></tr>
-          <tr class="osprey"><td>Osprey</td><td>158</td><td>120</td><td>3.63</td><td>4.34</td><td>382</td><td>102</td></tr>
+          <tr><th rowspan="2">Wonderous</th><td>Flutter SDK</td><td>182</td><td>120</td><td>0.89</td><td>2.42</td><td>467.9</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>147</td><td>122</td><td>0.41</td><td>1.43</td><td>1,118.8</td></tr>
+          <tr><th rowspan="2">Demo</th><td>Flutter SDK</td><td>162</td><td>120</td><td>0.89</td><td>2.75</td><td>412.9</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>138</td><td>120</td><td>3.63</td><td>4.40</td><td>394.5</td></tr>
+          <tr><th rowspan="2">Cards</th><td>Flutter SDK</td><td>174</td><td>120</td><td>0.54</td><td>1.50</td><td>413.2</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>135</td><td>120</td><td>0.48</td><td>1.85</td><td>390.7</td></tr>
+          <tr><th rowspan="2">Buttons</th><td>Flutter SDK</td><td>162</td><td>120</td><td>1.02</td><td>2.88</td><td>429.4</td></tr>
+          <tr class="osprey"><td>Osprey</td><td>136</td><td>120</td><td>3.58</td><td>4.29</td><td>381.7</td></tr>
 
       </tbody>
     </table>
@@ -53,21 +53,21 @@
   <h2>Method</h2>
   <dl class="method">
     <dt>Apps</dt>
-    <dd>Demo, Cards and Buttons are sample apps from the Flutter SDK. The SDK side runs the unmodified upstream file; Osprey compiles its port of the same file. The SDK build fixes <code>defaultTargetPlatform</code> to Android, its only change, so both sides draw the same look. Wonderous is gskinner’s app at 90f5dc3, unmodified on the SDK side. Its Osprey port is partial, so the two sides run the same app, not identical screens.</dd>
+    <dd>Demo, Cards and Buttons are official Flutter SDK samples. The SDK side runs the unmodified upstream file; Osprey compiles its port of the same file. The SDK build fixes <code>defaultTargetPlatform</code> to Android, its only change, so both sides draw the same look. Wonderous is gskinner’s app at 90f5dc3, unmodified on the SDK side. Its Osprey port is partial, so the two sides run the same app, not identical screens.</dd>
     <dt>Builds</dt>
-    <dd>Release on both sides. SDK: <code>flutter build macos --release</code> (Impeller, Metal). Osprey: <code>--memory=arc</code>, drawn by FerroUI’s C ABI (Skia, Metal).</dd>
+    <dd>Release on both sides. SDK: <code>flutter build --release</code> (Impeller, Metal). Osprey: <code>--memory=arc</code>, drawn by FerroUI’s C ABI (Skia, Metal).</dd>
     <dt>Run</dt>
-    <dd>One 393×852-point window that never takes focus. The sides alternate for 10 launches each, and each side’s first launch is cold. Each run: launch, first frame, 2.5 s idle, 5 s of frames, exit.</dd>
+    <dd>On macOS each app gets a 393×852-point window that never takes focus. The sides alternate for 10 launches each, and each side’s first launch is cold. Each launch goes: first frame, 2.5 s idle, 5 s of frames, exit.</dd>
     <dt>Startup</dt>
-    <dd>Wall-clock time from just before the bench spawns the process to the first frame. SDK: <code>waitUntilFirstFrameRasterized</code>. Osprey: the first frame handed to the GPU.</dd>
+    <dd>From the kernel starting the process (<code>ri_proc_start_abstime</code>) to the first frame. SDK: <code>waitUntilFirstFrameRasterized</code>. Osprey: the first frame handed to the GPU. Each app reads this from its own kernel record.</dd>
     <dt>Frames</dt>
-    <dd>For 5 s, every frame rebuilds, lays out and repaints the whole widget tree. The SDK side marks every element and render object dirty each frame. Frame cost is build plus raster time for one frame. SDK: <code>FrameTiming</code> build and raster durations. Osprey: the time to build its display list plus the time FerroUI takes to draw it. Frames/s is frames over the window between the first and last frame. Both sides pace frames to the display’s 120 Hz vsync, so frames/s mostly reflects the display; frame cost shows the work.</dd>
+    <dd>For 5 s, every frame rebuilds, lays out and repaints the whole widget tree. The SDK side marks every element and render object dirty each frame. Frame cost is build plus raster time for one frame. SDK: <code>FrameTiming</code> build and raster durations. Osprey: the time to build its display list plus the time FerroUI takes to draw it. Frames/s counts frames between the first and last frame. Both sides pace frames to the display’s vsync, so frames/s mostly reflects the display; frame cost shows the work.</dd>
     <dt>Memory</dt>
-    <dd>From <code>/usr/bin/time -l</code>, which wraps both sides the same way. Peak footprint is the process’s <code>phys_footprint</code> high-water mark, the figure Activity Monitor shows. Max RSS is peak resident memory, including shared framework pages.</dd>
+    <dd>The process’s peak physical footprint (<code>ri_lifetime_max_phys_footprint</code>), the figure Activity Monitor and Xcode show. Each app reads it from the kernel as it exits. On macOS it matches <code>/usr/bin/time -l</code> byte for byte; both sides were checked.</dd>
     <dt>Reported</dt>
-    <dd>Startup, frames/s and memory are medians over the 10 runs. Frame p50 and p99 are taken over every frame of every run.</dd>
+    <dd>Startup, frames/s and memory are medians over the 10 launches. Frame p50 and p99 are taken over every frame of every launch.</dd>
     <dt>Caveats</dt>
-    <dd>The machine was shared: its 5-minute load average was 8.3 when the run started. Read medians, not single runs.</dd>
+    <dd>The machine was shared: the 5-minute load average was 15.3 when the run started, with other projects compiling. Read medians, not single runs.</dd>
     <dt>Reproduce</dt>
     <dd><code>make _stock-flutter-bench</code> builds the SDK side. <code>make _bench</code> builds the Osprey side, runs both and rewrites the raw report.</dd>
   </dl>
