@@ -92,6 +92,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Tap "Back" "return to artifact carousel",
     flutter_tap_tests::Tap "Browse all artifacts" "open museum grid",
     flutter_tap_tests::Expect ["BROWSE ARTIFACTS"] ["Next Artifact"] "museum grid",
+    flutter_tap_tests::Asset "assets/images/met/551010.jpg" "verified Open Access catalogue thumbnail",
     flutter_tap_tests::Tap "Cup" "open an indexed Met object outside the highlights",
     flutter_tap_tests::Expect ["Cup", "2649 BCE", "The Metropolitan Museum of Art"] [] "indexed object details",
     flutter_tap_tests::Tap "Back" "return to search results",

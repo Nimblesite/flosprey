@@ -78,7 +78,7 @@ MuseumObject catalogObject(ArtifactIndexEntry item, int wonder) {
   return switch (listGet(matches, 0)) {
     Success(value: final object) => object,
     Error(message: _) => MuseumObject(wonder, item.id, item.title, 'catalog', yearLabel(item.year),
-      '', '', '', false),
+      '', '', '', contains(_catalogPhotoIds, '|${item.id}|')),
   };
 }
 
@@ -110,3 +110,5 @@ ArtifactYearRange searchRange(int action, int wonder, int start, int end) => swi
   6 => ArtifactYearRange(catalogStart(wonder), catalogEnd(wonder)),
   _ => ArtifactYearRange(start, end),
 };
+
+const String _catalogPhotoIds = "|122579|214310|215298|22100|227758|23725|239941|245682|246452|246537|247446|247469|249380|249429|250355|250775|253338|254634|307475|307634|309389|309397|309540|310589|310702|313287|313336|314528|315035|315611|316846|317101|317247|317266|317275|317430|317712|317885|318338|318339|323925|324246|324251|324255|325889|325894|325897|325898|325911|326693|327499|37854|39623|39639|40695|40738|42711|42716|42723|42742|43350|44419|444857|448257|453188|454738|543890|543902|543994|547426|547432|547738|548225|551010|552017|570769|";

@@ -15,6 +15,8 @@ import 'wonderous_world.dart';
 Widget _label(String text, double size, int color) =>
   Text(text, style: TextStyle(fontFamily: 'Raleway', fontSize: size, color: color), softWrap: true);
 
+const double _resultPitch = 146.0;
+
 class ArtifactSearch {
   final WonderData wonder;
   final Size size;
@@ -74,7 +76,9 @@ class ArtifactSearch {
         child: Icon(Icons.museum, color: AppColors.greyMedium, size: 24.0));
     return open(item, Container(width: width, alignment: Alignment.topCenter, child: Column(
       spacing: 5.0, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        artwork, _label(item.title, 14.0, AppColors.offWhite), _label(yearLabel(entry.year), 12.0, AppColors.accent2),
+        ClipRRect(borderRadius: BorderRadius.circular(8.0), child: artwork),
+        Text(item.title, overflow: TextOverflow.ellipsis, style: wonderStyle(14.0, AppColors.offWhite)),
+        _label(yearLabel(entry.year), 12.0, AppColors.accent2),
       ])));
   }
 
@@ -86,12 +90,12 @@ class ArtifactSearch {
   Widget _grid(List<ArtifactIndexEntry> items, double top) {
     final span = (size.width - 44.0) * .5;
     final height = size.height - top;
-    final limit = (toFloat((toFloat(listLength(items)) * .5).ceil()) * 170.0 - height);
+    final limit = toFloat((toFloat(listLength(items)) * .5).ceil()) * _resultPitch - height;
     final offset = limit < 0.0 ? 0.0 : (scroll > limit ? limit : scroll);
-    final first = (offset / 170.0).floor();
+    final first = (offset / _resultPitch).floor();
     return placed(16.0, top, size.width - 32.0, height, ClipRect(child: Stack(children: [
-      for (final i in [0, 1, 2, 3, 4, 5, 6]) placed(0.0, toFloat(satAdd(first, i)) * 170.0 - offset,
-        size.width - 32.0, 160.0, Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12.0, children: [
+      for (final i in [0, 1, 2, 3, 4, 5, 6]) placed(0.0, toFloat(satAdd(first, i)) * _resultPitch - offset,
+        size.width - 32.0, _resultPitch - 4.0, Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12.0, children: [
           _cell(items, satMul(satAdd(first, i), 2), span),
           _cell(items, satAdd(satMul(satAdd(first, i), 2), 1), span),
         ])),
