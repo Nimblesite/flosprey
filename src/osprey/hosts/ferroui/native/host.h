@@ -20,7 +20,7 @@ int64_t osprey_flosprey_ferroui_benchStart(void);
 int64_t osprey_flosprey_ferroui_benchMeasure(void);
 int64_t osprey_flosprey_ferroui_benchNext(void);
 
-bool host_start(const char *folder, double ratio);
+bool host_start(const char *folder, double ratio, const char *home);
 void host_show(FerroHandle view);
 void host_resize(double width, double height, double top);
 void host_drive(const char *name, void (*finish)(int status));

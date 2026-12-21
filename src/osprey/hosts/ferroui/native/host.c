@@ -52,7 +52,8 @@ static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int
     return 1;
 }
 
-bool host_start(const char *folder, double ratio) {
+bool host_start(const char *folder, double ratio, const char *home) {
+    (void)setenv("FLOSPREY_HOST_HOME", home, 0);
     return ensure_osprey() && osprey_flosprey_ferroui_start(folder, ratio) == 0;
 }
 

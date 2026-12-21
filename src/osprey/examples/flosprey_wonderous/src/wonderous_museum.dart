@@ -24,7 +24,7 @@ Widget museumHeading(String title, Size size, double top, List<Widget> actions) 
   ]);
 
 int wrappedPage(int index, int count) =>
-  index < 0 ? satSub(count, 1) : (index >= count ? 0 : index);
+  index < 0 ? satAdd(index, count) : (index >= count ? satSub(index, count) : index);
 
 class MuseumCarousel {
   final Size size;
@@ -62,7 +62,7 @@ class MuseumCarousel {
     open(item, Column(mainAxisSize: MainAxisSize.min,
       spacing: 10.0, children: [
         Text(item.title, style: TextStyle(fontFamily: 'Tenor', fontSize: 28.0, color: AppColors.black),
-          textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
+          textAlign: TextAlign.center, softWrap: true),
         Text(item.date, style: TextStyle(fontFamily: 'Raleway', fontSize: 15.0, color: AppColors.black)),
       ])));
 
@@ -77,7 +77,7 @@ class MuseumCarousel {
   ]);
 
   Widget _background(MuseumObject item) => Stack(fit: StackFit.expand, children: [
-    museumImage(item, size.width, size.height, BoxFit.cover),
+    Image.asset("assets/images/met/blur-${item.id}.jpg", width: size.width, height: size.height, fit: BoxFit.cover),
     Container(color: 0x991E1B18),
     placed((size.width - 2000.0) * .5, size.height * .57, 2000.0, 2000.0,
       Container(decoration: BoxDecoration(color: 0xEEF8ECE5, borderRadius: BorderRadius.circular(1000.0)))),

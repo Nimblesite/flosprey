@@ -30,4 +30,7 @@ fi
 rm -rf "$out/fonts" && mkdir -p "$out/fonts"
 cp "$material"/* "$out/fonts/"
 cp -R "$app/assets" "$out/fonts/assets"
+if [ -f "$app/NOTICE.md" ]; then
+    cp "$app/NOTICE.md" "$out/fonts/assets/NOTICE.md"
+fi
 echo "$out/fonts"

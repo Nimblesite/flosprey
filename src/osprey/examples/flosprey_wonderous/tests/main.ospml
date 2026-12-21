@@ -9,12 +9,14 @@ redeemer = "Christ the Redeemer"
 
 nextArt (path, name) = flutter_tap_tests::Page "assets/images/${path}.png" name
 tabIcon name = flutter_tap_tests::Asset "assets/images/_common/3.0x/tab-${name}.png" name
-timeline = flutter_tap_tests::TapAt 344.0 788.0 "open timeline tab"
+timeline () = flutter_tap_tests::TapAt 344.0 788.0 "open timeline tab"
 world = "OPEN GLOBAL TIMELINE"
 relief = "Relief fragment"
 collectionAction = "View your collection"
+oneFound = "1 of 24"
+noneFound = "0 of 24"
 
-main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
+journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
     flutter_tap_tests::Tick 1000 true pyramidArt false,
     flutter_tap_tests::Tick 1225 true pyramidArt true,
@@ -46,7 +48,7 @@ main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     tabIcon "photos-active",
     flutter_tap_tests::Swipe 0.0 -150.0,
     flutter_tap_tests::TapAt 45.0 780.0 "return to Taj Mahal",
-    flutter_tap_tests::Expect ["Swipe up to explore"] [] "closed Taj gallery",
+    flutter_tap_tests::Asset "assets/images/taj_mahal/3.0x/taj-mahal.png" "closed Taj gallery",
     flutter_tap_tests::Swipe -160.0 0.0,
     flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/redeemer.png" "Redeemer",
     flutter_tap_tests::Swipe 0.0 -150.0,
@@ -63,7 +65,7 @@ main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Expect ["Wonderous", "© 2022 gskinner · MIT"] [] "upstream credits",
     flutter_tap_tests::Tap "Back" "close about",
     flutter_tap_tests::Tap collectionAction "open initial collection",
-    flutter_tap_tests::Expect ["0 of 24", "0% discovered"] ["Discover", "All"] "initial collection",
+    flutter_tap_tests::Expect [noneFound, "0% discovered"] ["Discover", "All"] "initial collection",
     flutter_tap_tests::Tap "Back" "return to menu",
     flutter_tap_tests::TapAt 40.0 80.0 "close menu",
     flutter_tap_tests::Swipe 0.0 -150.0,
@@ -90,8 +92,19 @@ main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Tap "Browse all artifacts" "open museum grid",
     flutter_tap_tests::Expect ["BROWSE ARTIFACTS"] ["Next Artifact"] "museum grid",
     flutter_tap_tests::Tap "Back" "close museum grid",
+    flutter_tap_tests::TapAt 196.0 788.0 "open Giza photo gallery",
+    flutter_tap_tests::Swipe -160.0 0.0,
+    flutter_tap_tests::Swipe 0.0 160.0,
+    flutter_tap_tests::Swipe 0.0 160.0,
+    flutter_tap_tests::Asset "assets/images/collectibles/3.0x/statue.png" "hidden Giza gallery collectible",
+    flutter_tap_tests::TapAt 196.0 402.0 "discover Giza gallery collectible",
+    flutter_tap_tests::Expect ["Artifact Discovered", "Fragmentary Face of King Khafre"] ["Claim"] "discovery celebration",
+    flutter_tap_tests::Tap "view in my collection" "open collection from discovery",
+    flutter_tap_tests::Expect [oneFound] [noneFound] "one artifact discovered",
+    flutter_tap_tests::Asset "assets/images/met/543896.jpg" "discovered museum photo in collection",
+    flutter_tap_tests::Tap "Back" "return to gallery",
     // 5. Switch to Timeline tab via BottomNavigationBar: wonder events -> All 8 Wonders -> jump to Petra!
-    timeline,
+    timeline (),
     flutter_tap_tests::Expect ["2575", "2465", "443", "1925", "1979", "1990", "Prehistory", world] ["Wonder Era"] "all upstream Giza milestones",
     flutter_tap_tests::Tap world "switch to world era",
     flutter_tap_tests::Expect ["Global Timeline", "Prehistory"] [] "Giza start year on world timeline",
@@ -103,8 +116,21 @@ main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::TapAt 45.0 780.0 "return home from Petra",
     flutter_tap_tests::TapAt 44.0 75.0 "open menu again",
     flutter_tap_tests::Tap collectionAction "open collection again",
-    flutter_tap_tests::Expect ["Collection", "0 of 24"] ["This Wonder", "Discovered"] "collection remains undiscovered",
+    flutter_tap_tests::Expect ["Collection", oneFound] ["This Wonder", "Discovered"] "collection keeps the discovered object",
     flutter_tap_tests::Tap "Back" "go back to Petra menu",
     flutter_tap_tests::TapAt 40.0 80.0 "close Petra menu",
     flutter_tap_tests::Asset "assets/images/petra/3.0x/petra.png" "Petra restored"
 ])
+
+checkSaved () = flutter_tap_tests::runJourney ("Wonderous collection after relaunch", [
+    flutter_tap_tests::TapAt 44.0 75.0 "open menu after relaunch",
+    flutter_tap_tests::Tap collectionAction "open persisted collection",
+    flutter_tap_tests::Expect [oneFound] [noneFound] "collection loaded from disk",
+    flutter_tap_tests::Asset "assets/images/met/543896.jpg" "restored museum image",
+])
+
+main () =
+    failures = journey ()
+    match args ()
+        ["--check-saved"] => satAdd (failures, checkSaved ())
+        _ => failures

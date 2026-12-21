@@ -15,8 +15,9 @@ import "wonderous_museum_data.dart";
 import "wonderous_extras.dart";
 import "wonderous_photos.dart";
 import "wonderous_world.dart";
+import "wonderous_saved_collection.dart";
 
-/// [FLUTTER-APP-WONDEROUS] Selected screens from gskinner's Wonderous.
+/// [FLUTTER-APP-WONDEROUS] A Dart-flavor port from gskinner's Wonderous.
 class WonderousApp extends StatefulWidget {
   const WonderousApp({super.key});
 
@@ -45,6 +46,10 @@ class AppState extends State<WonderousApp> {
   double photoDY = 0.0;
   bool photoFullscreen = false;
   List<String> discovered = const <String>[];
+  bool collectionLoaded = false;
+  int collectionFrom = -1;
+  String collectionDirectory = "";
+  bool discoverySaved = true;
   bool menu = false;
   bool cover = false;
   int started = -1;
@@ -54,7 +59,6 @@ class AppState extends State<WonderousApp> {
   int previous = 0;
   double released = 0.0;
   bool returning = false;
-
   void _turn(int step) {
     if (step == 0) return;
     previous = wonderIndex;
@@ -87,7 +91,6 @@ class AppState extends State<WonderousApp> {
       return;
     }
     if (delta.dy > 75.0) {
-      if (inDetails) goHome();
       if (cover) _showCover(false);
     } else if (cover && delta.dy < -75.0) {
       openDetails(0);
@@ -124,50 +127,15 @@ class AppState extends State<WonderousApp> {
   double _top(Size size) => size.height > 840.0 ? 56.0 : 46.0;
 
   Widget _roundCircle(int mode) => GestureDetector(
-    onTap: () => mode == 2 ? goHome() : (mode == 1 ? _showCover(false) : _openMenu()),
+    onTap: () => mode == 2 ? goHome() : _showCover(false),
     child: Container(
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(30.0)),
-      child: mode > 0 ? Text('↑', style: wonderStyle(25.0, AppColors.offWhite))
-          : Image.asset('assets/images/_common/icons/3.0x/icon-menu.png', width: 40.0, height: 40.0),
+      decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(24.0)),
+      child: Text('↑', style: wonderStyle(25.0, AppColors.offWhite)),
     ),
   );
 
-  Widget _roundButton(bool back, Size size) {
-    final diameter = back ? 48.0 : 56.0;
-    return placed(16.0, _top(size), diameter, diameter, _roundCircle(back ? 1 : 0));
-  }
-
-  Widget _dot(int i) {
-    final active = i == wonderIndex;
-    return GestureDetector(onTap: () => _turn(satSub(i, wonderIndex)),
-      child: Container(width: active ? 24.0 : 16.0, height: 38.0, alignment: Alignment.center,
-        child: Container(width: active ? 16.0 : 8.0, height: 8.0,
-          decoration: BoxDecoration(color: active ? AppColors.offWhite : Colors.transparent,
-            border: Border.all(color: AppColors.offWhite, width: 1.0), borderRadius: BorderRadius.circular(4.0)))));
-  }
-
-  Widget _controls(Size size, double pull) => Stack(fit: StackFit.expand, children: [
-    _roundButton(false, size),
-    placed(0.0, size.height * .847 - 19.0, size.width, 38.0,
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final i in [0,1,2,3,4,5,6,7]) _dot(i)])),
-    placed(0.0, size.height * .915 - 28.0 - pull * 32.0, size.width, 56.0,
-      GestureDetector(onTap: () => _showCover(true), child: Center(child: Text('Swipe up to explore',
-        style: TextStyle(fontFamily: 'Raleway', fontSize: 14.0, color: AppColors.offWhite))))),
-  ]);
-
-  Widget _illustration(WonderData w, Size size, double elapsed, double pull, double t) {
-    final travel = 1.0 - easeOut(unit(elapsed / 600.0));
-    final start = direction == 0.0 ? 0.0 : direction * size.width + released;
-    final page = isDragging() && !cover ? dragOffset().dx : start * travel;
-    final turning = direction != 0.0 && elapsed < 450.0;
-    return Stack(fit: StackFit.expand, children: [
-      if (turning) WonderIllustration(wonderAt(previous), size.width, size.height,
-        elapsed, page - direction * size.width, 0.0, 0.0, departing: true).build(),
-      if (!turning) Container(color: w.skyTint),
-      WonderIllustration(w, size.width, size.height, cover || returning ? 1500.0 : elapsed, page, pull, t).build(),
-    ]);
-  }
+  Widget _roundButton(Size size) => placed(16.0, _top(size), 48.0, 48.0, _roundCircle(1));
 
   void _handleHome(int action) {
     if (action == -1) {
@@ -183,8 +151,14 @@ class AppState extends State<WonderousApp> {
     GestureDetector(onTap: () => _handleHome(action), child: Container(color: Colors.transparent)));
 
   Widget _interactiveHome(WonderData w, Size size, double elapsed) {
+    final old = wonderAt(previous);
+    final travel = direction == 0.0 ? 0.0 : (direction * size.width + released) * (1.0 - easeOut(unit(elapsed / 600.0)));
+    final page = isDragging() ? dragOffset().dx : travel;
     return Stack(fit: StackFit.expand, children: [
-      homeScreen(w.id, w.bgColor, size.width, size.height, elapsed, _fade()),
+      if (direction != 0.0 && elapsed < 600.0)
+        placed(page - direction * size.width, 0.0, size.width, size.height,
+          homeScreen(old.id, old.bgColor, size.width, size.height, 1500.0, 1500.0)),
+      placed(page, 0.0, size.width, size.height, homeScreen(w.id, w.bgColor, size.width, size.height, elapsed, _fade())),
       _target(menuBox, -1),
       _target(arrowBox(size.width, size.height), -2),
       for (final i in [0,1,2,3,4,5,6,7]) _target(dotBox(i, size.width, size.height), i),
@@ -196,21 +170,19 @@ class AppState extends State<WonderousApp> {
     if (menu) return wonderMenu(w, size, _top(size), _elapsed(),
       homeScreen(w.id, w.bgColor, size.width, size.height, 1500.0, 1500.0), _menuAction);
     final elapsed = _elapsed();
-    final pull = isDragging() ? unit(-dragOffset().dy / 150.0) : 0.0;
     final progress = easeOut(unit(elapsed / 600.0));
     final t = cover ? progress : (returning ? 1.0 - progress : 0.0);
-    if (!cover && !returning && hasHomeScreen(w.id)) return _interactiveHome(w, size, elapsed);
+    if (!cover && !returning) return _interactiveHome(w, size, elapsed);
     return Stack(fit: StackFit.expand, children: [
-      _illustration(w, size, elapsed, pull, t),
+      if (returning) _interactiveHome(w, size, 1500.0),
+      if (cover) WonderIllustration(w, size.width, size.height, 1500.0, 0.0, 0.0, t).build(),
       if (returning && t > 0.0) EditorialCover(w, size, t, 1500.0).build(),
-      if (!cover) _controls(size, pull),
       if (cover) ...[
         GestureDetector(onTap: () => openDetails(0), child: EditorialCover(w, size, t, elapsed).build()),
-        _roundButton(true, size), wonderCoverTabs(size, _detailTabAction),
+        _roundButton(size), wonderCoverTabs(size, _detailTabAction),
       ],
     ]);
   }
-
 
   void selectWonder(int idx) => setState(() {
     wonderIndex = idx < 0 ? 7 : (idx > 7 ? 0 : idx);
@@ -402,8 +374,6 @@ class AppState extends State<WonderousApp> {
   Widget _menuAction(int mode, Widget child) => GestureDetector(onTap: () => _chooseMenu(mode), child: child);
   Widget _aboutBack(Widget child) => GestureDetector(onTap: () => setState(() { about = false; }), child: child);
 
-  int collectionFrom = -1;
-
   void _openCollection() {
     collectionFrom = inDetails ? tabIndex : -1;
     openDetails(3);
@@ -421,6 +391,7 @@ class AppState extends State<WonderousApp> {
 
   void _discover(MuseumObject item) => setState(() {
     discovered = listAppend(discovered, item.id);
+    discoverySaved = saveDiscovery(collectionDirectory, item);
     discovery = item.id;
     _restart();
   });
@@ -441,7 +412,7 @@ class AppState extends State<WonderousApp> {
     if (globalTimeline) return _world(w, size);
     if (discovery != "") {
       return switch (listGet(filterList(wonderCollectibles(w.id), (item) => item.id == discovery), 0)) {
-        Success(value: final item) => wonderDiscovery(item, size, _top(size), _elapsed(), _discoveryBack, _discoveryCollection),
+        Success(value: final item) => wonderDiscovery(item, size, _top(size), _elapsed(), discoverySaved, _discoveryBack, _discoveryCollection),
         Error(message: _) => const SizedBox(),
       };
     }
@@ -512,10 +483,14 @@ class AppState extends State<WonderousApp> {
 
   @override
   Widget build(BuildContext _context) {
+    if (!collectionLoaded) {
+      collectionDirectory = collectionFolder();
+      discovered = loadCollection(collectionDirectory);
+      collectionLoaded = true;
+    }
     _motion();
     final wonder = wonderAt(wonderIndex);
-    final size = MediaQuery.sizeOf(_context);
-    return MaterialApp(title: "Wonderous", theme: ThemeData.dark(), home: _screen(wonder, size));
+    return MaterialApp(title: "Wonderous", theme: ThemeData.dark(), home: _screen(wonder, MediaQuery.sizeOf(_context)));
   }
 }
 

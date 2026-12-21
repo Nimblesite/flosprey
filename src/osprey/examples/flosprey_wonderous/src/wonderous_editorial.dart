@@ -290,11 +290,14 @@ class WonderEditorialScreen {
     color: AppColors.offWhite,
     padding: const EdgeInsets.fromLTRB(24.0, 8.0, 24.0, 64.0),
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24.0, children: [
-      collectibleCard, _bodyText(data.history1, dropCap: true), _pullQuoteImage(),
+      if (wonder.id == 3 || wonder.id == 4) collectibleCard, _bodyText(data.history1, dropCap: true), _pullQuoteImage(),
+      if (wonder.id == 0 || wonder.id == 2) collectibleCard,
       _callout(data.callout1), _bodyText(data.history2), _sectionDivider('CONSTRUCTION', 'construction.png'),
       _bodyText(data.construction1, dropCap: true), _callout(data.callout2), _bodyText(data.construction2),
-      _slidingImageStack(), _sectionDivider('LOCATION', 'geography.png'),
+      _slidingImageStack(),
+      if (wonder.id == 5 || wonder.id == 7) collectibleCard, _sectionDivider('LOCATION', 'geography.png'),
       _bodyText(data.location1, dropCap: true), _largeQuote(), _bodyText(data.location2),
+      if (wonder.id == 1 || wonder.id == 6) collectibleCard,
     ]),
   );
 

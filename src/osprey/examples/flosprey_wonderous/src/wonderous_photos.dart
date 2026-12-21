@@ -42,7 +42,7 @@ class PhotoGallery {
     final top = (size.height - height) * .5 + toFloat(satSub(y, row)) * (height + 20.0) + travel.dy;
     return placed(left, top, width, height, ClipRRect(borderRadius: BorderRadius.circular(8.0),
       child: Stack(fit: StackFit.expand, children: [
-        keepsCollectible(x, y) ? hidden : action(x, y,
+        keepsCollectible(x, y) && hidden is! SizedBox ? hidden : action(x, y,
           Image.asset(path(x, y), width: width, height: height, fit: BoxFit.cover)),
         if (!active) Container(color: 0xAA1E1B18),
       ])));

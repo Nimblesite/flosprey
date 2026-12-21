@@ -90,6 +90,11 @@ class WonderIllustrationBuilder {
   const WonderIllustrationBuilder(this.bg, this.mg, this.fg);
 }
 
+const String rollerOne = "roller-1-white.gif";
+const String rollerTwo = "roller-2-white.gif";
+const String foregroundLeft = "foreground-left";
+const String foregroundRight = "foreground-right";
+
 String _wallFolder() => 'great_wall_of_china';
 WonderIllustrationConfig _homeBg() => const WonderIllustrationConfig();
 WonderIllustrationConfig _homeAtRest() => const WonderIllustrationConfig(zoom: 0.0);
@@ -104,7 +109,7 @@ IllustrationPiece _plant(String name, double aspect, double height, Offset offse
 /// `PyramidsGizaIllustration`.
 WonderIllustrationBuilder pyramidsGizaIllustration(double anim, Size size) => WonderIllustrationBuilder([
     fadeColorTransition(anim, 0xFF444B9B),
-    illustrationTexture('roller-2-white.gif', size, color: 0xFF797FD8, opacity: anim * .75, flipY: true, scale: 1.15),
+    illustrationTexture(rollerTwo, size, color: 0xFF797FD8, opacity: anim * .75, flipY: true, scale: 1.15),
     illustrationPiece(IllustrationPiece(fileName: 'moon', aspectRatio: 1.0, initialOffset: Offset(0.0, 50.0),
       heightFactor: .15, minHeight: 100.0, offset: Offset(120.0, size.height * -.35), zoomAmt: .05),
       'pyramids', _homeBg(), anim, size),
@@ -119,7 +124,7 @@ WonderIllustrationBuilder pyramidsGizaIllustration(double anim, Size size) => Wo
 /// `GreatWallIllustration`. `0xFF8EAE76` is `$styles.colors.shift(fgColor, .15)`.
 WonderIllustrationBuilder greatWallIllustration(double anim, Size size) => WonderIllustrationBuilder([
     fadeColorTransition(anim, 0xFF8EAE76),
-    illustrationTexture('roller-2-white.gif', size, color: 0xFF688750, opacity: anim, flipX: true, scale: 1.15),
+    illustrationTexture(rollerTwo, size, color: 0xFF688750, opacity: anim, flipX: true, scale: 1.15),
     illustrationPiece(IllustrationPiece(fileName: 'sun', aspectRatio: 1.007143, initialOffset: Offset(0.0, 50.0),
       heightFactor: .25, minHeight: 120.0, offset: Offset(-65.0, size.height * -.3)),
       _wallFolder(), _homeBg(), anim, size),
@@ -127,28 +132,139 @@ WonderIllustrationBuilder greatWallIllustration(double anim, Size size) => Wonde
     illustrationPiece(const IllustrationPiece(fileName: 'great-wall', aspectRatio: 1.076586, heightFactor: .65,
       minHeight: 250.0, zoomAmt: .05, fractionalOffset: Offset(0.0, -.15)), _wallFolder(), _homeAtRest(), anim, size),
   ], [
-    illustrationPiece(_plant('foreground-left', .785714, .85, const Offset(-.4, .45), .25, false), _wallFolder(), _homeAtRest(), anim, size),
-    illustrationPiece(_plant('foreground-right', .812567, 1.0, const Offset(.4, .3), .1, true), _wallFolder(), _homeAtRest(), anim, size),
+    illustrationPiece(_plant(foregroundLeft, .785714, .85, const Offset(-.4, .45), .25, false), _wallFolder(), _homeAtRest(), anim, size),
+    illustrationPiece(_plant(foregroundRight, .812567, 1.0, const Offset(.4, .3), .1, true), _wallFolder(), _homeAtRest(), anim, size),
   ]);
 
 /// `ColosseumIllustration`. `0xFF2EB0A7` is `$styles.colors.shift(bgColor, .15)`.
 WonderIllustrationBuilder colosseumIllustration(double anim, Size size) => WonderIllustrationBuilder([
     fadeColorTransition(anim, 0xFF2EB0A7),
-    illustrationTexture('roller-1-white.gif', size, color: 0xFFFFFFFF, opacity: anim * .75),
+    illustrationTexture(rollerOne, size, color: 0xFFFFFFFF, opacity: anim * .75),
     illustrationPiece(IllustrationPiece(fileName: 'sun', aspectRatio: 1.005319, initialOffset: Offset(0.0, 50.0),
       heightFactor: .25, minHeight: 100.0, offset: Offset(80.0, size.height * -.28)), 'colosseum', _homeBg(), anim, size),
   ], [
     illustrationPiece(const IllustrationPiece(fileName: 'colosseum', aspectRatio: 1.482234, heightFactor: .6,
       minHeight: 200.0, zoomAmt: .15, fractionalOffset: Offset(0.0, -.1)), 'colosseum', _homeAtRest(), anim, size),
   ], [
-    illustrationPiece(_plant('foreground-left', .517544, .65, const Offset(-.5, .1), .05, false), 'colosseum', _homeAtRest(), anim, size),
-    illustrationPiece(_plant('foreground-right', .561044, .75, const Offset(.5, .25), .05, true), 'colosseum', _homeAtRest(), anim, size),
+    illustrationPiece(_plant(foregroundLeft, .517544, .65, const Offset(-.5, .1), .05, false), 'colosseum', _homeAtRest(), anim, size),
+    illustrationPiece(_plant(foregroundRight, .561044, .75, const Offset(.5, .25), .05, true), 'colosseum', _homeAtRest(), anim, size),
   ]);
+
+String _petra() => 'petra';
+String _chichen() => 'chichen_itza';
+String _machu() => 'machu_picchu';
+String _taj() => 'taj_mahal';
+String _rio() => 'christ_the_redeemer';
+
+Widget _scenery(IllustrationPiece piece, String folder, double anim, Size size) =>
+    illustrationPiece(piece, folder, _homeAtRest(), anim, size);
+
+Widget _celestial(String name, double aspect, double factor, double minimum, Offset offset,
+    String folder, double anim, Size size) => illustrationPiece(IllustrationPiece(fileName: name, aspectRatio: aspect,
+  initialOffset: const Offset(0.0, 50.0), heightFactor: factor, minHeight: minimum, offset: offset),
+  folder, _homeBg(), anim, size);
+
+WonderIllustrationBuilder petraIllustration(double anim, Size size) => WonderIllustrationBuilder([
+  fadeColorTransition(anim, 0xFF1B1A65),
+  illustrationTexture(rollerOne, size, color: 0xFF444B9B, opacity: anim, flipX: true, scale: 1.15),
+  _scenery(const IllustrationPiece(fileName: 'moon', aspectRatio: 336.0 / 333.0,
+    initialOffset: Offset(0.0, -150.0), heightFactor: .15, minHeight: 50.0,
+    alignment: Alignment.topCenter, fractionalOffset: Offset(-.7, 0.0)), _petra(), anim, size),
+], [
+  Transform.translate(offset: Offset(0.0, size.height * .1),
+    child: _scenery(const IllustrationPiece(fileName: 'petra', aspectRatio: 2304.0 / 1614.0,
+      heightFactor: .52, minHeight: 500.0, zoomAmt: -1.0), _petra(), anim, size)),
+], [
+  _scenery(const IllustrationPiece(fileName: foregroundLeft, aspectRatio: 1494.0 / 2448.0, heightFactor: 1.0,
+    alignment: Alignment.bottomCenter, initialOffset: Offset(-80.0, 0.0), fractionalOffset: Offset(-.6, 0.0),
+    zoomAmt: .03, dynamicHzOffset: -130.0), _petra(), anim, size),
+  _scenery(const IllustrationPiece(fileName: foregroundRight, aspectRatio: 1598.0 / 2448.0, heightFactor: 1.0,
+    alignment: Alignment.bottomCenter, initialOffset: Offset(80.0, 0.0), fractionalOffset: Offset(.55, 0.0),
+    zoomAmt: .12, dynamicHzOffset: 130.0), _petra(), anim, size),
+]);
+
+WonderIllustrationBuilder chichenIllustration(double anim, Size size) => WonderIllustrationBuilder([
+  fadeColorTransition(anim, 0xFFE2CFBB),
+  illustrationTexture(rollerTwo, size, color: 0xFFDC762A, opacity: anim * .5, flipY: true, scale: 1.15),
+  _scenery(const IllustrationPiece(fileName: 'sun', aspectRatio: 435.0 / 753.0, heightFactor: .4, minHeight: 200.0,
+    fractionalOffset: Offset(.55, -.35), initialOffset: Offset(0.0, 50.0)), _chichen(), anim, size),
+], [
+  _scenery(const IllustrationPiece(fileName: 'chichen', aspectRatio: 3351.0 / 885.0, heightFactor: .4,
+    minHeight: 180.0, offset: Offset(0.0, -30.0), zoomAmt: -.1), _chichen(), anim, size),
+], [
+  _scenery(_plant(foregroundRight, 855.0 / 813.0, .4, const Offset(.5, -.1), .1, true), _chichen(), anim, size),
+  _scenery(_plant(foregroundLeft, 1326.0 / 1263.0, .65, const Offset(-.4, .2), .25, false), _chichen(), anim, size),
+  _scenery(const IllustrationPiece(fileName: 'top-left', aspectRatio: 1155.0 / 1230.0, heightFactor: .65,
+    alignment: Alignment.topLeft, initialScale: .9, initialOffset: Offset(-40.0, 60.0),
+    fractionalOffset: Offset(-.4, -.4), dynamicHzOffset: 100.0, zoomAmt: .05), _chichen(), anim, size),
+  _scenery(const IllustrationPiece(fileName: 'top-right', aspectRatio: 978.0 / 1221.0, heightFactor: .65,
+    alignment: Alignment.topRight, initialScale: .95, initialOffset: Offset(20.0, 40.0),
+    fractionalOffset: Offset(.35, -.4), dynamicHzOffset: -100.0, zoomAmt: .05), _chichen(), anim, size),
+]);
+
+WonderIllustrationBuilder machuIllustration(double anim, Size size) => WonderIllustrationBuilder([
+  fadeColorTransition(anim, 0xFFC1D9D1),
+  illustrationTexture(rollerOne, size, color: 0xFF1E736D, opacity: anim * .5),
+  _celestial('sun', 375.0 / 378.0, .15, 100.0, Offset(150.0, size.height * -.35), _machu(), anim, size),
+], [
+  _scenery(const IllustrationPiece(fileName: 'machu-picchu', aspectRatio: 2736.0 / 1470.0, heightFactor: .65,
+    minHeight: 230.0, fractionalOffset: Offset(-.05, -.12), zoomAmt: -1.0), _machu(), anim, size),
+], [
+  _scenery(const IllustrationPiece(fileName: 'foreground-back', aspectRatio: 4006.0 / 1152.0, heightFactor: .6,
+    alignment: Alignment.bottomCenter, initialScale: .9, initialOffset: Offset(0.0, 60.0),
+    fractionalOffset: Offset(0.0, .2), dynamicHzOffset: 150.0, zoomAmt: .05), _machu(), anim, size),
+  _scenery(const IllustrationPiece(fileName: 'foreground-front', aspectRatio: 1857.0 / 1563.0, heightFactor: .6,
+    alignment: Alignment.bottomCenter, initialScale: 1.2, initialOffset: Offset(20.0, 40.0),
+    fractionalOffset: Offset(-.35, .4), dynamicHzOffset: -50.0, zoomAmt: .2), _machu(), anim, size),
+]);
+
+Widget _mango(bool right, double anim, Size size) {
+  final scale = _larger(size.width - 400.0, 0.0) / 1000.0;
+  return _scenery(IllustrationPiece(fileName: right ? foregroundRight : foregroundLeft,
+    aspectRatio: right ? 1127.0 / 1509.0 : 1019.0 / 1555.0,
+    alignment: right ? Alignment.bottomRight : Alignment.bottomLeft, zoomAmt: .25,
+    heightFactor: right ? .5 + .4 * scale : .6 + .3 * scale, initialScale: right ? .85 : .9,
+    initialOffset: right ? const Offset(20.0, 40.0) : const Offset(-40.0, 60.0),
+    fractionalOffset: Offset(right ? .3 : -.3, 0.0)), _taj(), anim, size);
+}
+
+WonderIllustrationBuilder tajIllustration(double anim, Size size) => WonderIllustrationBuilder([
+  fadeColorTransition(anim, 0xFF6B2325),
+  illustrationTexture(rollerTwo, size, color: 0xFFD45D4C, opacity: anim * .7, flipY: true, scale: 1.15),
+  _celestial('sun', 1.0, .3, 140.0, Offset(-150.0, size.height * -.34), _taj(), anim, size),
+], [
+  _scenery(IllustrationPiece(fileName: 'pool', aspectRatio: 3114.0 / 1320.0, heightFactor: .6, minHeight: 230.0,
+    offset: Offset(0.0, size.height * .6), zoomAmt: .05), _taj(), anim, size),
+  _scenery(const IllustrationPiece(fileName: 'taj-mahal', aspectRatio: 2190.0 / 1314.0, heightFactor: .6,
+    minHeight: 230.0, fractionalOffset: Offset(0.0, -.15), zoomAmt: .05), _taj(), anim, size),
+], [_mango(true, anim, size), _mango(false, anim, size)]);
+
+WonderIllustrationBuilder redeemerIllustration(double anim, Size size) => WonderIllustrationBuilder([
+  fadeColorTransition(anim, 0xFFED7967),
+  illustrationTexture(rollerOne, size, color: 0xFFFAE5C8, opacity: anim * .8, scale: 1.15),
+  _scenery(const IllustrationPiece(fileName: 'sun', aspectRatio: 360.0 / 366.0, heightFactor: .25, minHeight: 120.0,
+    fractionalOffset: Offset(.7, -1.35), initialOffset: Offset(0.0, 50.0)), _rio(), anim, size),
+], [
+  _scenery(const IllustrationPiece(fileName: 'redeemer', aspectRatio: 2307.0 / 2022.0, heightFactor: 1.0,
+    alignment: Alignment.bottomCenter, fractionalOffset: Offset(0.0, .1), zoomAmt: .7), _rio(), anim, size),
+], [
+  _scenery(const IllustrationPiece(fileName: foregroundLeft, aspectRatio: 1725.0 / 1365.0, heightFactor: .65,
+    alignment: Alignment.bottomCenter, initialScale: .95, initialOffset: Offset(-140.0, 60.0),
+    fractionalOffset: Offset(-.25, .05), dynamicHzOffset: -100.0, zoomAmt: .15), _rio(), anim, size),
+  _scenery(const IllustrationPiece(fileName: foregroundRight, aspectRatio: 1725.0 / 1290.0, heightFactor: .55,
+    alignment: Alignment.bottomCenter, initialScale: .9, initialOffset: Offset(120.0, 40.0),
+    fractionalOffset: Offset(.35, .2), dynamicHzOffset: 100.0, zoomAmt: .1), _rio(), anim, size),
+]);
 
 /// The wonder's illustration by the port's wonder id.
 WonderIllustrationBuilder wonderIllustration(int id, double anim, Size size) => switch (id) {
   1 => greatWallIllustration(anim, size),
+  2 => petraIllustration(anim, size),
   3 => colosseumIllustration(anim, size),
+  4 => chichenIllustration(anim, size),
+  5 => machuIllustration(anim, size),
+  6 => tajIllustration(anim, size),
+  7 => redeemerIllustration(anim, size),
   _ => pyramidsGizaIllustration(anim, size),
 };
 
@@ -219,6 +335,11 @@ List<TextSpan> _titleSpans(int id) {
   return switch (id) {
     1 => [TextSpan(text: 'the\n', style: small), TextSpan(text: 'Great '), TextSpan(text: 'Wall')],
     3 => [TextSpan(text: 'Colosseum')],
+    2 => [TextSpan(text: "Petra")],
+    4 => [TextSpan(text: "Chichen\n"), TextSpan(text: "Itza")],
+    5 => [TextSpan(text: "Machu\n"), TextSpan(text: "Picchu")],
+    6 => [TextSpan(text: "Taj\n"), TextSpan(text: "Mahal")],
+    7 => [TextSpan(text: "Christ\n"), TextSpan(text: "the ", style: small), TextSpan(text: "Redeemer")],
     _ => [TextSpan(text: 'Pyramids\n'), TextSpan(text: 'of ', style: small), TextSpan(text: 'Giza')],
   };
 }
@@ -226,7 +347,7 @@ List<TextSpan> _titleSpans(int id) {
 /// `WonderTitleText` with shadows, a centred `RichText` ending 152 above the bottom of the view.
 Widget wonderTitleText(int id, Size size) => placed(0.0, 0.0, size.width, size.height - 152.0, Align(
   alignment: Alignment.bottomCenter, child: RichText(textAlign: TextAlign.center,
-    text: TextSpan(style: _titleStyle(id == 3 ? 56.0 : 64.0), children: _titleSpans(id)))));
+    text: TextSpan(style: _titleStyle(id == 3 || id == 7 ? 56.0 : 64.0), children: _titleSpans(id)))));
 
 /// Where a control sits: the app lays its tap targets over what this module draws.
 class Box {
@@ -288,6 +409,3 @@ Widget homeScreen(int id, int bgColor, double w, double h, double elapsed, doubl
     Container(color: fadeInk(AppColors.black, 1.0 - _smaller(fade / 300.0, 1.0))),
   ]);
 }
-
-/// The wonders whose `*_illustration.dart` is ported: the Pyramids, the Great Wall and the Colosseum.
-bool hasHomeScreen(int id) => id == 0 || id == 1 || id == 3;

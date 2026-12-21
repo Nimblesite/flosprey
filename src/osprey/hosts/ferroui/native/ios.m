@@ -54,7 +54,8 @@
 - (BOOL)application:(__unused UIApplication *)application
     didFinishLaunchingWithOptions:(__unused NSDictionary *)options {
     // The Material fonts sit beside the executable in the bundle.
-    return host_start(NSBundle.mainBundle.bundlePath.UTF8String, UIScreen.mainScreen.scale);
+    return host_start(NSBundle.mainBundle.bundlePath.UTF8String, UIScreen.mainScreen.scale,
+                      NSHomeDirectory().fileSystemRepresentation);
 }
 @end
 

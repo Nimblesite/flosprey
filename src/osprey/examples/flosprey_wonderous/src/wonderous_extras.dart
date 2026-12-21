@@ -107,7 +107,7 @@ Widget wonderCollection(Size size, double top, double scroll, List<String> disco
   ]);
 }
 
-Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed,
+Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed, bool saved,
     Widget Function(Widget) back, Widget Function(Widget) collection) {
   final progress = easeOut(unit(elapsed / 700.0));
   return Stack(fit: StackFit.expand, children: [
@@ -118,6 +118,7 @@ Widget wonderDiscovery(MuseumObject item, Size size, double top, double elapsed,
         ClipRRect(borderRadius: BorderRadius.circular(90.0),
           child: museumImage(item, 180.0, 230.0, BoxFit.cover)),
         Text(item.title, textAlign: TextAlign.center, style: wonderStyle(22.0, AppColors.offWhite)),
+        if (!saved) Text("Discovery saved for this session", style: wonderStyle(14.0, AppColors.accent2)),
       ])))),
     placed(24.0, size.height - 80.0, size.width - 48.0, 48.0,
       collection(wonderAction('view in my collection', AppColors.offWhite, AppColors.black))),
