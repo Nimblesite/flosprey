@@ -4,6 +4,7 @@
 // floating action button n times, reporting the frame's texts at each step.
 #import <UIKit/UIKit.h>
 #include "host.h"
+#include <unistd.h>
 
 @interface FlospreyHostController : UIViewController
 @property(nonatomic) FerroHandle ferroView;
@@ -59,6 +60,8 @@
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
+        // A relative BENCH_OUT lands in the app's own container, where devicectl can copy it from.
+        if (chdir(NSHomeDirectory().fileSystemRepresentation) != 0) perror("chdir");
         return UIApplicationMain(argc, argv, nil, NSStringFromClass(FlospreyHostDelegate.class));
     }
 }

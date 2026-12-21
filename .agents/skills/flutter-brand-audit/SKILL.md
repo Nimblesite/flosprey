@@ -26,7 +26,7 @@ Read each page as a stranger would. Each line below is a finding if broken.
 - 🔗 **Credits reachable:** Wonderous (MIT © 2022 gskinner.com), OFL fonts and the BSD framework licence are linked from every page, and the links resolve.
 
 ## 3. 📚 Docs (`docs/`, package READMEs and NOTICEs, `osprey.toml` summaries, skills, `AGENTS.md`)
-The same word rules as the website. The README hero SVG counts as a page. Generated docs (`docs/benchmarks/README.md`) are fixed in their generator (`scripts/bench/bench.py`).
+The same word rules as the website. The README hero SVG counts as a page. Generated docs (`docs/benchmarks/macos.md`, `ios.md`) are fixed in their generator (`scripts/bench/bench.py`).
 
 ## 4. 🧑‍💻 Code, app UI and builds
 - 🏷️ App titles, `AppBar` text, window titles, `CFBundleName`/`CFBundleDisplayName` and bundle IDs (`scripts/mobile/`, `scripts/desktop/`, `Makefile`) carry no "Flutter"-named product.

@@ -1,13 +1,16 @@
 # osprey: flavor=python
-# [FLUTTER-BENCH] Startup time and frame rate of stock Flutter against the Osprey port on FerroUI's C ABI host.
-# Runs what `make _stock-flutter-bench` and scripts/bench/build.sh built (`make _bench` runs both of its own steps).
-# Runs alternate, BENCH_RUNS per side (default 10), each window's top-left corner at BENCH_X, BENCH_Y (screen
-# points) on the display BENCH_DISPLAY names, for the apps BENCH_APPS lists (default: demo cards buttons wonderous).
-# Each side's first frame is screenshotted and the Osprey shot scored against the Flutter SDK's with the fidelity comparer.
-# Writes docs/benchmarks/README.md and the screenshots.
+# [FLUTTER-BENCH] Startup, frames and memory of the stock Flutter SDK against the Osprey port on FerroUI's C ABI host.
+# Runs what `make _stock-flutter-bench` and scripts/bench/build.sh built (`make _bench` runs both of its own steps), or
+# with BENCH_PLATFORM=ios what scripts/stock-flutter/bench-ios.sh and scripts/bench/build-ios.sh installed on the
+# iPhone BENCH_DEVICE (scripts/bench/ios-run.sh runs each launch there). Runs alternate, BENCH_RUNS per side (default
+# 10), for the apps BENCH_APPS lists (default: demo cards buttons wonderous). On macOS each window's top-left corner is
+# at BENCH_X, BENCH_Y, and each side's first frame is screenshotted and scored with the fidelity comparer.
+# BENCH_DISPLAY names the screen. Writes docs/benchmarks/<platform>.md (and the macOS screenshots).
 
 class Config:
     runs: int
+    platform: str
+    device: str
     x: str
     y: str
     display: str
@@ -16,7 +19,6 @@ class Run:
     startup: int
     fps: int
     footprint: int
-    resident: int
     builds: list[int]
     rasters: list[int]
     costs: list[int]
@@ -29,7 +31,6 @@ class Side:
     startups: list[int]
     fps: list[int]
     footprints: list[int]
-    residents: list[int]
     builds: list[int]
     rasters: list[int]
     costs: list[int]
@@ -102,8 +103,14 @@ def ignore(_pid: int, _kind: int, _data: str):
     return ()
 
 def command(config: Config, side, app: str, report: str):
-    variables = f"/usr/bin/env BENCH_OUT={report} BENCH_IDLE_MS=2500 BENCH_SECONDS=5 BENCH_X={config.x} BENCH_Y={config.y}"
-    settings = f"/usr/bin/time -l -o {report}.memory {variables}"
+    return iosCommand(config, side, app, report) if config.platform == "ios" else macCommand(config, side, app, report)
+
+def iosCommand(config: Config, side, app: str, report: str):
+    bundle = f"dev.ospreyflutter.bench.{app}" if side == "flutter" else f"org.ospreylang.examples.{app}"
+    return f"/bin/bash scripts/bench/ios-run.sh {config.device} {bundle} {report}"
+
+def macCommand(config: Config, side, app: str, report: str):
+    settings = f"/usr/bin/env BENCH_OUT={report} BENCH_IDLE_MS=2500 BENCH_SECONDS=5 BENCH_X={config.x} BENCH_Y={config.y}"
     flutter = f"{settings} target/bench/flutter-{app}.app/Contents/MacOS/bench"
     osprey = f"{settings} target/bench/osprey-{app} --title bench --fonts target/bench/osprey-{app}-fonts"
     return flutter if side == "flutter" else osprey
@@ -133,24 +140,20 @@ def screenshot(shot):
 def runOnce(config, side, app, shot):
     report = f"{envOr('PWD', '.')}/target/bench/{side}-{app}.txt"
     forget(removeFile(report))
-    forget(removeFile(f"{report}.memory"))
-    launched = nowUnixMillis()
     match spawnProcess(command(config, side, app, report), ignore):
         case Success(value=handle):
-            seen = firstFrame(report, 15000)
-            if shot and seen:
+            if shot and config.platform == "macos" and firstFrame(report, 15000):
                 screenshot(f"docs/benchmarks/{app}.{side}.png")
             if awaitProcess(handle) != 0:
                 print(f"{app} {side} exited with an error")
             cleanupProcess(handle)
-            return parse(report, launched)
+            return parse(report)
         case Error(message=message):
             print(f"{app} {side}: {message}")
-            return parse(report, launched)
+            return parse(report)
 
-def parse(report, launched) -> Run:
+def parse(report) -> Run:
     rows = mapList(lines(textOf(report)), words)
-    first = foldList(rows, 0, lambda found, row: number(word(row, 1)) if word(row, 0) == "first" else found)
     frames = filterList(rows, lambda row: word(row, 0) == "frame")
     stamps = mapList(frames, lambda row: number(word(row, 1)))
     builds = mapList(frames, lambda row: number(word(row, 2)))
@@ -159,15 +162,12 @@ def parse(report, launched) -> Run:
     count = listLength(stamps)
     span = max(satSub(nth(stamps, satSub(count, 1)), nth(stamps, 0)), 1)
     fps = intDiv(satMul(satSub(count, 1), 1000000000), span)
-    memory = mapList(lines(textOf(f"{report}.memory")), words)
-    footprint = counter(memory, "memory footprint")
-    resident = counter(memory, "set size")
-    return Run(startup=satSub(intDiv(first, 1000000), launched), fps=fps, footprint=footprint, resident=resident,
+    return Run(startup=intDiv(field(rows, "launch"), 1000000), fps=fps, footprint=field(rows, "memory"),
                builds=builds, rasters=rasters, costs=costs)
 
-def counter(rows, ending):
-    # A `/usr/bin/time -l` row: bytes, then the name ("peak memory footprint", "maximum resident set size").
-    return foldList(rows, 0, lambda found, row: number(word(row, 0)) if endsWith(join(row, " "), ending) else found)
+def field(rows, name):
+    # A `<name> <value>` row the app wrote from the kernel's record of itself (launch ns, peak footprint bytes).
+    return foldList(rows, 0, lambda found, row: number(word(row, 1)) if word(row, 0) == name else found)
 
 def textOf(path):
     match readFile(path):
@@ -187,7 +187,6 @@ def side(runs: list[Run]) -> Side:
         startups=mapList(runs, lambda run: run.startup),
         fps=mapList(runs, lambda run: run.fps),
         footprints=mapList(runs, lambda run: run.footprint),
-        residents=mapList(runs, lambda run: run.resident),
         builds=foldList(runs, [], lambda all, run: listConcat(all, run.builds)),
         rasters=foldList(runs, [], lambda all, run: listConcat(all, run.rasters)),
         costs=foldList(runs, [], lambda all, run: listConcat(all, run.costs)),
@@ -208,7 +207,7 @@ def bench(config, app) -> AppBench:
     pairs = mapList(toList(range(0, config.runs)), lambda index: pairAt(config, app, index))
     flutter = side(mapList(pairs, lambda pair: pair.flutter))
     osprey = side(mapList(pairs, lambda pair: pair.osprey))
-    return AppBench(app=app, flutter=flutter, osprey=osprey, pixels=score(app))
+    return AppBench(app=app, flutter=flutter, osprey=osprey, pixels=score(app) if config.platform == "macos" else "")
 
 def percentile(values, part):
     count = listLength(values)
@@ -242,8 +241,7 @@ def memoryRow(result: AppBench):
     flutter = result.flutter
     osprey = result.osprey
     footprints = f"{mib(percentile(flutter.footprints, 50))} | {mib(percentile(osprey.footprints, 50))}"
-    residents = f"{mib(percentile(flutter.residents, 50))} | {mib(percentile(osprey.residents, 50))}"
-    return f"| {result.app} | {footprints} | {residents} |"
+    return f"| {result.app} | {footprints} |"
 
 def frameRow(app: str, name: str, numbers: Side):
     ceiling = intDiv(1000000000, max(percentile(numbers.costs, 50), 1))
@@ -262,37 +260,39 @@ def sysctl(name):
     return trim(output("/usr/sbin/sysctl", ["-n", name]))
 
 def machine(config: Config):
-    model = sysctl("hw.model")
-    chip = sysctl("machdep.cpu.brand_string")
-    macos = trim(output("/usr/bin/sw_vers", ["-productVersion"]))
     flutter = trim(textOf("target/bench/flutter-version.txt"))
-    load = word(words(sysctl("vm.loadavg")), 2)
     osprey = trim(textOf("scripts/osprey-version"))
-    return f"{model} ({chip}), macOS {macos}, {flutter}, Osprey {osprey}, on {config.display}; 5-minute load average {load} at the start"
+    load = word(words(sysctl("vm.loadavg")), 2)
+    return f"{config.display}, {flutter}, Osprey {osprey}; the Mac driving it had a 5-minute load average of {load}" if config.platform == "ios" else macWhere(config, flutter, osprey, load)
+
+def macWhere(config: Config, flutter: str, osprey: str, load: str):
+    macos = trim(output("/usr/bin/sw_vers", ["-productVersion"]))
+    host = f"{sysctl('hw.model')} ({sysctl('machdep.cpu.brand_string')}), macOS {macos}"
+    return f"{host}, {flutter}, Osprey {osprey}, on {config.display}; 5-minute load average {load} at the start"
 
 def method(config: Config, where: str):
+    surface = "a full-screen iPhone app" if config.platform == "ios" else "a 393×852-point window that never takes focus"
     return [
-        "# ⏱️ Startup, frame rate and memory: the stock Flutter™ SDK and the Osprey port",
+        f"# ⏱️ {config.platform}: startup, frames and memory, the stock Flutter™ SDK and the Osprey port",
         "",
         "> Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.",
         "",
-        f"Written by `scripts/bench/bench.py` (Python-flavor Osprey) on {where}. Other work shares the machine, so read medians and minimums. Every number is over {config.runs} runs per side, the sides alternating; the first run of each starts cold.",
+        f"Written by `scripts/bench/bench.py` (Python-flavor Osprey) on {where}. Every number is over {config.runs} launches per side, the sides alternating; the first launch of each starts cold. The method is on the website's benchmarks page.",
         "",
-        "- 🧩 **Same app, same pixels.** The stock Flutter SDK runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. The stock SDK build's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.",
-        "- 🏛️ **Wonderous** is a whole app: stock Flutter runs gskinner's own Wonderous (90f5dc3, MIT), unmodified with its own look; Osprey runs the port, whose home screens follow that commit and whose other screens are still being ported, so its row compares the same app, not the same pixels. Wonderous's first frame is its own, before its data has loaded.",
-        "- 🚀 **Startup** is from the moment the runner starts the process to the first frame rasterized (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU).",
-        "- 🧠 **Memory** is what macOS's `/usr/bin/time -l` reports for the whole process over its run (startup, 2.5 s idle, 5 s of frames): *peak footprint* is the kernel's `phys_footprint` high-water mark, the figure Activity Monitor shows as Memory; *max RSS* is the resident set's peak, shared framework pages included.",
-        "- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (the Flutter SDK's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. Both sides pace frames by vsync, so frames/s is the display's refresh rate ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).",
+        f"- 🧩 **Apps.** Release builds of each app on both sides, each as {surface}. The stock SDK runs the unmodified upstream Dart (Impeller, Metal), its `defaultTargetPlatform` fixed to Android so it draws the look the port draws; Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Wonderous is gskinner's app at 90f5dc3, unmodified; its port is partial, so its rows compare the same app, not the same screens.",
+        "- 🚀 **Startup** is from the kernel starting the process (`ri_proc_start_abstime`) to the first frame (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU), read by the app itself.",
+        "- 🎞️ **Frames:** for 5 s after 2.5 s idle, every frame rebuilds, lays out and repaints the whole tree (stock Flutter marks every element and render object dirty). *Build* is building, layout and painting into a display list; *raster* is drawing it with the GPU; *frame* is their sum. Both sides pace frames by vsync ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50.",
+        "- 🧠 **Memory** is the kernel's peak physical footprint of the process (`ri_lifetime_max_phys_footprint`, the figure Activity Monitor and Xcode show), read by the app itself as it exits.",
     ]
 
 def page(config, where, results):
     startup = ["", "## 🚀 Startup (ms to first frame)", "", "| App | Flutter median | Osprey median | Flutter min–max | Osprey min–max |", "|---|---:|---:|---:|---:|"]
     frames = ["", "## 🎞️ Frames (whole tree every frame)", "", "| App | Side | Frames/s | Ceiling | Build p50 / p99 (ms) | Raster p50 / p99 (ms) | Frame p50 / p99 (ms) |", "|---|---|---:|---:|---:|---:|---:|"]
-    memory = ["", "## 🧠 Memory (MiB, median of runs)", "", "| App | Flutter peak footprint | Osprey peak footprint | Flutter max RSS | Osprey max RSS |", "|---|---:|---:|---:|---:|"]
+    memory = ["", "## 🧠 Memory (MiB, median of launches)", "", "| App | Flutter peak footprint | Osprey peak footprint |", "|---|---:|---:|"]
+    sections = [method(config, where), startup, mapList(results, startupRow), frames, mapList(results, frameRows), memory, mapList(results, memoryRow)]
     pixels = ["", "## 📸 The same pixels", "", "Each side's first frame, screenshotted from its window; *difference* is the comparer's map against the Flutter SDK's frame (CIEDE2000, tolerance 2, the fidelity gate's).", ""]
-    sections = [method(config, where), startup, mapList(results, startupRow), frames, mapList(results, frameRows),
-                memory, mapList(results, memoryRow), pixels, [join(mapList(results, shots), "\n\n")]]
-    return f"{join(foldList(sections, [], listConcat), chr10())}\n"
+    shown = listConcat(sections, [pixels, [join(mapList(results, shots), "\n\n")]]) if config.platform == "macos" else sections
+    return f"{join(foldList(shown, [], listConcat), chr10())}\n"
 
 def chr10():
     return "\n"
@@ -305,9 +305,11 @@ def main():
             print("bench: an arithmetic fault stopped the run")
 
 def benchAll():
-    config = Config(runs=number(envOr("BENCH_RUNS", "10")), x=envOr("BENCH_X", "160"), y=envOr("BENCH_Y", "120"),
+    config = Config(runs=number(envOr("BENCH_RUNS", "10")), platform=envOr("BENCH_PLATFORM", "macos"),
+                    device=envOr("BENCH_DEVICE", ""), x=envOr("BENCH_X", "160"), y=envOr("BENCH_Y", "120"),
                     display=envOr("BENCH_DISPLAY", "the main display"))
     where = machine(config)
     results = mapList(words(envOr("BENCH_APPS", "demo cards buttons wonderous")), lambda app: bench(config, app))
-    checked("docs/benchmarks/README.md", writeFile("docs/benchmarks/README.md", page(config, where, results)))
-    return f"wrote docs/benchmarks/README.md ({where})"
+    path = f"docs/benchmarks/{config.platform}.md"
+    checked(path, writeFile(path, page(config, where, results)))
+    return f"wrote {path} ({where})"

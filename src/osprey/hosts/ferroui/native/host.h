@@ -25,3 +25,5 @@ void host_show(FerroHandle view);
 void host_resize(double width, double height, double top);
 void host_drive(const char *name, void (*finish)(int status));
 bool host_benchmarking(void);
+int64_t host_peak_footprint(void);
+int64_t host_since_launch_ns(void);
