@@ -21,16 +21,9 @@
   <a class="repo" href="https://github.com/Nimblesite/flosprey">GitHub <span aria-hidden="true">↗</span></a>
 </header>
 <main id="main" class="docs wrap bench">
-<section class="section">
-  <p class="eyebrow">Flosprey</p>
-  <h1>Benchmarks, <em>measured.</em></h1>
-  <p class="lead">Startup, frame rate, frame cost and memory: the stock Flutter™ SDK against the Osprey port. Same apps, release builds on both sides, on the same machine.</p>
-  <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
-  <div class="legal"><a href="#macos">macOS</a> <a href="#method">Method</a> <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/macos.md">Raw macOS report ↗</a></div>
-</section>
-<section class="section" id="macos">
-  <h2>macOS</h2>
-  <p>Mac16,6 (M4 Max), macOS 26.7.1, 120 Hz built-in display. Stock Flutter SDK 3.50.3 against Osprey v0.49.0. Medians of 10 launches per side.</p>
+<section class="section top" id="macos">
+  <h1>Benchmarks</h1>
+  <p>The stock Flutter™ SDK against the Osprey port: same apps, release builds, same machine. <strong>macOS:</strong> Mac16,6 (M4 Max), macOS 26.7.1, 120 Hz built-in display; Flutter SDK 3.50.3, Osprey v0.49.0; medians of 10 launches per side.</p>
   <div class="table" tabindex="0">
     <table>
       <thead><tr><th>App</th><th>Side</th><th>Startup (ms)</th><th>Frames/s</th><th>Frame p50 (ms)</th><th>Frame p99 (ms)</th><th>Peak memory (MiB)</th></tr></thead>
@@ -47,6 +40,8 @@
       </tbody>
     </table>
   </div>
+  <div class="legal"><a href="#size">Package size</a> <a href="#method">Method</a> <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/macos.md">Raw macOS report ↗</a></div>
+  <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
 </section>
 <section class="section" id="method">
   <h2>Method</h2>
