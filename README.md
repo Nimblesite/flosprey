@@ -63,7 +63,13 @@
 
 <p>GitHub CI runs in three cached phases: Phase 1 builds/caches the verified toolchain, FerroUI's C ABI and the native host and runs static analysis and lints; Phase 2 runs golden suites with coverage, upstream suites, Stock Flutter reference suites and the FerroUI fidelity gate on macOS in parallel; Phase 3 gates merged line coverage against <code>scripts/coverage-thresholds.json</code>. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
 
+<h2>Website and examples</h2>
+
+<p>Run <code>git lfs pull</code> and open <a href="src/website/index.html">the framework port website</a> locally. Its <a href="src/website/system.html">design system</a> shares the same CSS. The <a href="src/website/captures.md">capture record</a> identifies the Osprey binaries behind the screenshots and recordings. Run <code>make _test ONLY=website</code> to check the five syntax flavors under GC and ARC.</p>
+
 <h2>Wonderous</h2>
+
+<p><a href="src/website/screens/timeline.mp4">See the timeline on iOS</a>. The monument button returns to the carousel. The other four buttons open the story, photos, artifacts and timeline.</p>
 
 <p>Run <code>make wonderous-ios</code> on the iOS Simulator or <code>make wonderous-macos</code> on a Mac. Swipe sideways or tap a dot to visit another wonder. Swipe up or tap the prompt to open the cover, then tap the title to read the story. The menu opens the timeline and collection.</p>
 
