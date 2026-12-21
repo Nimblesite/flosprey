@@ -102,7 +102,7 @@ def forget(result: Result[int, str]):
 def ignore(_pid: int, _kind: int, _data: str):
     return ()
 
-def command(config: Config, side, app: str, report: str):
+def command(config, side, app, report):
     return iosCommand(config, side, app, report) if config.platform == "ios" else macCommand(config, side, app, report)
 
 def iosCommand(config: Config, side, app: str, report: str):
@@ -259,7 +259,7 @@ def shots(result: AppBench):
 def sysctl(name):
     return trim(output("/usr/sbin/sysctl", ["-n", name]))
 
-def machine(config: Config):
+def machine(config):
     flutter = trim(textOf("target/bench/flutter-version.txt"))
     osprey = trim(textOf("scripts/osprey-version"))
     load = word(words(sysctl("vm.loadavg")), 2)
