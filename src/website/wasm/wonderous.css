@@ -194,3 +194,39 @@
 .ide-source .comment { color: #9ab2ce; }
 .ide-preview-col { min-width: 0; }
 .ide-console { max-height: 320px; overflow: auto; }
+.wasm-badge {
+  position: absolute;
+  left: 50%;
+  top: -3%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font: 600 12px/1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 20px #05225530;
+}
+/* While the WebAssembly loads, a skeleton of the Wonderous home screen shimmers behind the canvas. */
+.live:has(> progress:not([hidden]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --bone: #ffffff1a;
+  background:
+    linear-gradient(100deg, #0000 40%, #ffffff14 50%, #0000 60%) 0 0 / 300% 100% no-repeat,
+    radial-gradient(31% 10% at 50% 27%, var(--bone) 98%, #0000) no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 32.9% / 62% 18% no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 52.4% / 70% 4.5% no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 59.7% / 46% 4.5% no-repeat,
+    linear-gradient(var(--bone) 0 0) 50% 67.1% / 52% 1.6% no-repeat,
+    linear-gradient(#ffffff24 0 0) 50% 100% / 100% 11% no-repeat;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position-x: 0%, 0, 50%, 50%, 50%, 50%, 50%; } to { background-position-x: 100%, 0, 50%, 50%, 50%, 50%, 50%; } }
+@media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }

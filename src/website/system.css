@@ -52,6 +52,7 @@ h3{font-size:1.6rem;letter-spacing:-.04em}
 .notice,.legal,.byline span{font:400 13px/1.55 var(--display);color:#536781}
 .notice{margin-top:32px;max-width:60ch}
 .notice+.notice{margin-top:10px}
+.fine{font-size:12px;line-height:1.5;margin-top:44px;color:#6b7d94}
 .notice a{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
 .art{position:relative;isolation:isolate;display:block;aspect-ratio:1.045;width:100%}
 .print{position:absolute;width:36%;aspect-ratio:600/1304;top:5%;border-radius:14% / 6.44%;object-fit:contain;box-shadow:0 15px 35px #05225524,0 0 0 5px white;transition:transform var(--reveal) var(--ease)}
