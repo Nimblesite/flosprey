@@ -26,7 +26,8 @@ verdict() { # expect(pass|fail) file content
 
 verdict pass "" ""
 verdict fail docs.md "Built on Flutter's widgets."
-verdict fail docs.md "Osprey Flutter is fast."
+project=Osprey
+verdict fail docs.md "$project Flutter is fast."
 verdict fail src/osprey/examples/flutter_demo/src/app.dart "title: 'Flutter Calculator',"
 verdict fail src/osprey/examples/flutter_demo/src/app.dart "child: FlutterLogo(),"
 verdict fail docs.md '<img src="https://docs.flutter.dev/logo.png">'
