@@ -1,8 +1,6 @@
-// [WEB-FLAVORS] Compile only the visible draft. The canvas belongs to the current build.
+// [WEB-FLAVORS] Compile the selected tally and its editable widget bridge on demand.
 import { ImageStore, loadFonts, paintOps } from "./wonderous-host.js";
-import { compileProject } from "./compiler/browser-compiler.js";
 import { highlight } from "./highlight.js";
-import { buildProject } from "./project.js";
 
 const root = document.querySelector("[data-playground-root]");
 const find = selector => root.querySelector(selector);
@@ -14,6 +12,8 @@ const canvas = find("canvas");
 const progress = find("progress");
 const link = find("[data-source-link]");
 const run = find("[data-action-compile]");
+const bridgeTab = find("#bridge-file");
+const bridge = { path: "flavors/ui.dart", original: null, draft: null };
 const width = Number(canvas.dataset.logicalWidth);
 const height = Number(canvas.dataset.logicalHeight);
 const ctx = canvas.getContext("2d");
@@ -21,8 +21,7 @@ const fonts = loadFonts();
 const tabs = [...root.querySelectorAll('input[name="code"]')].map((input, id) => {
   const sample = find(`[data-snippet="${input.id}"]`);
   const path = sample.nextElementSibling.getAttribute("href");
-  const main = id === 0 ? "\n\nvoid main() => runApp(MaterialApp(\n  home: Scaffold(body: Center(child: tally())),\n));" : "";
-  const original = sample.textContent.trim() + main + "\n";
+  const original = sample.textContent.trim() + "\n";
   return { input, id, path, original, draft: original };
 });
 
@@ -34,6 +33,8 @@ let ops = [];
 let pending = false;
 let runId = 0;
 let printed = "";
+let starter, toolchain, bridgeLoad;
+let previewMode;
 // WebKit caps Web Worker pthread stacks at 512 KB, while its main thread has 8 MB.
 // When a worker hits stack overflow during compilation, compile on the main thread and still execute inside the worker.
 let compileOnMain = false;
@@ -52,11 +53,25 @@ async function compileWasm(response) {
   return WebAssembly.compile(await response.arrayBuffer());
 }
 
-const toolchain = Promise.all([
-  loadAsset("./compiler/osprey-browser.wasm", compileWasm),
-  loadAsset("./compiler/osprey_runtime_wasm_arc.wasm", r => r.arrayBuffer().then(b => new Uint8Array(b))),
-  loadAsset("./flosprey-bundle.json", r => r.json()),
-]);
+function loadToolchain() {
+  return toolchain ??= Promise.all([
+    loadAsset("./compiler/osprey-browser.wasm", compileWasm),
+    loadAsset("./compiler/osprey_runtime_wasm_arc.wasm", r => r.arrayBuffer().then(b => new Uint8Array(b))),
+    loadAsset("./flosprey-bundle.json", r => r.json()),
+  ]).catch(error => {
+    toolchain = undefined;
+    throw error;
+  });
+}
+
+function loadBridge() {
+  return bridgeLoad ??= loadAsset("../" + bridge.path, r => r.text()).then(source => {
+    bridge.original = bridge.draft = source;
+  }).catch(error => {
+    bridgeLoad = undefined;
+    throw error;
+  });
+}
 
 function paint() {
   const ratio = Math.min(devicePixelRatio, 3);
@@ -83,15 +98,29 @@ function stop(note) {
   status.textContent = note;
 }
 
-function select(tab, autoRun = true) {
+function select(tab) {
   active = tab;
-  editor.value = tab.draft;
+  find("[data-tally-file]").textContent = tab.path.split("/").pop();
+  showFile();
+  startExample();
+}
+
+function openFile() { return bridgeTab.checked ? bridge : active; }
+
+function showFile() {
+  const file = openFile();
+  editor.value = file.draft ?? "";
+  editor.readOnly = file.draft === null;
+  editor.placeholder = editor.readOnly ? "Loading ui.dart…" : "";
   editor.scrollTop = editor.scrollLeft = 0;
-  link.href = tab.path;
-  link.textContent = tab.path.split("/").pop() + " ↗";
-  highlight(editor, layer, active.input.id);
-  if (autoRun) compile();
-  else stop("Press Compile & Run to build this source.");
+  link.href = file.path;
+  link.textContent = file.path.split("/").pop() + " ↗";
+  highlight(editor, layer, file === bridge ? "dart" : active.input.id);
+  if (editor.readOnly) loadBridge().then(() => {
+    if (openFile() === bridge) showFile();
+  }).catch(error => {
+    if (openFile() === bridge) editor.placeholder = error.message;
+  });
 }
 
 function send(payload, transfer = []) {
@@ -104,8 +133,8 @@ function send(payload, transfer = []) {
 
 function spawnWorker() {
   const next = new Worker(new URL("./playground-worker.js", import.meta.url), { type: "module" });
-  next.onmessage = receive;
-  next.onerror = event => stop(event.message || "Cannot load the browser compiler.");
+  next.onmessage = event => { if (worker === next) receive(event); };
+  next.onerror = event => { if (worker === next) stop(event.message || "Cannot run the WebAssembly preview."); };
   return next;
 }
 
@@ -129,32 +158,58 @@ function receive({ data }) {
   clearTimeout(timer);
   if (!progress.hidden) {
     progress.hidden = true;
-    badge.textContent = "Running your code";
-    status.textContent = "Compiled " + active.path + " in this browser." + (printed ? "\n" + printed : "");
+    badge.textContent = previewMode === "starter" ? "Running the example" : "Running your code";
+    const starterStatus = active.draft === active.original && bridge.draft === bridge.original ? "Precompiled tally ready."
+      : "Precompiled tally ready. Choose Compile & Run to run your draft.";
+    status.textContent = (previewMode === "starter" ? starterStatus : "Compiled " + active.path + " in this browser.")
+      + (printed ? "\n" + printed : "");
   }
   ops = data.ops;
   paint();
   if (data.scheduled) tick = requestAnimationFrame(() => send({}));
 }
 
+async function startExample() {
+  stop("Loading the precompiled tally…");
+  const current = runId;
+  previewMode = "starter";
+  progress.hidden = false;
+  try {
+    starter ??= loadAsset("./tally-starter.wasm", r => r.arrayBuffer());
+    const wasmBytes = await starter;
+    if (current !== runId) return;
+    worker = spawnWorker();
+    send({ wasmBytes });
+  } catch (error) {
+    starter = undefined;
+    if (current === runId) stop(error.message || "Could not load the precompiled tally.");
+  }
+}
+
 async function compile() {
   stop("Compiling " + active.path + " to WebAssembly…");
   const current = runId;
-  const source = editor.value;
+  const { path, draft: source } = active;
+  previewMode = "editor";
   progress.hidden = false;
   let compiler, runtime, bundle;
   try {
-    [compiler, runtime, bundle] = await toolchain;
+    [[compiler, runtime, bundle]] = await Promise.all([loadToolchain(), loadBridge()]);
   } catch (error) {
     if (current === runId) stop(error.message || "Cannot load the browser compiler.");
     return;
   }
   if (current !== runId) return;
+  const bridgeSource = bridge.draft;
   if (compileOnMain) {
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     if (current !== runId) return;
     try {
-      const wasmBytes = await buildProject(compiler, runtime, bundle, active.path, source, compileProject);
+      const [{ buildProject }, { compileProject }] = await Promise.all([
+        import("./project.js"), import("./compiler/browser-compiler.js"),
+      ]);
+      if (current !== runId) return;
+      const wasmBytes = await buildProject(compiler, runtime, bundle, path, source, compileProject, bridgeSource);
       if (current !== runId) return;
       worker = spawnWorker();
       send({ wasmBytes }, [wasmBytes.buffer]);
@@ -167,7 +222,7 @@ async function compile() {
     return;
   }
   worker = spawnWorker();
-  send({ source, path: active.path, compiler, runtime, bundle });
+  send({ source, path, compiler, runtime, bundle, bridgeSource });
 }
 
 canvas.addEventListener("click", event => {
@@ -177,24 +232,23 @@ canvas.addEventListener("click", event => {
   send({ tap: [x, y] });
 });
 editor.addEventListener("input", () => {
-  active.draft = editor.value;
-  highlight(editor, layer, active.input.id);
-  if (worker) stop("Source changed. Compile & Run to update the preview.");
+  const file = openFile();
+  file.draft = editor.value;
+  highlight(editor, layer, file === bridge ? "dart" : active.input.id);
+  if (previewMode === "editor" && !progress.hidden) startExample();
+  else if (progress.hidden) status.textContent = "Source changed. Choose Compile & Run to update the preview.";
 });
 editor.addEventListener("scroll", () => {
   layer.scrollTop = editor.scrollTop;
   layer.scrollLeft = editor.scrollLeft;
 });
-editor.addEventListener("keydown", event => {
-  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-    event.preventDefault();
-    compile();
-  }
-});
 for (const tab of tabs) tab.input.addEventListener("change", () => select(tab));
+for (const tab of root.querySelectorAll('input[name="source-file"]')) tab.addEventListener("change", showFile);
 find("[data-action-reset]").addEventListener("click", () => {
-  active.draft = active.original;
-  select(active);
+  const file = openFile();
+  file.draft = file.original;
+  showFile();
+  startExample();
 });
 run.addEventListener("click", compile);
 select(tabs.find(tab => tab.input.checked));

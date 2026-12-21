@@ -103,6 +103,16 @@
 .ide-tabs input:checked + label { background: var(--sky); color: var(--ink); }
 .ide-tabs input:focus-visible + label { outline: 2px solid var(--white); outline-offset: 2px; }
 .ide-actions { display: flex; align-items: center; gap: 8px; }
+.ide-files {
+  gap: 6px;
+  padding: 8px 14px;
+  background: #061734;
+  border-bottom: 1px solid #ffffff20;
+}
+.ide-files label {
+  font: 600 13px/32px var(--mono);
+  padding: 0 12px;
+}
 .ide-textarea:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
 .ide-foot {
   display: flex;

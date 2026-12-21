@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Compiler Playground · Flosprey</title>
   <meta name="description" content="Edit and compile the same Flosprey stateful widget in Dart, TypeScript, ML, Default Osprey and Python to WebAssembly live in your browser.">
-  <link rel="icon" href="osprey.png">
+  <link rel="icon" href="favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="system.css">
   <link rel="stylesheet" href="wasm/wonderous.css">
 </head>
@@ -41,6 +42,11 @@
           <button class="wasm-btn wasm-btn-primary" type="button" data-action-compile>Compile &amp; Run</button>
         </div>
       </div>
+      <fieldset class="ide-tabs ide-files">
+        <legend class="sr">Source file</legend>
+        <input type="radio" name="source-file" id="tally-file" class="sr" checked><label for="tally-file" data-tally-file>tally.dart</label>
+        <input type="radio" name="source-file" id="bridge-file" class="sr"><label for="bridge-file">ui.dart</label>
+      </fieldset>
       <label class="sr" for="flavor-editor">Osprey source editor</label>
       <div class="ide-source"><pre aria-hidden="true" data-highlight></pre><textarea wrap="soft" id="flavor-editor" class="ide-textarea" data-playground-editor spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
       <div class="ide-foot">
@@ -54,7 +60,7 @@
         <canvas class="tally-canvas" tabindex="0" role="application" aria-label="App preview" data-logical-width="320" data-logical-height="300">
           Your compiled app appears here.
         </canvas>
-        <progress class="tally-progress" aria-label="Compiling your program"></progress>
+        <progress class="tally-progress" aria-label="Loading the preview"></progress>
         <p class="tally-error" data-wasm-error role="alert" hidden></p>
         <p class="sr" data-wasm-status aria-live="polite"></p>
         <noscript>
@@ -65,69 +71,38 @@
     </div>
   </div>
   <section class="prose ide-after">
-    <p>Edit any of the five Osprey syntax flavors — or paste a Dart app with <code>main()</code> and <code>runApp()</code> — then press Compile &amp; Run or ⌘/Ctrl+Enter. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
+    <p>Try the tally as soon as it loads. Edit any of the five Osprey syntax flavors or paste a Dart app with <code>main()</code> and <code>runApp()</code>. Choose Compile &amp; Run to run your edits. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
     <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
   </section>
   <!-- Verbatim source snippets checked against flavors/* by scripts/check-website.sh and loaded into the editor -->
   <div class="ide-snippets" hidden>
     <div><pre data-snippet="dart">import 'package:flutter/material.dart';
+import 'ui.dart';
 
-class Tally extends StatefulWidget {
-  const Tally({super.key});
-
-  @override
-  State&lt;Tally&gt; createState() =&gt; TallyState();
-}
-
-class TallyState extends State&lt;Tally&gt; {
-  int count = 0;
-
-  @override
-  Widget build(BuildContext _context) =&gt; Column(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12.0,
-    children: [
-      Text(count == 1 ? '1 tap' : '$count taps'),
-      ElevatedButton(
-        onPressed: () =&gt; setState(() { count = count + 1; }),
-        child: const Text('+1'),
-      ),
-      ElevatedButton(
-        onPressed: () =&gt; setState(() { count = 0; }),
-        child: const Text('Reset'),
-      ),
-    ],
-  );
-}
-
-Widget tally() =&gt; const Tally();</pre><a href="flavors/tally.dart">tally.dart</a></div>
+Widget tally() =&gt; stateful(View(initial: 0, build: (count) =&gt; column([
+  text(count == 1 ? '1 tap' : '$count taps'),
+  Button(onPressed: (count) =&gt; satAdd(count, 1), child: text('+1')),
+  Button(onPressed: (_) =&gt; 0, child: text('Reset')),
+])));</pre><a href="flavors/tally.dart">tally.dart</a></div>
     <div><pre data-snippet="ts">// osprey: flavor=typescript
-import { stateful, column, text, elevatedButton } from "./ui";
+import { stateful, column, text, button } from "./ui";
 
 export function tally() {
-  return stateful({
-    initial: 0,
-    build: (count) =&gt; column([
-      text(count === 1 ? "1 tap" : `${count} taps`),
-      elevatedButton({ onPressed: (count) =&gt; satAdd(count, 1), child: text("+1") }),
-      elevatedButton({ onPressed: (_) =&gt; 0, child: text("Reset") }),
-    ]),
-  });
+  return stateful({ initial: 0, build: (count) =&gt; column([
+    text(count === 1 ? "1 tap" : `${count} taps`),
+    button({ onPressed: (count) =&gt; satAdd(count, 1), child: text("+1") }),
+    button({ onPressed: (_) =&gt; 0, child: text("Reset") }),
+  ]) });
 }</pre><a href="flavors/tally.ts">tally.ts</a></div>
-    <div><pre data-snippet="ml">mlTally () = Ui::stateful (Ui::View(
-    initial = 0,
-    build = \(count) =&gt; Ui::column [
-        Ui::text (if count == 1 =&gt; "1 tap" else "${count} taps"),
-        Ui::Button(onPressed = \(count) =&gt; satAdd (count, 1), child = Ui::text "+1"),
-        Ui::Button(onPressed = \(_) =&gt; 0, child = Ui::text "Reset")]))</pre><a href="flavors/TallyMl.ospml">TallyMl.ospml</a></div>
-    <div><pre data-snippet="osp">fn defaultTally() = Ui::stateful(Ui::View {
-    initial: 0,
-    build: fn(count) =&gt; Ui::column([
-        Ui::text(match count == 1 { true =&gt; "1 tap" false =&gt; "${count} taps" }),
-        Ui::Button { onPressed: fn(count) =&gt; satAdd(count, 1), child: Ui::text("+1") },
-        Ui::Button { onPressed: fn(_) =&gt; 0, child: Ui::text("Reset") }
-    ])
-})</pre><a href="flavors/TallyDefault.osp">TallyDefault.osp</a></div>
+    <div><pre data-snippet="ml">mlTally () = Ui::stateful (Ui::View(initial = 0, build = \(count) =&gt; Ui::column [
+    Ui::text (if count == 1 =&gt; "1 tap" else "${count} taps"),
+    Ui::Button(onPressed = \(count) =&gt; satAdd (count, 1), child = Ui::text "+1"),
+    Ui::Button(onPressed = \(_) =&gt; 0, child = Ui::text "Reset")]))</pre><a href="flavors/TallyMl.ospml">TallyMl.ospml</a></div>
+    <div><pre data-snippet="osp">fn defaultTally() = Ui::stateful(Ui::View { initial: 0, build: fn(count) =&gt; Ui::column([
+    Ui::text(match count == 1 { true =&gt; "1 tap" false =&gt; "${count} taps" }),
+    Ui::Button { onPressed: fn(count) =&gt; satAdd(count, 1), child: Ui::text("+1") },
+    Ui::Button { onPressed: fn(_) =&gt; 0, child: Ui::text("Reset") }
+]) })</pre><a href="flavors/TallyDefault.osp">TallyDefault.osp</a></div>
     <div><pre data-snippet="py"># osprey: flavor=python
 from samples.Ui import stateful, View, column, text, Button
 
@@ -143,8 +118,8 @@ def tally():
   </div>
   <section class="section prose">
     <h2>How live WebAssembly compilation works</h2>
-    <p>In Dart, paste a single file that imports <code>package:flutter/material.dart</code> and calls <code>runApp</code> from <code>main()</code>. The other tabs use <a href="flavors/ui.dart">the shared widget bridge</a>. Switching tabs keeps your edits. Reset restores the current example.</p>
-    <p>Compile &amp; Run builds the visible source with <code>@osprey/flosprey</code> in a browser worker. Your code stays in the browser. A compilation error clears the preview and shows the diagnostic below it.</p>
+    <p>All five tallies use <code>ui.dart</code>. Open its file tab to inspect or edit the shared widgets. Compile &amp; Run builds the selected tally and your <code>ui.dart</code> draft together. Reset restores the open file.</p>
+    <p>The tally loads as precompiled WebAssembly. Compile &amp; Run builds the visible source with <code>@osprey/flosprey</code> in a browser worker. Your code stays in the browser. A compilation error clears the preview and shows the diagnostic below it.</p>
   </section>
 </main>
 <footer class="wrap" id="credits">

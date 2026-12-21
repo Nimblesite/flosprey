@@ -2,7 +2,7 @@
 // osprey: module=Ui
 import 'package:flutter/material.dart';
 
-/// [WEB-FLAVORS] Pure widget tree node so TypeScript, Python, ML and default Osprey build the same Flutter UI as Dart.
+/// [WEB-FLAVORS] Pure widget tree node, so all five flavors write the same tally and get the same Flutter UI.
 sealed class UiNode {}
 
 class UiText extends UiNode {
@@ -15,17 +15,13 @@ class UiColumn extends UiNode {
   const UiColumn(this.children);
 }
 
-class UiRow extends UiNode {
-  final List<UiNode> children;
-  const UiRow(this.children);
-}
-
 class Button extends UiNode {
   final int Function(int) onPressed;
   final UiNode child;
-  const Button(this.onPressed, this.child);
+  const Button({required this.onPressed, required this.child});
 }
 
+/// [WEB-FLAVORS] TypeScript's object literal for a `Button`.
 class ButtonProps {
   final int Function(int) onPressed;
   final UiNode child;
@@ -36,7 +32,7 @@ class ButtonProps {
 class View {
   final int initial;
   final UiNode Function(int) build;
-  const View(this.initial, this.build);
+  const View({required this.initial, required this.build});
 }
 
 /// [WEB-FLAVORS] Owns the count in a real `StatefulWidget` and rebuilds the Flutter widget tree via `setState`.
@@ -66,11 +62,6 @@ class StatefulState extends State<Stateful> {
       spacing: 12.0,
       children: renderAll(children),
     ),
-    UiRow(children: final children) => Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 12.0,
-      children: renderAll(children),
-    ),
     Button(onPressed: final next, child: final child) => ElevatedButton(
       onPressed: () => setState(() { count = next(count); }),
       child: render(child),
@@ -81,8 +72,11 @@ class StatefulState extends State<Stateful> {
   Widget build(BuildContext _context) => render(widget.view.build(count));
 }
 
+/// [WEB-FLAVORS] What every flavor's tally is written with, Dart's included. TypeScript passes object literals where
+/// the others name `View` and `Button`, so `button` takes one.
 Widget stateful(View view) => Stateful(view);
-UiNode text(String data) => UiText(data);
 UiNode column(List<UiNode> children) => UiColumn(children);
-UiNode row(List<UiNode> children) => UiRow(children);
-UiNode elevatedButton(ButtonProps props) => Button(props.onPressed, props.child);
+UiNode text(String data) => UiText(data);
+UiNode button(ButtonProps props) => Button(onPressed: props.onPressed, child: props.child);
+
+Widget flavorShell(Widget tally) => MaterialApp(home: Scaffold(body: Center(child: tally)));

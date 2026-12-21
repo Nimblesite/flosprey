@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Flosprey</title>
   <meta name="description" content="A port of the Flutter framework for Osprey.">
-  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="system.css">
   <link rel="stylesheet" href="wasm/wonderous.css">
@@ -26,20 +26,17 @@
     <div class="intro">
       <p class="eyebrow"><span class="signal"></span> <code>@osprey/flosprey</code></p>
       <h1>Flosprey</h1>
-      <p class="lead">A port of the Flutter™ framework for Osprey. Osprey compiles Dart as a syntax flavor. Flosprey covers parts of six framework layers, from foundation types to Material widgets.</p>
-      <div class="actions">
-        <a class="button" href="playground.html">Run widget code in your browser <span aria-hidden="true">→</span></a>
-      </div>
-      <p class="notice fine">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.<br>Live demo: our port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a>, independent of gskinner, compiled by Osprey to WebAssembly and drawn on a canvas in your browser. © 2022 gskinner.com under the <a href="credits.html#wonderous">MIT licence</a>; photos from <a href="https://unsplash.com">Unsplash</a>; fonts under the <a href="credits.html#fonts">OFL</a>.</p>
     </div>
     <div class="art" data-wonderous-wasm>
-      <span class="orbit"></span><span class="spark"></span>
-      <img class="print wall" src="screens/great_wall_of_china.png" alt="Great Wall among autumn leaves">
-      <img class="print rome" src="screens/colosseum.png" alt="Colosseum with red poppies">
-      <div class="print agra live">
-        <canvas tabindex="0" role="application" aria-label="Live Wonderous port in WebAssembly. Drag or use the arrow keys to switch wonders, Enter to open a story, Escape to return." data-logical-width="390" data-logical-height="844" data-scroll-mode="drag" data-wasm-src="wasm/wonderous.wasm">Interactive Wonderous port compiled to WebAssembly by Osprey.</canvas>
-        <progress class="wasm-progress" aria-label="Loading the Wonderous port"></progress>
-        <p class="wasm-error" data-wasm-error role="alert" hidden></p>
+      <div class="art-stage">
+        <span class="orbit"></span><span class="spark"></span>
+        <img class="print wall" src="screens/great_wall_of_china.png" alt="Great Wall among autumn leaves">
+        <img class="print rome" src="screens/colosseum.png" alt="Colosseum with red poppies">
+        <div class="print agra live">
+          <canvas tabindex="0" role="application" aria-label="Live Wonderous port in WebAssembly. Drag or use the arrow keys to switch wonders, Enter to open a story, Escape to return." data-logical-width="390" data-logical-height="844" data-scroll-mode="drag" data-wasm-src="wasm/wonderous.wasm">Interactive Wonderous port compiled to WebAssembly by Osprey.</canvas>
+          <progress class="wasm-progress" aria-label="Loading the Wonderous port"></progress>
+          <p class="wasm-error" data-wasm-error role="alert" hidden></p>
+        </div>
       </div>
       <div class="wasm-controls" role="group" aria-label="Wonderous port controls">
         <button class="wasm-btn" type="button" data-wasm-action="prev">← Prev</button>
@@ -49,6 +46,13 @@
       </div>
       <p class="wasm-badge"><span class="signal"></span> Live WebAssembly · in your browser</p>
       <p class="sr" data-wasm-status aria-live="polite"></p>
+    </div>
+    <div class="hero-copy">
+      <p class="lead">A port of the Flutter™ framework for Osprey. Osprey compiles Dart as a syntax flavor. Flosprey covers parts of six framework layers, from foundation types to Material widgets.</p>
+      <div class="actions">
+        <a class="button" href="playground.html">Run widget code in your browser <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="notice fine">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.<br>Live demo: our port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a>, independent of gskinner, compiled by Osprey to WebAssembly and drawn on a canvas in your browser. © 2022 gskinner.com under the <a href="credits.html#wonderous">MIT licence</a>; photos from <a href="https://unsplash.com">Unsplash</a>; fonts under the <a href="credits.html#fonts">OFL</a>.</p>
     </div>
   </section>
   <section class="wrap section demos" id="apps" aria-labelledby="apps-heading">
@@ -73,7 +77,7 @@
         <a class="link" href="flavors/main.ospml">Inspect the five-flavor project <span aria-hidden="true">↗</span></a>
       </div>
       <div class="prose">
-        <p>Dart declares a real <code>StatefulWidget</code> whose <code>setState</code> rebuilds it. TypeScript, Python, ML and default Osprey describe their tally as data through <a href="flavors/ui.dart">the shared Ui module</a>. Every flavor compiles together in <a href="flavors/main.ospml">one project</a> and runs independently in WebAssembly on the <a href="playground.html">live playground</a>.</p>
+        <p>All five flavors write the same tally with <a href="flavors/ui.dart">the shared Ui module</a>, whose real <code>StatefulWidget</code> keeps the count and rebuilds through <code>setState</code>. Every flavor compiles together in <a href="flavors/main.ospml">one project</a> and runs independently in WebAssembly on the <a href="playground.html">live playground</a>.</p>
         <details><summary>What has been ported?</summary>
           <p>The <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/packages/flosprey">@osprey/flosprey package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. Native builds draw through the <a href="https://ferroui.com">FerroUI</a> C API; browser builds compile to WebAssembly and paint on Canvas 2D.</p>
           <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/specs/flosprey.md">port specification</a> and <a href="https://github.com/Nimblesite/flosprey/blob/main/scripts/known-failures.txt">known failures</a> before migrating an app.</p>
