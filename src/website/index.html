@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Porting the Flutter™ framework to Osprey</title>
+  <meta name="description" content="Explore an independent port of the Flutter framework to Osprey’s Dart flavor. Run Wonderous on macOS or the iOS Simulator.">
+  <link rel="icon" href="osprey.png">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap masthead">
+  <a class="brand" href="index.html"><img src="osprey.png" width="54" height="54" alt=""> <span>Framework port<small>for Osprey</small></span></a>
+  <nav aria-label="Primary">
+    <a href="#wonderous">Wonderous</a>
+    <a href="#apps">Apps</a>
+    <a href="#flavors">Flavors</a>
+    <a href="system.html">Design system</a>
+  </nav>
+  <a class="repo" href="https://github.com/Nimblesite/osprey-flutter">GitHub <span aria-hidden="true">↗</span></a>
+</header>
+<main id="main">
+  <section class="hero wrap">
+    <div class="intro">
+      <p class="eyebrow"><span class="signal"></span> <code>@osprey/flutter</code></p>
+      <h1>From widgets<br>to <em>native code.</em></h1>
+      <p class="lead">Osprey compiles Dart as a syntax flavor. Our independent port includes parts of six Flutter™ framework layers, from foundation types to Material widgets.</p>
+      <div class="actions">
+        <a class="button" href="#start">Get started <span aria-hidden="true">→</span></a>
+        <a class="link" href="#wonderous">Explore Wonderous <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="notice">Flutter and the related logo are trademarks of Google LLC.<br>We are not endorsed by or affiliated with Google LLC.</p>
+    </div>
+    <a class="art" href="#wonderous" aria-label="Explore the Wonderous port running on Osprey">
+      <span class="orbit"></span><span class="spark"></span>
+      <img class="print wall" src="screens/great_wall_of_china.png" alt="Great Wall among autumn leaves">
+      <img class="print rome" src="screens/colosseum.png" alt="Colosseum with red poppies">
+      <img class="print agra" src="screens/taj_mahal.png" alt="Taj Mahal and reflecting pool">
+      <span class="caption">Wonderous <span>on Osprey</span> <b aria-hidden="true">↘</b></span>
+    </a>
+  </section>
+  <section class="night" id="wonderous" aria-labelledby="wonder-heading">
+    <div class="wrap feature">
+      <div class="feature-copy">
+        <p class="eyebrow">Featured sample</p>
+        <h2 id="wonder-heading">Wonderous</h2>
+        <p class="lead">Explore all eight landmarks in our port of gskinner’s travel app. Each screen here was captured from the Osprey build on the iOS Simulator.</p>
+        <a class="link" href="#apps">Watch recordings <span aria-hidden="true">↓</span></a>
+        <a class="link" href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_wonderous">View the source <span aria-hidden="true">↗</span></a>
+        <p class="credit">Artwork © 2022 gskinner.com · <a href="#credits">MIT licence</a></p>
+      </div>
+      <fieldset class="gallery">
+        <legend class="sr">Choose a screenshot from the Osprey port</legend>
+        <input type="radio" name="scene" class="sr" id="machu_picchu">
+        <label for="machu_picchu">
+          <img src="screens/machu_picchu.png" alt="">
+          <span>Machu Picchu</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="petra">
+        <label for="petra">
+          <img src="screens/petra.png" alt="">
+          <span>Petra</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="pyramids">
+        <label for="pyramids">
+          <img src="screens/pyramids.png" alt="">
+          <span>Pyramids of Giza</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="chichen_itza">
+        <label for="chichen_itza">
+          <img src="screens/chichen_itza.png" alt="">
+          <span>Chichen Itza</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="christ_the_redeemer" checked>
+        <label for="christ_the_redeemer">
+          <img src="screens/christ_the_redeemer.png" alt="">
+          <span>Christ the Redeemer</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="colosseum">
+        <label for="colosseum">
+          <img src="screens/colosseum.png" alt="">
+          <span>Colosseum</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="great_wall_of_china">
+        <label for="great_wall_of_china">
+          <img src="screens/great_wall_of_china.png" alt="">
+          <span>Great Wall of China</span>
+        </label>
+        <input type="radio" name="scene" class="sr" id="taj_mahal">
+        <label for="taj_mahal">
+          <img src="screens/taj_mahal.png" alt="">
+          <span>Taj Mahal</span>
+        </label>
+      </fieldset>
+    </div>
+  </section>
+  <section class="wrap section demos" id="apps" aria-labelledby="apps-heading">
+    <div class="section-head">
+      <div><p class="eyebrow">On the iOS Simulator</p><h2 id="apps-heading">See the port in action.</h2></div>
+      <p>Osprey compiled all five apps. FerroUI rendered the frames. Watch Wonderous in motion or open the source for a smaller example.</p>
+    </div>
+    <div class="films">
+      <figure>
+        <video controls playsinline preload="none" poster="screens/machu_picchu.png" aria-label="Wonderous landmark transitions" src="screens/wonderous.mp4"></video>
+        <figcaption><h3>From Peru to Agra</h3><p>Swipe from Machu Picchu to the Taj Mahal. A swipe up opens the story cover with its four navigation buttons.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls playsinline preload="none" poster="screens/timeline.png" aria-label="Scrolling through the Wonderous timeline" src="screens/timeline.mp4"></video>
+        <figcaption><h3>A timeline in Rio</h3><p>Scroll through the history of Christ the Redeemer. The five menu buttons stay in place as the timeline moves.</p></figcaption>
+      </figure>
+    </div>
+    <div class="samples">
+      <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_calculator"><img loading="lazy" src="screens/calculator.png" alt="Number pad and arithmetic operators below a zero display">Calculator <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_counter"><img loading="lazy" src="screens/counter.png" alt="Initial count with decrement, reset and theme controls">Counter <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_stopwatch"><img loading="lazy" src="screens/stopwatch.png" alt="Stopped timer with start, lap and reset controls">Stopwatch <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/examples/flutter_todo"><img loading="lazy" src="screens/todo.png" alt="Three tasks with active and completed filters">To-do <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+  <section class="flavors" id="flavors" aria-labelledby="flavor-heading">
+    <div class="wrap section">
+      <p class="eyebrow">Inside <code>@osprey/flutter</code></p>
+      <h2 id="flavor-heading">One widget tree.<br>Five syntax flavors.</h2>
+      <p class="lead">Dart is a syntax flavor of Osprey. You can use the same ported widgets from TypeScript, ML, default Osprey and Python flavors, even within one project.</p>
+      <div class="playground">
+        <fieldset class="tabs">
+          <legend class="sr">Compare Osprey syntax flavors</legend>
+          <input type="radio" name="code" id="dart" class="sr" checked><label for="dart">Dart</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><b>import</b> <i>'package:flutter/material.dart'</i>;
+
+<strong>Widget</strong> <u>greeting</u>() =&gt;
+  <strong>Center</strong>(child: <strong>Text</strong>(<i>'Hello, Osprey!'</i>));</code></pre>
+            <a href="flavors/hello.dart">hello.dart ↗</a>
+          </div>
+          <input type="radio" name="code" id="ts" class="sr"><label for="ts">TypeScript</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><small>// osprey: flavor=typescript</small>
+<b>import</b> { center, text } <b>from</b> <i>"./ui"</i>;
+
+<b>export function</b> <u>greeting</u>() {
+  <b>return</b> <u>center</u>(<u>text</u>(<i>"Hello, Osprey!"</i>));
+}</code></pre>
+            <a href="flavors/hello.ts">hello.ts ↗</a>
+          </div>
+          <input type="radio" name="code" id="ml" class="sr"><label for="ml">ML</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><u>mlGreeting</u> () =
+    <strong>Ui</strong>::<u>center</u> (<strong>Ui</strong>::<u>text</u> <i>"Hello, Osprey!"</i>)</code></pre>
+            <a href="flavors/MlView.ospml">MlView.ospml ↗</a>
+          </div>
+          <input type="radio" name="code" id="osp" class="sr"><label for="osp">Default</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><b>fn</b> <u>defaultGreeting</u>() =
+    <strong>Ui</strong>::<u>center</u>(<strong>Ui</strong>::<u>text</u>(<i>"Hello, Osprey!"</i>))</code></pre>
+            <a href="flavors/DefaultView.osp">DefaultView.osp ↗</a>
+          </div>
+          <input type="radio" name="code" id="py" class="sr"><label for="py">Python</label>
+          <div class="snippet">
+            <pre tabindex="0"><code><small># osprey: flavor=python</small>
+<b>from</b> samples.Ui <b>import</b> center, text
+
+__all__ = [<i>"greeting"</i>]
+
+<b>def</b> <u>greeting</u>():
+    <b>return</b> <u>center</u>(<u>text</u>(<i>"Hello, Osprey!"</i>))</code></pre>
+            <a href="flavors/hello.py">hello.py ↗</a>
+          </div>
+        </fieldset>
+        <div class="result"><span class="kicker">Widget output</span><span>Hello, Osprey!</span></div>
+      </div>
+      <div class="prose">
+        <p>The Dart example calls the constructors directly. The other four use two functions from <a href="flavors/ui.dart">the shared Ui module</a> to supply Dart’s optional arguments. The <a href="flavors/main.ospml">example project</a> checks that every version returns a <code>Center</code> containing the same <code>Text</code>.</p>
+        <details><summary>What has been ported?</summary>
+          <p>The <a href="https://github.com/Nimblesite/osprey-flutter/tree/wonderous-upstream/src/osprey/packages/flutter">@osprey/flutter package</a> covers foundation types, gestures, painting, rendering, widgets and Material components. That includes stateful widgets, layout, hit testing, text, images and gradients. FerroUI draws the frames through its C API.</p>
+          <p>The supported API is growing. Review the <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/docs/specs/flutter.md">port specification</a> and <a href="https://github.com/Nimblesite/osprey-flutter/blob/wonderous-upstream/scripts/known-failures.txt">known failures</a> before migrating an app.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section class="wrap start" id="start">
+    <div class="prose">
+      <p class="eyebrow">Get started</p>
+      <h2>Run the app.</h2>
+      <p>On an Apple silicon Mac, install Git LFS, Xcode and the <a href="https://github.com/Nimblesite/osprey-flutter#readme">build prerequisites</a>. The Make targets fetch the pinned Osprey compiler. The iOS target uses the simulator.</p>
+      <p>To verify all five widget examples, run <code>make _setup</code> and then <code>$(scripts/osprey-compiler.sh) src/website/flavors --run</code> from the repository root.</p>
+    </div>
+    <div class="terminal">
+      <div class="bar">Terminal <span>Shell</span></div>
+      <pre tabindex="0"><code>git clone -b wonderous-upstream \
+  https://github.com/Nimblesite/osprey-flutter.git
+cd osprey-flutter
+git lfs pull
+
+<span># Run on macOS</span>
+make wonderous-macos
+
+<span># Or launch the iOS Simulator</span>
+make wonderous-ios</code></pre>
+    </div>
+  </section>
+</main>
+<footer class="wrap" id="credits">
+  <div class="byline"><a class="brand" href="https://www.ospreylang.dev/"><img src="osprey.png" alt="" width="48" height="48">Osprey</a> <span>© 2026 Nimblesite Pty Ltd</span></div>
+  <div class="legal">
+    <a href="captures.md">Capture record</a> <a href="../../LICENSE">Project licence</a>
+    <a href="../osprey/examples/flutter_wonderous/NOTICE.md">Wonderous credits &amp; MIT licence</a>
+    <a href="../osprey/examples/flutter_wonderous/assets/fonts/OFL.txt">Font licences</a>
+    <a href="../osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">Framework licence</a>
+  </div>
+</footer>
+</body>
+</html>

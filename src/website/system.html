@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Design system · Framework port</title>
+  <meta name="description" content="Explore an independent port of the Flutter framework to Osprey’s Dart flavor. Run Wonderous on macOS or the iOS Simulator.">
+  <link rel="icon" href="osprey.png">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap masthead">
+  <a class="brand" href="index.html"><img src="osprey.png" width="54" height="54" alt=""> <span>Framework port<small>for Osprey</small></span></a>
+  <nav aria-label="Primary">
+    <a href="index.html#wonderous">Wonderous</a>
+    <a href="index.html#apps">Apps</a>
+    <a href="index.html#flavors">Flavors</a>
+    <a href="system.html" aria-current="page">Design system</a>
+  </nav>
+  <a class="repo" href="https://github.com/Nimblesite/osprey-flutter">GitHub <span aria-hidden="true">↗</span></a>
+</header>
+<main id="main" class="docs wrap">
+  <section class="section prose">
+    <p class="eyebrow"><span class="signal"></span> Framework port · Web</p>
+    <h1>Design <em>system.</em></h1>
+    <p>The site introduces the Flutter™ framework port for Osprey. Use this page to check the typography, spacing and controls against the <a href="system.css">shared stylesheet</a>.</p>
+    <p class="notice">Flutter and the related logo are trademarks of Google LLC.<br>We are not endorsed by or affiliated with Google LLC.</p>
+  </section>
+  <section class="section">
+    <p class="eyebrow">Colour</p>
+    <h2>Light surfaces, deep ink.</h2>
+    <p>Set headings in ink and paragraphs in body. Use blue for actions on paper. Use sky for focus rings and links on ink.</p>
+    <div class="palette">
+      <code style="--swatch:var(--ink)">--ink<br>#091F43</code>
+      <code style="--swatch:var(--body)">--body<br>#3D536F</code>
+      <code style="--swatch:var(--blue)">--blue<br>#075ADA</code>
+      <code style="--swatch:var(--sky)">--sky<br>#66D9FF</code>
+      <code style="--swatch:var(--mist)">--mist<br>#E7F6FF</code>
+      <code style="--swatch:var(--paper)">--paper<br>#F8FCFF</code>
+    </div>
+  </section>
+  <section class="section prose">
+    <p class="eyebrow">Type &amp; space</p>
+    <h2>Show the result first.</h2>
+    <p>Use bold system sans for headings and Raleway for explanations. Keep the introduction under 47 characters per line on large screens. Reserve Yeseva One for the Wonderous feature.</p>
+    <div class="specimen">
+      <p class="eyebrow">Monospace · 12 px</p>
+      <h3>Section title · 1.6 rem</h3>
+      <p>Write Dart in an Osprey project. Build a widget tree and run it in the simulator.</p>
+    </div>
+    <p>Start with an 8 px spacing unit. Place content inside <code>.wrap</code> with a maximum width of 1320 px and gutters from 20 to 108 px. Collapse paired columns at 800 px. Give code its own horizontal scroll area.</p>
+  </section>
+  <section class="section">
+    <p class="eyebrow">Components &amp; motion</p>
+    <h2>One primary action.</h2>
+    <p>Pair a solid button with a text link. Hover and press transitions take 180 ms. The gallery expands over 480 ms. Reduced motion turns off transitions and smooth scrolling.</p>
+    <div class="actions">
+      <a class="button" href="index.html#start">Get started <span aria-hidden="true">→</span></a>
+      <a class="link" href="index.html#flavors">Compare flavors <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <section class="section prose">
+    <p class="eyebrow">Brand &amp; media</p>
+    <h2>Show the actual build.</h2>
+    <p>Use the Osprey bird for the project. Keep framework references descriptive and separate from the mark. Follow the <a href="https://docs.flutter.dev/tos">terms of service</a> and <a href="https://docs.flutter.dev/brand">brand guidelines</a> and keep the trademark and independence notice beside the first mention.</p>
+    <p>Capture every app screenshot, poster and recording from an Osprey executable rendering through FerroUI. Check the installed binary and update the <a href="captures.md">capture record</a> before changing media. Preserve licences and artist credits.</p>
+  </section>
+</main>
+<footer class="wrap" id="credits">
+  <div class="byline"><a class="brand" href="https://www.ospreylang.dev/"><img src="osprey.png" alt="" width="48" height="48">Osprey</a> <span>© 2026 Nimblesite Pty Ltd</span></div>
+  <div class="legal">
+    <a href="captures.md">Capture record</a> <a href="../../LICENSE">Project licence</a>
+    <a href="../osprey/examples/flutter_wonderous/NOTICE.md">Wonderous credits &amp; MIT licence</a>
+    <a href="../osprey/examples/flutter_wonderous/assets/fonts/OFL.txt">Font licences</a>
+    <a href="../osprey/packages/flutter/LICENSES/Flutter-BSD-3-Clause.txt">Framework licence</a>
+  </div>
+</footer>
+</body>
+</html>
