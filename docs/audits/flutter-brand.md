@@ -8,7 +8,7 @@
 
 | | Finding | Rule | Fix |
 |---|---|---|---|
-| 🔴 | The calculator, counter, stopwatch and to-do screenshots showed app bars titled "Flutter Calculator (Osprey Dart)" and so on. The iOS back label also read "◀ Flutter wonderous" and similar. | The mark may not be part of our product names ([brand](https://docs.flutter.dev/brand)) | Renamed the app titles, iOS display names and bundle IDs, re-captured the four screenshots and updated [captures.md](../../src/website/captures.md) |
+| 🔴 | The calculator, counter, stopwatch and to-do screenshots showed app bars titled "Flutter Calculator (Osprey Dart)" and so on. The iOS back label also read "◀ Flutter wonderous" and similar. | The mark may not be part of our product names ([brand](https://docs.flutter.dev/brand)) | Renamed the app titles, iOS display names and bundle IDs in b741ac3. 🚧 The four screenshots and [captures.md](../../src/website/captures.md) are being re-captured from that build |
 | 🔴 | `index.html` was titled "Porting the Flutter™ framework to Osprey". | The mark may not be the primary element of a page or its title | Now titled "Framework port for Osprey · From widgets to native code" |
 | 🔴 | The README header hotlinked the Flutter logo from docs.flutter.dev, beside the Osprey logo and linked to flutter.dev. | The logo may not be used with our name, linked to other logos or made primary ([flutter.dev/brand](https://flutter.dev/brand)) | Logo removed |
 | 🔴 | The README hero named the product "Osprey Flutter", used "Flutter's" twice and used a navy-to-blue gradient close to Flutter Navy and Blue. | Product names, possessives, trade dress | Hero now reads "Framework port for Osprey", with "the Flutter™ framework" in the site palette |
