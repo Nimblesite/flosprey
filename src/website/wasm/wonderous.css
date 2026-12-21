@@ -70,7 +70,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr);
   gap: clamp(20px, 3vw, 32px);
-  align-items: stretch;
+  align-items: start;
 }
 .ide-editor-card {
   display: flex;
@@ -160,10 +160,8 @@
 }
 .ide-source {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 410px;
-  height: clamp(410px, 55vh, 680px);
-  resize: vertical;
+  flex: none;
+  height: 560px;
   overflow: hidden;
 }
 .ide-source > pre, .ide-source > textarea {
