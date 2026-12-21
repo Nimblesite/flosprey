@@ -94,6 +94,7 @@ _frame() {
     (_cx, _cy, _r, _c, _d) => 'disc',
     (run, _x, _y, _sz, _c, _d) => run.text,
     (asset, x, y, w, h, op, _d) => 'img@$asset:$x,$y+$w,$h@$op',
+    (_g, x, y, w, h, _r, _d) => "gradient@$x,$y+$w,$h",
   );
   return foldList(shapes, '', (acc, shape) => '$acc[$shape]');
 }
@@ -196,6 +197,9 @@ main() {
             child: Image.asset('assets/sun.png', width: 64.0, height: 48.0, opacity: const Animation<double>(0.5)),
           ),
           Image.asset('assets/hidden.png', width: 40.0, height: 40.0, opacity: const Animation<double>(0.0)),
+          Positioned(left: 0.0, top: 160.0, width: 300.0, height: 40.0, child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0x0016184D), Color(0xFF16184D)])))),
         ],
       ),
     ));

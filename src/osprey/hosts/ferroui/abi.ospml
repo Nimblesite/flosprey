@@ -56,3 +56,5 @@ seekEnd = 2
 // Apple `CLOCK_REALTIME` (0) and `CLOCK_UPTIME_RAW` (8).
 clockRealtime = 0
 clockUptimeRaw = 8
+
+extern ferro_draw_linear_gradient (x1 : float, y1 : float, x2 : float, y2 : float, stops : Ptr, count : int32, spread : int32) -> int ![]

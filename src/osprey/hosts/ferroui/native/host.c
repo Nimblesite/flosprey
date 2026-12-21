@@ -3,6 +3,7 @@
 #include "host.h"
 #include <dispatch/dispatch.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static bool runtime_ready;
 static void (*finish)(int status);
@@ -74,4 +75,15 @@ void host_drive(const char *name, void (*done)(int status)) {
     int64_t taps = osprey_flutter_ferroui_smokeTaps(name);
     if (taps >= 0) smoke(0, taps);
     if (host_benchmarking()) osprey_flutter_ferroui_benchStart();
+}
+
+// The Apple app ABI cannot pass FerroGradientStop by value.
+void *host_stops(int64_t count) {
+    return count >= 2 && count <= INT32_MAX ? calloc((size_t)count, sizeof(FerroGradientStop)) : NULL;
+}
+
+bool host_set_stop(void *stops, int64_t count, int64_t index, int64_t argb) {
+    if (!stops || index < 0 || index >= count) return false;
+    ((FerroGradientStop *)stops)[index] = (FerroGradientStop){ (double)index / (count - 1), argb };
+    return true;
 }

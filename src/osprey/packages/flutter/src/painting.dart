@@ -406,10 +406,11 @@ class StadiumBorder extends ShapeBorder {
 
 /// An immutable description of how to paint a box, matching `BoxDecoration`.
 class BoxDecoration {
+  final LinearGradient? gradient;
   final int? color;
   final Border? border;
   final BorderRadius? borderRadius;
-  const BoxDecoration({this.color, this.border, this.borderRadius});
+  const BoxDecoration({this.gradient, this.color, this.border, this.borderRadius});
 }
 
 /// A point within a rectangle, matching Flutter's `Alignment`.
@@ -621,3 +622,11 @@ class ChannelBuffers {
 
 /// Global channel buffer singleton, ported from `dart:ui`.
 final ChannelBuffers channelBuffers = const ChannelBuffers();
+
+/// Flutter's linear gradient with evenly spaced colors.
+class LinearGradient {
+  final Alignment begin;
+  final Alignment end;
+  final List<Color> colors;
+  const LinearGradient({this.begin = Alignment.centerLeft, this.end = Alignment.centerRight, required this.colors});
+}

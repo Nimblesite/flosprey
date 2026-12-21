@@ -3,6 +3,7 @@
 namespace flutter_ferroui_paint
 
 import ferroui
+import gradient_stops
 import flutter_ferroui_text
 import flutter_ferroui_shapes
 
@@ -157,6 +158,7 @@ recordShape (fonts, shape) = match shape
     flutter_ferroui_shapes::OvalShape cx cy r argb => [Oval(x = cx - r, y = cy - r, w = r * 2.0, h = r * 2.0, brush = ferroui::ferro_draw_brush argb)]
     flutter_ferroui_shapes::TextShape run x y size argb => glyphs (flutter_ferroui_text::glyphs (fonts, run, x, y, size, argb))
     flutter_ferroui_shapes::ImageShape asset x y w h opacity => bitmapOp (asset, x, y, w, h, opacity)
+    flutter_ferroui_shapes::GradientShape g x y w h radius => gradient (g, x, y, w, h, radius)
 
 // A laid-out run as ops.
 glyphs laid = mapList (laid.placed, \(placed) => Glyphs(layout = placed.layout, x = placed.x, top = laid.top))
@@ -196,3 +198,26 @@ releaseOp (released, op) = match op
         _ = ferroui::ferro_release layout
         satAdd (released, 1)
     _ => released
+
+// Flutter alignment coordinates run from -1 to 1 across a box.
+axis (origin, span, alignment) = origin + (alignment + 1.0) * span * 0.5
+
+gradient (g, x, y, w, h, radius) =
+    count = listLength g.colors
+    match count < 2
+        true => []
+        false =>
+            stops = gradient_stops::allocate count
+            ok = foldList (toList (range (0, count)), true, \(ready, i) => ready && writeStop (stops, g.colors, i, count))
+            brush = match ok
+                true => ferroui::ferro_draw_linear_gradient (axis (x, w, g.begin.x), axis (y, h, g.begin.y),
+                    axis (x, w, g.end.x), axis (y, h, g.end.y), stops, toInt32 count, toInt32 0)
+                false => -1
+            _ = gradient_stops::release stops
+            match brush < 0
+                true => []
+                false => [Fill(x = x, y = y, w = w, h = h, radius = radius, brush = brush)]
+
+writeStop (stops, colors, i, count) = match listGet (colors, i)
+    Success ink => gradient_stops::put (stops, count, i, ink.value)
+    Error _ => false

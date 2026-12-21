@@ -1,0 +1,12 @@
+// Osprey 0.49's Apple C ABI accepts scalar arguments and Ptr only. host.c
+// marshals the array of FerroGradientStop values for ferro_draw_linear_gradient.
+namespace gradient_stops
+
+import ferroui
+
+extern host_stops (count : int) -> Ptr ![]
+extern host_set_stop (stops : Ptr, count : int, index : int, argb : int) -> bool ![]
+
+allocate count = host_stops count
+put (stops, count, i, argb) = host_set_stop (stops, count, i, argb)
+release stops = ferroui::free stops

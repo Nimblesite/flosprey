@@ -160,12 +160,15 @@ class WonderIllustration {
       _piece('pool', _x(-131.5) + page, _y(530.0), 638.0 * _scale(), 270.0 * _scale(), _intro() * (1.0 - detail)),
     _landmark(),
     if (detail < 1.0) ..._plants(),
-    if (detail < 1.0) ..._gradient(),
+    if (detail < 1.0) _gradient(),
   ]);
+  Widget _gradient() {
+    final color = wonder.bgColor;
+    return placed(0.0, _y(644.0), width, _y(168.0), DecoratedBox(decoration: BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(fadeInk(color, 0.0)), Color(fadeInk(color, 1.0 - detail))]))));
+  }
 
-  List<Widget> _gradient() => mapList(toList(range(0, 48)), (i) =>
-    placed(0.0, _y(644.0 + toFloat(i) * 3.5), width, _y(3.5) + .15,
-      Container(color: fadeInk(wonder.bgColor, (1.0 - detail) * toFloat(satAdd(i, 1)) / 48.0))));
 }
 
 String _subtitle(int id) => switch (id) {

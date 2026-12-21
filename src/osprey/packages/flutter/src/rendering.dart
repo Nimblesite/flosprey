@@ -19,6 +19,17 @@ const String _kindDecoratedBox = 'DecoratedBox';
 
 /// Canvas draw operations (`dart:ui` `Canvas` primitives).
 sealed class DrawOp {}
+/// A rectangle filled by a gradient in the rectangle's alignment space.
+class DrawGradient extends DrawOp {
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final double radius;
+  final LinearGradient gradient;
+  const DrawGradient(this.x, this.y, this.width, this.height, this.radius, this.gradient);
+}
+
 
 /// Filled rectangle draw operation; its corners are rounded by `radius`.
 class DrawRect extends DrawOp {
@@ -113,6 +124,7 @@ class RenderNode {
   final double borderWidth;
   final TextRun? text;
   final String? imageAsset;
+  final LinearGradient? gradient;
   final double opacity;
   final bool enabled;
   final bool checked;
@@ -131,6 +143,7 @@ class RenderNode {
     this.borderWidth = 0.0,
     this.text,
     this.imageAsset,
+    this.gradient,
     this.opacity = 1.0,
     this.enabled = false,
     this.checked = false,
@@ -155,6 +168,7 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     borderWidth: node.borderWidth,
     text: node.text,
     imageAsset: node.imageAsset,
+    gradient: node.gradient,
     opacity: node.opacity,
     enabled: node.enabled,
     checked: node.checked,
@@ -479,6 +493,7 @@ RenderNode _layoutContainer(
     size: outSize,
     color: color ?? _decorColor(decoration),
     radius: _decorRadius(decoration),
+    gradient: (decoration ?? const BoxDecoration()).gradient,
     borderColor: border.width > 0.0 ? border.color : Colors.transparent,
     borderWidth: border.width,
     children: [_shiftNode(inner, shift)],
@@ -1506,9 +1521,13 @@ List<DrawOp> _paintBox(RenderNode node, double x, double y, List<DrawOp> acc) {
   final lifted = node.elevation > 0.0
       ? listAppend(acc, DrawShadow(x: x, y: y, width: width, height: height, radius: node.radius, elevation: node.elevation, color: Colors.black))
       : acc;
-  return node.color == Colors.transparent
+  final filled = node.color == Colors.transparent
       ? acc
       : listAppend(lifted, DrawRect(x: x, y: y, width: width, height: height, color: node.color, radius: node.radius));
+  return switch (node.gradient) {
+    Some(value: final g) => listAppend(filled, DrawGradient(x, y, width, height, node.radius, g)),
+    null => filled,
+  };
 }
 
 /// Hand each `DrawOp` to the host canvas's primitive builder in paint order
@@ -1521,6 +1540,7 @@ List<T> mapDrawOps<T>(
   T Function(double, double, double, int, int) onCircle,
   T Function(TextRun, double, double, double, int, int) onText,
   T Function(String, double, double, double, double, double, int) onImage,
+  T Function(LinearGradient, double, double, double, double, double, int) onGradient,
 ) {
   return foldList(ops, <T>[], (shapes, op) {
     final depth = listLength(shapes);
@@ -1537,6 +1557,8 @@ List<T> mapDrawOps<T>(
         onText(run, x, y, sz, c, depth),
       DrawImage(x: final x, y: final y, width: final w, height: final h, asset: final a, opacity: final op) =>
         onImage(a, x, y, w, h, op, depth),
+      DrawGradient(x: final x, y: final y, width: final w, height: final h, radius: final r, gradient: final g) =>
+        onGradient(g, x, y, w, h, r, depth),
     });
   });
 }
