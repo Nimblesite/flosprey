@@ -1,0 +1,478 @@
+diff --git a/l10n.yaml b/l10n.yaml
+index 4e6692e..2efdcf8 100644
+--- a/l10n.yaml
++++ b/l10n.yaml
+@@ -1,3 +1,4 @@
+ arb-dir: lib/l10n
+ template-arb-file: app_en.arb
+-output-localization-file: app_localizations.dart
+\ No newline at end of file
++output-localization-file: app_localizations.dart
++use-escaping: true
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index 59babdc..c6c795e 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -1,17 +1,17 @@
+ {
+     "appName": "Wonderous",
+-	"animatedArrowSemanticSwipe": "Explore details about {title}.",
++	"animatedArrowSemanticSwipe": "Explore details about '{title}'.",
+ 	"appBarTitleFactsHistory": "Facts and History",
+ 	"appBarTitleConstruction": "Construction",
+ 	"appBarTitleLocation": "Location Info",
+ 	"bottomScrubberSemanticScrubber": "scrubber",
+ 	"bottomScrubberSemanticTimeline": "Timeline Scrubber, drag horizontally to navigate the timeline.",
+-	"collectionLabelDiscovered": "{percentage}% discovered",
+-	"collectionLabelCount": "{count} of {total}",
++	"collectionLabelDiscovered": "'{percentage}'% discovered",
++	"collectionLabelCount": "'{count}' of '{total}'",
+ 	"collectionButtonReset": "Reset Collection",
+ 	"eventsListButtonOpenGlobal": "Open global timeline",
+-	"newlyDiscoveredSemanticNew": "{count} new item{plural} to explore. Scroll to new item",
+-	"newlyDiscoveredLabelNew": "{count} new item{plural} to explore",
++	"newlyDiscoveredSemanticNew": "'{count}' new item'{plural}' to explore. Scroll to new item",
++	"newlyDiscoveredLabelNew": "'{count}' new item'{plural}' to explore",
+ 	"resultsPopupEnglishContent": "This content is provided by the Metropolitan Museum of Art Collection API, and is only available in English.",
+ 	"resultsSemanticDismiss": "dismiss message",
+ 	"scrollingContentSemanticYoutube": "Youtube thumbnail",
+@@ -19,15 +19,15 @@
+ 	"searchInputTitleSuggestions": "Suggestions",
+ 	"searchInputHintSearch": "Search (ex. type or material)",
+ 	"searchInputSemanticClear": "clear search",
+-	"timelineSemanticDate": "{fromDate} to {endDate}",
+-	"titleLabelDate": "{fromDate} to {endDate}",
++	"timelineSemanticDate": "'{fromDate}' to '{endDate}'",
++	"titleLabelDate": "'{fromDate}' to '{endDate}'",
+ 	"appModalsButtonOk": "Ok",
+ 	"appModalsButtonCancel": "Cancel",
+ 	"appPageDefaultTitlePage": "page",
+-	"appPageSemanticSwipe": "{pageTitle} {count} of {total}.",
++	"appPageSemanticSwipe": "'{pageTitle}' '{count}' of '{total}'.",
+ 	"artifactsTitleArtifacts": "ARTIFACTS",
+-	"semanticsPrevious": "Previous {title}",
+-	"semanticsNext": "Next {title}",
++	"semanticsPrevious": "Previous '{title}'",
++	"semanticsNext": "Next '{title}'",
+ 	"artifactsSemanticsPrevious": "Previous artifact",
+ 	"artifactsSemanticsNext": "Next artifact",
+ 	"artifactsSemanticArtifact": "Artifact",
+@@ -39,12 +39,12 @@
+ 	"artifactDetailsLabelDimension": "Dimension",
+ 	"artifactDetailsLabelClassification": "Classification",
+ 	"artifactDetailsSemanticThumbnail": "thumbnail image",
+-	"artifactDetailsErrorNotFound": "Unable to find info for artifact {artifactId} ",
++	"artifactDetailsErrorNotFound": "Unable to find info for artifact '{artifactId}' ",
+ 	"artifactsSearchTitleBrowse": "Browse Artifacts",
+ 	"artifactsSearchLabelNotFound": "No artifacts found",
+ 	"artifactsSearchButtonToggle": "Toggle Timeframe",
+ 	"artifactsSearchSemanticTimeframe": "timeframe",
+-	"artifactsSearchLabelFound": "{numFound} artifacts found, {numResults} in ",
++	"artifactsSearchLabelFound": "'{numFound}' artifacts found, '{numResults}' in ",
+ 	"artifactsSearchLabelAdjust": "Adjust your",
+ 	"artifactsSearchLabelSearch": "search terms",
+ 	"artifactsSearchLabelTimeframe": "timeframe",
+@@ -62,16 +62,16 @@
+ 	"homeMenuButtonView": "View your collection",
+ 	"homeMenuButtonAbout": "About this app",
+ 	"homeMenuAboutWonderous": "Wonderous is a visual showcase of eight wonders of the world. ",
+-	"homeMenuAboutBuilt": "Built with {flutterUrl} by the team at {gskinnerUrl}.",
+-	"homeMenuAboutLearn": "Learn more at {wonderousUrl}.",
+-	"homeMenuAboutSource": "To see the source code for this app, please visit the {githubUrl}.",
++	"homeMenuAboutBuilt": "Built with '{flutterUrl}' by the team at '{gskinnerUrl}'.",
++	"homeMenuAboutLearn": "Learn more at '{wonderousUrl}'.",
++	"homeMenuAboutSource": "To see the source code for this app, please visit the '{githubUrl}'.",
+ 	"homeMenuAboutRepo": "Wonderous github repo",
+ 	"homeMenuAboutFlutter": "Flutter",
+ 	"homeMenuAboutGskinner": "gskinner",
+ 	"homeMenuAboutApp": "wonderous.app",
+-	"homeMenuAboutPublic": "Public-domain artworks from {metUrl}.",
++	"homeMenuAboutPublic": "Public-domain artworks from '{metUrl}'.",
+ 	"homeMenuAboutMet": "The Metropolitan Museum of Art, New York",
+-	"homeMenuAboutPhotography": "Photography from {unsplashUrl}.",
++	"homeMenuAboutPhotography": "Photography from '{unsplashUrl}'.",
+ 	"homeMenuAboutUnsplash": "Unsplash",
+ 	"introTitleJourney": "Journey to the past",
+ 	"introDescriptionNavigate": "Navigate the intersection of time, art, and culture.",
+@@ -85,17 +85,17 @@
+ 	"introSemanticWonderous": "Wonderous",
+ 	"labelledToggleSemanticToggle": "toggle",
+ 	"photoGallerySemanticCollectible": "collectible!",
+-	"photoGallerySemanticFocus": "Photo {photoIndex} of {photoTotal}. Tap to focus.",
+-	"photoGallerySemanticFullscreen": "Photo {photoIndex} of {photoTotal}. Tap to open fullscreen view.",
++	"photoGallerySemanticFocus": "Photo '{photoIndex}' of '{photoTotal}'. Tap to focus.",
++	"photoGallerySemanticFullscreen": "Photo '{photoIndex}' of '{photoTotal}'. Tap to open fullscreen view.",
+ 	"eraPrehistory": "Prehistory",
+ 	"eraClassical": "Classical Era",
+ 	"eraEarlyModern": "Early Modern Era",
+ 	"eraModern": "Modern Era",
+ 	"yearBCE": "BCE",
+ 	"yearCE": "CE",
+-	"yearFormat": "{date} {era}",
++	"yearFormat": "'{date}' '{era}'",
+ 	"year": "Year",
+-	"timelineLabelConstruction": "Construction of {title} begins.",
++	"timelineLabelConstruction": "Construction of '{title}' begins.",
+ 	"timelineTitleGlobalTimeline": "Global Timeline",
+ 	"wallpaperModalSave": "Save this poster to your photo gallery?",
+ 	"wallpaperModalSaving": "Saving Image. Please wait...",
+@@ -156,7 +156,7 @@
+ 	"christRedeemerHistoryInfo1": "The placement of a Christian monument on Mount Corcovado was first suggested in the mid-1850s to honor Princess Isabel, regent of Brazil and the daughter of Emperor Pedro II, but the project was not approved.\nIn 1889 the country became a republic, and owing to the separation of church and state the proposed statue was dismissed.",
+ 	"christRedeemerHistoryInfo2": "The Catholic Circle of Rio made a second proposal for a landmark statue on the mountain in 1920. The group organized an event called Semana do Monumento (\"Monument Week\") to attract donations and collect signatures to support the building of the statue. The organization was motivated by what they perceived as \"Godlessness\" in the society.\nThe designs considered for the \"Statue of the Christ\" included a representation of the Christian cross, a statue of Jesus with a globe in his hands, and a pedestal symbolizing the world.",
+ 	"christRedeemerConstructionInfo1": "Artist Carlos Oswald and local engineer Heitor da Silva Costa designed the statue. French sculptor Paul Landowski created the work. In 1922, Landowski commissioned fellow Parisian Romanian sculptor Gheorghe Leonida, who studied sculpture at the Fine Arts Conservatory in Bucharest and in Italy.",
+-	"christRedeemerConstructionInfo2": "A group of engineers and technicians studied Landowski's submissions and felt building the structure of reinforced concrete instead of steel was more suitable for the cross-shaped statue. The concrete making up the base was supplied from Limhamn, Sweden. The outer layers are soapstone, chosen for its enduring qualities and ease of use.",
++	"christRedeemerConstructionInfo2": "A group of engineers and technicians studied Landowski''s submissions and felt building the structure of reinforced concrete instead of steel was more suitable for the cross-shaped statue. The concrete making up the base was supplied from Limhamn, Sweden. The outer layers are soapstone, chosen for its enduring qualities and ease of use.",
+ 	"christRedeemerLocationInfo1": "Corcovado, which means \"hunchback\" in Portuguese, is a mountain in central Rio de Janeiro, Brazil. It is a 2,329 foot (710 m) granite peak located in the Tijuca Forest, a national park.",
+ 	"christRedeemerLocationInfo2": "Corcovado hill lies just west of the city center but is wholly within the city limits and visible from great distances.",
+ 	"christRedeemer1850ce": "Plans for the statue were first proposed by Pedro Maria Boss upon Mount Corcovado. This was never approved, however.",
+@@ -188,7 +188,7 @@
+ 	"colosseumHistoryInfo2": "The building ceased to be used for entertainment in the early medieval era. By the late 6th century a small chapel had been built into the structure of the amphitheater, and the arena was converted into a cemetery. \nThe numerous vaulted spaces in the arcades under the seating were converted into housing and workshops, and are recorded as still being rented out as late as the 12th century.",
+ 	"colosseumConstructionInfo1": "Construction began under the emperor Vespasian (r. 69-79 CE) in 72 and was completed in 80 CE under his successor and heir, Titus (r. 79-81). Further modifications were made during the reign of Domitian (r. 81-96).\nThe Colosseum is built of travertine limestone, tuff (volcanic rock), and brick-faced concrete. The outer wall is estimated to have required over 3.5 million cubic feet of travertine stone which were set without mortar; they were held together by 300 tons of iron clamps.",
+ 	"colosseumConstructionInfo2": "It could hold an estimated 50,000 to 80,000 spectators at various points in its history, having an average audience of some 65,000.",
+-	"colosseumLocationInfo1": "Following the Great Fire of Rome in 64 CE, Emperor Nero seized much of the destroyed area to build his grandiose Domus Aurea (\"Golden House\"). A severe embarrassment to Nero's successors, parts of this extravagant palace and grounds, encompassing 1 sq mile, were filled with earth and built over.",
++	"colosseumLocationInfo1": "Following the Great Fire of Rome in 64 CE, Emperor Nero seized much of the destroyed area to build his grandiose Domus Aurea (\"Golden House\"). A severe embarrassment to Nero''s successors, parts of this extravagant palace and grounds, encompassing 1 sq mile, were filled with earth and built over.",
+ 	"colosseumLocationInfo2": "On the site of the lake, in the middle of the palace grounds, Emperor Vespasian would build the Colosseum as part of a Roman resurgence.",
+ 	"colosseum70ce": "Colosseum construction was started during the Vespasian reign overtop what used to be a private lake for the previous four emperors. This was done in an attempt to revitalize Rome from their tyrannical reign.",
+ 	"colosseum82ce": "The uppermost floor was built, and the structure was officially completed by Domitian.",
+@@ -218,7 +218,7 @@
+ 	"greatWallHistoryInfo1": "The Great Wall of China is a series of fortifications that were built across the historical northern borders of ancient Chinese states and Imperial China as protection against various nomadic groups from the Eurasian Steppe. The total length of all sections ever built is over 13,000 miles.",
+ 	"greatWallHistoryInfo2": "Several walls were built from as early as the 7th century BCE, with selective stretches later joined together by Qin Shi Huang (220-206  BCE), the first emperor of China. Little of the Qin wall remains. \nLater on, many successive dynasties built and maintained multiple stretches of border walls.",
+ 	"greatWallConstructionInfo1": "Transporting the large quantity of materials required for construction was difficult, so builders always tried to use local resources. Stones from the mountains were used over mountain ranges, while rammed earth was used for construction in the plains. Most of the ancient walls have eroded away over the centuries.",
+-	"greatWallConstructionInfo2": "Stones cut into rectangular shapes were used for the foundation, inner and outer brims, and gateways of the wall. \nUnder the rule of the Qing dynasty, China's borders extended beyond the walls and Mongolia was annexed into the empire, so construction was discontinued.",
++	"greatWallConstructionInfo2": "Stones cut into rectangular shapes were used for the foundation, inner and outer brims, and gateways of the wall. \nUnder the rule of the Qing dynasty, China''s borders extended beyond the walls and Mongolia was annexed into the empire, so construction was discontinued.",
+ 	"greatWallLocationInfo1": "The frontier walls built by different dynasties have multiple courses. Collectively, they stretch from Liaodong in the east to Lop Lake in the west, from the present-day Sino-Russian border in the north to Tao River in the south; along an arc that roughly delineates the edge of the Mongolian steppe.",
+ 	"greatWallLocationInfo2": "Apart from defense, other purposes of the Great Wall have included border controls, allowing the imposition of duties on goods transported along the Silk Road, regulation or encouragement of trade and the control of immigration and emigration.",
+ 	"greatWall700bce": "First landmark of the Great Wall began originally as a square wall surrounding the state of Chu. Over the years, additional walls would be built and added to it to expand and connect territory.",
+@@ -279,12 +279,12 @@
+ 	"petraCallout2": "Perhaps a more prominent resemblance to Hellenistic style in Petra comes with its Treasury.",
+ 	"petraVideoCaption": "“Stunning Stone Monuments of Petra | National Geographic.” Youtube, uploaded by National Geographic.",
+ 	"petraMapCaption": "Map showing location of Petra in Ma’an Governorate, Jordan.",
+-	"petraHistoryInfo1": "The area around Petra has been inhabited from as early as 7000  BCE, and the Nabataeans might have settled in what would become the capital city of their kingdom as early as the 4th century BCE.\nThe trading business gained the Nabataeans considerable revenue and Petra became the focus of their wealth. The Nabataeans were accustomed to living in the barren deserts, unlike their enemies, and were able to repel attacks by taking advantage of the area's mountainous terrain.",
++	"petraHistoryInfo1": "The area around Petra has been inhabited from as early as 7000  BCE, and the Nabataeans might have settled in what would become the capital city of their kingdom as early as the 4th century BCE.\nThe trading business gained the Nabataeans considerable revenue and Petra became the focus of their wealth. The Nabataeans were accustomed to living in the barren deserts, unlike their enemies, and were able to repel attacks by taking advantage of the area''s mountainous terrain.",
+ 	"petraHistoryInfo2": "Petra flourished in the 1st century CE, when its famous Al-Khazneh structure - believed to be the mausoleum of Nabataean king Aretas IV - was constructed, and its population peaked at an estimated 20,000 inhabitants.\nAccess to the city is through a 3/4 mile-long (1.2 km) gorge called the Siq, which leads directly to the Khazneh.",
+ 	"petraConstructionInfo1": "Famous for its rock-cut architecture and water conduit system, Petra is also called the \"Red Rose City\" because of the color of the stone from which it is carved.\nAnother thing Petra is known for is its Hellenistic (“Greek”) architecture. These influences can be seen in many of the facades at Petra and are a reflection of the cultures that the Nabataens traded with.",
+ 	"petraConstructionInfo2": "The facade of the Treasury features a broken pediment with a central tholos (“dome”) inside, and two obelisks appear to form into the rock of Petra at the top. Near the bottom of the Treasury we see twin Greek Gods: Pollux, Castor, and Dioscuri, who protect travelers on their journeys. \nNear the top of the Treasury, two victories are seen standing on each side of a female figure on the tholos. This female figure is believed to be the Isis-Tyche, Isis being the Egyptian Goddess and Tyche being the Greek Goddess of good fortune.",
+ 	"petraLocationInfo1": "Petra is located in southern Jordan. It is adjacent to the mountain of Jabal Al-Madbah, in a basin surrounded by mountains forming the eastern flank of the Arabah valley running from the Dead Sea to the Gulf of Aqaba.",
+-	"petraLocationInfo2": "The area around Petra has been inhabited from as early as 7000 BC, and the Nabataeans might have settled in what would become the capital city of their kingdom as early as the 4th century BC.\nArchaeological work has only discovered evidence of Nabataean presence dating back to the second century BC, by which time Petra had become their capital. The Nabataeans were nomadic Arabs who invested in Petra's proximity to the incense trade routes by establishing it as a major regional trading hub.",
++	"petraLocationInfo2": "The area around Petra has been inhabited from as early as 7000 BC, and the Nabataeans might have settled in what would become the capital city of their kingdom as early as the 4th century BC.\nArchaeological work has only discovered evidence of Nabataean presence dating back to the second century BC, by which time Petra had become their capital. The Nabataeans were nomadic Arabs who invested in Petra''s proximity to the incense trade routes by establishing it as a major regional trading hub.",
+ 	"petra1200bce": "First Edomites occupied the area and established a foothold.",
+ 	"petra106bce": "Became part of the Roman province Arabia",
+ 	"petra551ce": "After being damaged by earthquakes, habitation of the city all but ceased.",
+@@ -311,7 +311,7 @@
+ 	"pyramidsGizaVideoCaption": "“The Great Pyramids of Giza | Egypt’s Ancient Mysteries | National Geographic UK.” Youtube, uploaded by National Geographic UK.",
+ 	"pyramidsGizaMapCaption": "Map showing location of Giza Pyramids in Greater Cairo, Egypt.",
+ 	"pyramidsGizaHistoryInfo1": "The Giza pyramid complex, also called the Giza necropolis, is the site on the Giza Plateau in Greater Cairo, Egypt that includes the Great Pyramid of Giza, the Pyramid of Khafre, and the Pyramid of Menkaure, along with their associated pyramid complexes and the Great Sphinx of Giza. All were built during the Fourth Dynasty of the Old Kingdom of Ancient Egypt, between 2600 and 2500 BCE.",
+-	"pyramidsGizaHistoryInfo2": "The pyramids of Giza and others are thought to have been constructed to house the remains of the deceased pharaohs who ruled over Ancient Egypt. A portion of the pharaoh's spirit called his ka was believed to remain with his corpse. Proper care of the remains was necessary in order for the former Pharaoh to perform his new duties as king of the dead.",
++	"pyramidsGizaHistoryInfo2": "The pyramids of Giza and others are thought to have been constructed to house the remains of the deceased pharaohs who ruled over Ancient Egypt. A portion of the pharaoh''s spirit called his ka was believed to remain with his corpse. Proper care of the remains was necessary in order for the former Pharaoh to perform his new duties as king of the dead.",
+ 	"pyramidsGizaConstructionInfo1": "Most construction theories are based on the idea that the pyramids were built by moving huge stones from a quarry and dragging and lifting them into place. In building the pyramids, the architects might have developed their techniques over time.\nThey would select a site on a relatively flat area of bedrock — not sand — which provided a stable foundation. After carefully surveying the site and laying down the first level of stones, they constructed the pyramids in horizontal levels, one on top of the other.",
+ 	"pyramidsGizaConstructionInfo2": "For the Great Pyramid, most of the stone for the interior seems to have been quarried immediately to the south of the construction site. The smooth exterior of the pyramid was made of a fine grade of white limestone that was quarried across the Nile.\nTo ensure that the pyramid remained symmetrical, the exterior casing stones all had to be equal in height and width. Workers might have marked all the blocks to indicate the angle of the pyramid wall and trimmed the surfaces carefully so that the blocks fit together. During construction, the outer surface of the stone was smooth limestone; excess stone has eroded as time has passed.",
+ 	"pyramidsGizaLocationInfo1": "The site is at the edges of the Western Desert, approximately 5.6 miles (9 km) west of the Nile River in the city of Giza, and about 8 miles (13 km) southwest of the city center of Cairo.",
+@@ -346,7 +346,7 @@
+ 	"tajMahalHistoryInfo2": "The tomb is the centerpiece of a 42-acre (17-hectare) complex, which include twin mosque buildings (placed symmetrically on either side of the mausoleum), a guest house, and is set in formal gardens bounded on three sides by walls.",
+ 	"tajMahalConstructionInfo1": "The Taj Mahal was constructed using materials from all over India and Asia. It is believed over 1,000 elephants were used to transport building materials.\nThe translucent white marble was brought from Rajasthan, the jasper from Punjab, jade and crystal from China. The turquoise was from Tibet and the lapis from Afghanistan, while the sapphire came from Sri Lanka. In all, twenty-eight types of precious and semi-precious stones were inlaid into the white marble.",
+ 	"tajMahalConstructionInfo2": "An area of roughly 3 acres was excavated, filled with dirt to reduce seepage, and leveled at 160 ft above riverbank. In the tomb area, wells were dug and filled with stone and rubble to form the footings of the tomb.\nThe plinth and tomb took roughly 12 years to complete. The remaining parts of the complex took an additional 10 years.",
+-	"tajMahalLocationInfo1": "India's most famed building, it is situated in the eastern part of the city on the southern bank of the Yamuna River, nearly 1 mile east of the Agra Fort, also on the right bank of the Yamuna.",
++	"tajMahalLocationInfo1": "India''s most famed building, it is situated in the eastern part of the city on the southern bank of the Yamuna River, nearly 1 mile east of the Agra Fort, also on the right bank of the Yamuna.",
+ 	"tajMahalLocationInfo2": "The Taj Mahal is built on a parcel of land to the south of the walled city of Agra. Shah Jahan presented Maharaja Jai Singh with a large palace in the center of Agra in exchange for the land.",
+ 	"tajMahal1631ce": "Built by Mughal Emperor Shah Jahān to immortalize his deceased wife.",
+ 	"tajMahal1647ce": "Construction completed. The project involved over 20,000 workers and spanned 42 acres.",
+@@ -358,7 +358,7 @@
+ 	"tajMahalCollectible1Icon": "jewelry",
+ 	"tajMahalCollectible2Title": "The House of Bijapur",
+ 	"tajMahalCollectible2Icon": "picture",
+-	"tajMahalCollectible3Title": "Panel of Nasta'liq Calligraphy",
++	"tajMahalCollectible3Title": "Panel of Nasta''liq Calligraphy",
+ 	"tajMahalCollectible3Icon": "scroll",
+ 	"timelineEvent2900bce": "First known use of papyrus by Egyptians",
+ 	"timelineEvent2700bce": "The Old Kingdom begins in Egypt",
+@@ -389,8 +389,8 @@
+ 	"timelineEvent1117ce": "The University of Oxford is founded",
+ 	"timelineEvent1199ce": "Europeans first use compasses",
+ 	"timelineEvent1227ce": "Death of Genghis Khan (65)",
+-	"timelineEvent1337ce": "The Hundred Years' War begins as England and France struggle for dominance.",
+-	"timelineEvent1347ce": "The first of many concurrences of the Black Death plague, believed to have wiped out as many as 50% of Europe's population by its end",
++	"timelineEvent1337ce": "The Hundred Years'' War begins as England and France struggle for dominance.",
++	"timelineEvent1347ce": "The first of many concurrences of the Black Death plague, believed to have wiped out as many as 50% of Europe''s population by its end",
+ 	"timelineEvent1428ce": "Birth of the Aztec Empire in Mexico",
+ 	"timelineEvent1439ce": "Johannes Gutenberg invents the printing press",
+ 	"timelineEvent1492ce": "Christopher Columbus reaches the New World",
+diff --git a/lib/l10n/app_zh.arb b/lib/l10n/app_zh.arb
+index b3e8fd0..8a3d06f 100644
+--- a/lib/l10n/app_zh.arb
++++ b/lib/l10n/app_zh.arb
+@@ -1,17 +1,17 @@
+ {
+     "appName": "Wonderous",
+-	"animatedArrowSemanticSwipe": "查看关于{title}的详细信息。",
++	"animatedArrowSemanticSwipe": "查看关于'{title}'的详细信息。",
+ 	"appBarTitleFactsHistory": "历史与细节",
+ 	"appBarTitleConstruction": "建造",
+ 	"appBarTitleLocation": "地理位置",
+ 	"bottomScrubberSemanticScrubber": "scrubber",
+ 	"bottomScrubberSemanticTimeline": "Timeline Scrubber，水平拖动可在历史年表中导航。",
+-	"collectionLabelDiscovered": "已发现 {percentage}% ",
+-	"collectionLabelCount": "{total} 之 {count}",
++	"collectionLabelDiscovered": "已发现 '{percentage}'% ",
++	"collectionLabelCount": "'{total}' 之 '{count}'",
+ 	"collectionButtonReset": "重置集合",
+ 	"eventsListButtonOpenGlobal": "打开世界历史年表",
+-	"newlyDiscoveredSemanticNew": "{count}要探索的新项目。滚动到新项目",
+-	"newlyDiscoveredLabelNew": "{count}要探索的新项目",
++	"newlyDiscoveredSemanticNew": "'{count}'要探索的新项目。滚动到新项目",
++	"newlyDiscoveredLabelNew": "'{count}'要探索的新项目",
+ 	"resultsPopupEnglishContent": "本内容由大都会艺术博物馆收藏API提供，仅提供英文版本。",
+ 	"resultsSemanticDismiss": "解除信息",
+ 	"scrollingContentSemanticYoutube": "Youtube 视频缩略图",
+@@ -19,15 +19,15 @@
+ 	"searchInputTitleSuggestions": "建议",
+ 	"searchInputHintSearch": "搜索",
+ 	"searchInputSemanticClear": "删除搜索",
+-	"timelineSemanticDate": "{fromDate} 至 {endDate}",
+-	"titleLabelDate": "{fromDate} ~ {endDate}",
++	"timelineSemanticDate": "'{fromDate}' 至 '{endDate}'",
++	"titleLabelDate": "'{fromDate}' ~ '{endDate}'",
+ 	"appModalsButtonOk": "确定",
+ 	"appModalsButtonCancel": "取消",
+ 	"appPageDefaultTitlePage": "页",
+-	"appPageSemanticSwipe": "{pageTitle} {total} 之 {count}.",
++	"appPageSemanticSwipe": "'{pageTitle}' '{total}' 之 '{count}'.",
+ 	"artifactsTitleArtifacts": "文物",
+-	"semanticsPrevious": "之前的文物{title}",
+-	"semanticsNext": "下一个文物{title}",
++	"semanticsPrevious": "之前的文物'{title}'",
++	"semanticsNext": "下一个文物'{title}'",
+ 	"artifactsSemanticsPrevious": "之前的文物",
+ 	"artifactsSemanticsNext": "下一个文物",
+ 	"artifactsSemanticArtifact": "文物",
+@@ -39,12 +39,12 @@
+ 	"artifactDetailsLabelDimension": "尺寸",
+ 	"artifactDetailsLabelClassification": "级别",
+ 	"artifactDetailsSemanticThumbnail": "缩略图",
+-	"artifactDetailsErrorNotFound": "无法搜到工件 {artifactId} 的信息",
++	"artifactDetailsErrorNotFound": "无法搜到工件 '{artifactId}' 的信息",
+ 	"artifactsSearchTitleBrowse": "游览文物",
+ 	"artifactsSearchLabelNotFound": "未能搜到文物",
+ 	"artifactsSearchButtonToggle": "切换日期范围",
+ 	"artifactsSearchSemanticTimeframe": "日期范围",
+-	"artifactsSearchLabelFound": "{numFound}文物搜到，{numResults}在",
++	"artifactsSearchLabelFound": "'{numFound}'文物搜到，'{numResults}'在",
+ 	"artifactsSearchLabelAdjust": "调整您的",
+ 	"artifactsSearchLabelSearch": "搜索词",
+ 	"artifactsSearchLabelTimeframe": "日期范围",
+@@ -62,16 +62,16 @@
+ 	"homeMenuButtonView": "观看您的收藏",
+ 	"homeMenuButtonAbout": "关于这个应用程序",
+ 	"homeMenuAboutWonderous": "Wonderous是世界八大奇迹的视觉展示。",
+-	"homeMenuAboutBuilt": "由 {gskinnerUrl} 团队使用 {flutterUrl} 构建。",
+-	"homeMenuAboutLearn": "在 {wonderousUrl} 上了解更多信息。",
+-	"homeMenuAboutSource": "要查看这个应用程序的源代码，请访问 {githubUrl}。",
++	"homeMenuAboutBuilt": "由 '{gskinnerUrl}' 团队使用 '{flutterUrl}' 构建。",
++	"homeMenuAboutLearn": "在 '{wonderousUrl}' 上了解更多信息。",
++	"homeMenuAboutSource": "要查看这个应用程序的源代码，请访问 '{githubUrl}'。",
+ 	"homeMenuAboutRepo": "Wonderous github 储存库",
+ 	"homeMenuAboutFlutter": "Flutter",
+ 	"homeMenuAboutGskinner": "gskinner",
+ 	"homeMenuAboutApp": "wonderous.app",
+-	"homeMenuAboutPublic": "来自{metUrl}的公共领域艺术品。",
++	"homeMenuAboutPublic": "来自'{metUrl}'的公共领域艺术品。",
+ 	"homeMenuAboutMet": "纽约大都会艺术博物馆",
+-	"homeMenuAboutPhotography": "来自{unsplashUrl}的照片。",
++	"homeMenuAboutPhotography": "来自'{unsplashUrl}'的照片。",
+ 	"homeMenuAboutUnsplash": "Unsplash",
+ 	"introTitleJourney": "穿越过去之旅",
+ 	"introDescriptionNavigate": "浏览时光、艺术和文化的交汇处。",
+@@ -85,17 +85,17 @@
+ 	"introSemanticWonderous": "Wonderous",
+ 	"labelledToggleSemanticToggle": "切换",
+ 	"photoGallerySemanticCollectible": "收藏品!",
+-	"photoGallerySemanticFocus": "{photoTotal} 张照片中的第 {photoIndex} 张。点击聚焦。",
+-	"photoGallerySemanticFullscreen": "{photoTotal} 张照片中的第 {photoIndex} 张。点击以打开全屏视图。",
++	"photoGallerySemanticFocus": "'{photoTotal}' 张照片中的第 '{photoIndex}' 张。点击聚焦。",
++	"photoGallerySemanticFullscreen": "'{photoTotal}' 张照片中的第 '{photoIndex}' 张。点击以打开全屏视图。",
+ 	"eraPrehistory": "史前时代",
+ 	"eraClassical": "古典时代",
+ 	"eraEarlyModern": "早期现代",
+ 	"eraModern": "现代",
+ 	"yearBCE": "公元前",
+ 	"yearCE": "公元后",
+-	"yearFormat": "{era}{date}年",
++	"yearFormat": "'{era}''{date}'年",
+ 	"year": "年",
+-	"timelineLabelConstruction": "{title}的建造开始。",
++	"timelineLabelConstruction": "'{title}'的建造开始。",
+ 	"timelineTitleGlobalTimeline": "世界历史年表",
+ 	"wallpaperModalSave": "将此海报保存到您的照片库？",
+ 	"wallpaperModalSaving": "请稍等, 保存图像中...",
+diff --git a/lib/logic/common/retry_image.dart b/lib/logic/common/retry_image.dart
+index 5f5f0ca..a69ed26 100644
+--- a/lib/logic/common/retry_image.dart
++++ b/lib/logic/common/retry_image.dart
+@@ -84,13 +84,6 @@ class RetryImage extends ImageProvider<Object> {
+     return completer;
+   }
+ 
+-  @override
+-  // ignore: deprecated_member_use
+-  ImageStreamCompleter load(Object key, DecoderCallback decode) {
+-    // ignore: deprecated_member_use
+-    return _commonLoad(() => imageProvider.load(key, decode));
+-  }
+-
+   @override
+   ImageStreamCompleter loadBuffer(Object key, DecoderBufferCallback decode) {
+     return _commonLoad(() => imageProvider.loadBuffer(key, decode));
+diff --git a/lib/logic/locale_logic.dart b/lib/logic/locale_logic.dart
+index c07ac9e..afb6db7 100644
+--- a/lib/logic/locale_logic.dart
++++ b/lib/logic/locale_logic.dart
+@@ -2,7 +2,7 @@ import 'dart:ui';
+ 
+ import 'package:flutter/foundation.dart';
+ import 'package:intl/intl_standalone.dart';
+-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
++import 'package:wonders/l10n/app_localizations.dart';
+ 
+ class LocaleLogic {
+   AppLocalizations? _strings;
+diff --git a/lib/main.dart b/lib/main.dart
+index fed3175..ab30d72 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -1,4 +1,4 @@
+-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
++import 'package:wonders/l10n/app_localizations.dart';
+ import 'package:flutter_localizations/flutter_localizations.dart';
+ import 'package:flutter_native_splash/flutter_native_splash.dart';
+ import 'package:wonders/common_libs.dart';
+@@ -35,7 +35,7 @@ class WondersApp extends StatelessWidget {
+       routerDelegate: appRouter.routerDelegate,
+       routeInformationProvider: appRouter.routeInformationProvider,
+       routeInformationParser: appRouter.routeInformationParser,
+-      theme: ThemeData(fontFamily: $styles.text.body.fontFamily),
++      theme: ThemeData(fontFamily: $styles.text.body.fontFamily, useMaterial3: false),
+       localizationsDelegates: const [
+         AppLocalizations.delegate,
+         GlobalMaterialLocalizations.delegate,
+diff --git a/lib/router.dart b/lib/router.dart
+index c863561..a86bfc5 100644
+--- a/lib/router.dart
++++ b/lib/router.dart
+@@ -32,8 +32,9 @@ class ScreenPaths {
+ 
+ /// Routing table, matches string paths to UI Screens
+ final appRouter = GoRouter(
+-  redirect: _handleRedirect,
+-  navigatorBuilder: (_, __, child) => WondersAppScaffold(child: child),
++  redirect: (_, state) => _handleRedirect(state),
++  routes: [ShellRoute(
++  builder: (_, __, child) => WondersAppScaffold(child: child),
+   routes: [
+     AppRoute(ScreenPaths.splash, (_) => Container(color: $styles.colors.greyStrong)), // This will be hidden
+     AppRoute(ScreenPaths.home, (_) => HomeScreen()),
+@@ -66,6 +67,7 @@ final appRouter = GoRouter(
+       return WallpaperPhotoScreen(type: _parseWonderType(s.params['type']!));
+     }),
+   ],
++)],
+ );
+ 
+ /// Custom GoRoute sub-class to make the router declaration easier to read
+diff --git a/lib/ui/screens/intro/intro_screen.dart b/lib/ui/screens/intro/intro_screen.dart
+index 6f20a4b..693f3c3 100644
+--- a/lib/ui/screens/intro/intro_screen.dart
++++ b/lib/ui/screens/intro/intro_screen.dart
+@@ -72,7 +72,6 @@ class _IntroScreenState extends State<IntroScreen> {
+       ),
+ 
+       IgnorePointer(
+-        ignoringSemantics: false,
+         child: Column(children: [
+           Spacer(),
+ 
+diff --git a/lib/ui/screens/timeline/widgets/_event_markers.dart b/lib/ui/screens/timeline/widgets/_event_markers.dart
+index e767573..2707035 100644
+--- a/lib/ui/screens/timeline/widgets/_event_markers.dart
++++ b/lib/ui/screens/timeline/widgets/_event_markers.dart
+@@ -53,7 +53,6 @@ class _EventMarkersState extends State<_EventMarkers> {
+   @override
+   Widget build(BuildContext context) {
+     return IgnorePointer(
+-      ignoringSemantics: false,
+       child: LayoutBuilder(builder: (_, constraints) {
+         /// Figure out which event is "selected"
+         _updateSelectedEvent(constraints.maxHeight);
+diff --git a/lib/ui/screens/timeline/widgets/_event_popups.dart b/lib/ui/screens/timeline/widgets/_event_popups.dart
+index 7041035..233d042 100644
+--- a/lib/ui/screens/timeline/widgets/_event_popups.dart
++++ b/lib/ui/screens/timeline/widgets/_event_popups.dart
+@@ -36,7 +36,6 @@ class _EventPopupsState extends State<_EventPopups> {
+     return TopCenter(
+       child: ClipRect(
+         child: IgnorePointer(
+-          ignoringSemantics: false,
+           child: AnimatedSwitcher(
+             duration: $styles.times.fast,
+             child: evt == null
+diff --git a/lib/ui/screens/timeline/widgets/_scrolling_viewport.dart b/lib/ui/screens/timeline/widgets/_scrolling_viewport.dart
+index 13627b1..58b6b98 100644
+--- a/lib/ui/screens/timeline/widgets/_scrolling_viewport.dart
++++ b/lib/ui/screens/timeline/widgets/_scrolling_viewport.dart
+@@ -75,7 +75,6 @@ class _ScalingViewportState extends State<_ScrollingViewport> {
+ 
+               /// Dashed line with a year that changes as we scroll
+               IgnorePointer(
+-                ignoringSemantics: false,
+                 child: AnimatedBuilder(
+                   animation: controller.scroller,
+                   builder: (_, __) {
+diff --git a/lib/ui/screens/timeline/widgets/_timeline_section.dart b/lib/ui/screens/timeline/widgets/_timeline_section.dart
+index 799ec29..d3de206 100644
+--- a/lib/ui/screens/timeline/widgets/_timeline_section.dart
++++ b/lib/ui/screens/timeline/widgets/_timeline_section.dart
+@@ -21,7 +21,6 @@ class TimelineSection extends StatelessWidget {
+             '{endDate}': StringUtils.formatYr(data.endYr)
+           })}',
+       child: IgnorePointer(
+-        ignoringSemantics: false,
+         child: Container(
+           alignment: Alignment(0, -1 + fraction * 2),
+           padding: EdgeInsets.all($styles.insets.xs),
+diff --git a/lib/ui/screens/timeline/widgets/_year_markers.dart b/lib/ui/screens/timeline/widgets/_year_markers.dart
+index e0c96c5..f2e2bf9 100644
+--- a/lib/ui/screens/timeline/widgets/_year_markers.dart
++++ b/lib/ui/screens/timeline/widgets/_year_markers.dart
+@@ -14,7 +14,6 @@ class _YearMarkers extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     return IgnorePointer(
+-      ignoringSemantics: false,
+       child: LayoutBuilder(builder: (_, constraints) {
+         int interval = 100;
+         if (constraints.maxHeight < 800) {
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 56732f4..eddde2f 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -35,7 +35,7 @@ dependencies:
+   image_fade: ^0.6.1
+   image_gallery_saver: ^1.7.1
+   internet_connection_checker: ^0.0.1+3
+-  intl: ^0.17.0
++  intl: ^0.20.2
+   json_annotation: ^4.6.0
+   modal_bottom_sheet: ^2.1.0
+   package_info_plus: ^1.4.3+1
+@@ -117,3 +117,13 @@ flutter:
+     - family: B612Mono
+       fonts:
+         - asset: assets/fonts/B612Mono-Regular.ttf
++
++# Dart 3 / Flutter 3.50: the oldest releases of these that compile on today's framework.
++dependency_overrides:
++  gap: 3.0.1
++  modal_bottom_sheet: 3.0.0
++  go_router: 6.5.9
++  drop_cap_text:
++    git:
++      url: https://github.com/parlough/drop_cap_text
++      ref: feat/adapt-for-deprecations
