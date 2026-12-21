@@ -51,12 +51,13 @@ class WonderIllustration {
   final double page;
   final double pull;
   final double detail;
-  const WonderIllustration(this.wonder, this.width, this.height, this.elapsed, this.page, this.pull, this.detail);
+  final bool departing;
+  const WonderIllustration(this.wonder, this.width, this.height, this.elapsed, this.page, this.pull, this.detail, {this.departing = false});
 
   double _scale() => width < height * .65 ? width / 375.0 : height / 580.0;
   double _x(double x) => width * .5 + (x - 187.5) * _scale();
   double _y(double y) => height * y / 812.0;
-  double _intro() => unit(elapsed / 450.0);
+  double _intro() => departing ? 1.0 - unit(elapsed / 450.0) : unit(elapsed / 450.0);
 
   Widget _piece(String name, double x, double y, double w, double h, double alpha) =>
       bitmap('${wonderFolder(wonder.id)}/3.0x/$name.png', x, y, w, h, alpha);
@@ -80,13 +81,15 @@ class WonderIllustration {
   };
 
   Widget _cloud(double x, double y, double w, double direction) {
-    final offset = direction * 1000.0 * (1.0 - easeOut(unit(elapsed / 1500.0)));
-    return bitmap('_common/2.0x/cloud-white.png', _x(x) + offset, _y(y), w * _scale(), w * .198 * _scale(), .4 + .6 * detail);
+    final travel = easeOut(unit(elapsed / 1500.0));
+    final offset = direction * 1000.0 * (departing ? -travel : 1.0 - travel);
+    final path = detail > 0.0 ? '3.0x/cloud-cream.png' : '2.0x/cloud-white.png';
+    return bitmap('_common/$path', _x(x) + offset, _y(y), w * _scale(), w * .198 * _scale(), (.4 + .6 * detail) * _intro());
   }
 
   List<Widget> _clouds() {
     if (detail > 0.0) {
-      return [_cloud(-74.0, 74.0, 207.0, -1.0), _cloud(234.0, 53.0, 210.0, 1.0),
+      return [_cloud(-75.0, 74.0, 207.0, -1.0), _cloud(234.0, 53.0, 210.0, 1.0),
         _cloud(8.0, 130.0, 127.0, -1.0), _cloud(245.0, 119.0, 168.0, 1.0)];
     }
     return switch (wonder.id) {
@@ -97,8 +100,8 @@ class WonderIllustration {
   }
 
   Widget _building(double cx, double cy, double w, double aspect) {
-    final span = mix(w * _scale() * (1.0 + pull * .01), width * 1.19, detail);
-    final h = span * aspect;
+    final span = mix(w * _scale() * (1.0 + pull * .01), width * (wonder.id == 6 ? 1.015 : 1.19), detail);
+    final h = wonder.id == 6 ? mix(span * aspect, _y(259.0), detail) : span * aspect;
     final x = mix(_x(cx) + page, width * .5, detail) - span * .5;
     final y = mix(_y(cy) - h * .5, _y(327.0) - h, detail);
     return _piece(monument(wonder.id), x, y, span, h, _intro());
@@ -130,10 +133,10 @@ class WonderIllustration {
   List<Widget> _plants() => switch (wonder.id) {
     0 => [_plant('foreground-back', -38.0, 420.0, 450.0, 178.0, .2, 0.0),
           _plant('foreground-front', -98.0, 400.0, 570.0, 459.0, .4, -30.0)],
-    1 => _sides(-114.0, 431.0, 404.0, 459.0, 204.0, 352.0, 423.0, 474.0),
+    1 => _sides(-124.0, 441.0, 372.0, 422.0, 209.0, 306.0, 440.0, 493.0),
     2 => [..._sides(-105.0, -16.0, 260.0, 851.0, 220.0, -25.0, 270.0, 816.0),
           _plant('candles', 36.0, 570.0, 304.0, 30.0, .2, 0.0)],
-    3 => _sides(-19.0, 445.0, 235.0, 455.0, 181.0, 485.0, 250.0, 446.0),
+    3 => _sides(-19.0, 445.0, 235.0, 455.0, 186.0, 485.0, 250.0, 446.0),
     4 => [..._sides(-170.0, 406.0, 426.0, 406.0, 230.0, 447.0, 278.0, 268.0),
           _plant('top-left', -127.0, -196.0, 419.0, 446.0, .2, -70.0),
           _plant('top-right', 139.0, -186.0, 423.0, 528.0, .3, 80.0)],
@@ -146,11 +149,11 @@ class WonderIllustration {
   Widget _texture() {
     final roller = wonder.id == 1 || wonder.id == 4 ? 2 : 1;
     final span = height * .8;
-    return bitmap('_common/texture/roller-$roller-white.png', (width - span) * .5, 0.0, span, height, .32 * (1.0 - detail));
+    return bitmap('_common/texture/roller-$roller-white.png', (width - span) * .5, 0.0, span, height, .48 * (1.0 - detail));
   }
 
   Widget build() => Stack(fit: StackFit.expand, children: [
-    Container(color: wonder.skyTint),
+    Container(color: departing ? wonder.skyTint : fadeInk(wonder.skyTint, _intro())),
     if (detail < 1.0) _texture(),
     _sun(), ..._clouds(),
     if (wonder.id == 6 && detail < 1.0)
@@ -187,6 +190,13 @@ class EditorialCover {
 
   double _y(double y) => size.height * (y / 812.0 + (1.0 - t) * .6);
 
+  Widget _compass() => placed(size.width * .5 - 16.0, _y(624.0) - 16.0, 32.0, 32.0,
+    Stack(fit: StackFit.expand, children: [
+      placed(7.5, 7.5, 17.0, 17.0, Container(decoration: BoxDecoration(
+        border: Border.all(color: AppColors.offWhite, width: .8), borderRadius: BorderRadius.circular(9.0)))),
+      Image.asset('assets/images/_common/3.0x/compass.png', width: 32.0, height: 32.0),
+    ]));
+
   Widget _line(double y, double gap) {
     final half = (size.width - gap) * .5;
     final span = (half - 24.0) * easeOut(unit((elapsed - 500.0) / 450.0));
@@ -218,12 +228,12 @@ class EditorialCover {
 
   Widget build() => Stack(fit: StackFit.expand, children: [
     placed(0.0, _y(326.0), size.width, size.height * .6, Container(color: wonder.bgColor)),
-    _line(376.0, wonder.id == 1 ? 262.0 : size.width * .41),
+    _line(376.0, wonder.id == 1 ? 262.0 : size.width * .48),
     _text(_subtitle(wonder.id), 376.0, 14.0, 'Tenor'),
     ..._title(),
     _text(_region(wonder.id), 578.0, 16.0, 'Tenor', tracking: .8),
     _line(624.0, 64.0),
-    _text('⊕', 624.0, 23.0, 'Roboto'),
+    _compass(),
     _text(wonder.id == 6 ? '1632 CE - 1653 CE' : wonder.era, 669.0, 14.0, 'Raleway', tracking: .7, weight: 700),
   ]);
 }

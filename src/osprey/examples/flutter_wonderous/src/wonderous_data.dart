@@ -81,12 +81,12 @@ class WonderData {
 
 List<WonderPalette> _palettes() => const [
   WonderPalette(0xFF16184D, 0xFF444B9B, 0xFF444B9B),
-  WonderPalette(0xFF642828, 0xFF688750, 0xFF90AC77),
+  WonderPalette(0xFF642828, 0xFF688750, 0xFF89AF73),
   WonderPalette(0xFF444B9B, 0xFF1B1A65, 0xFF1B1A65),
-  WonderPalette(0xFF1E736D, 0xFF4AA39D, 0xFF2EAEA5),
+  WonderPalette(0xFF1E736D, 0xFF4AA39D, 0xFF139F9B),
   WonderPalette(0xFF164F2A, 0xFFE2CFBB, 0xFFE2CFBB),
   WonderPalette(0xFF0E4064, 0xFFC1D9D1, 0xFFC1D9D1),
-  WonderPalette(0xFFC96454, 0xFF642828, 0xFF642828),
+  WonderPalette(0xFFD45D4C, 0xFF6B2325, 0xFF6B2325),
   WonderPalette(0xFF1C4D46, 0xFFED7967, 0xFFED7967),
 ];
 

@@ -31,15 +31,23 @@ class AppState extends State<WonderousApp> {
   bool cover = false;
   int started = -1;
   double direction = 0.0;
+  int previous = 0;
+  double released = 0.0;
+  bool returning = false;
 
   void _turn(int step) {
+    if (step == 0) return;
+    previous = wonderIndex;
+    released = dragOffset().dx;
     selectWonder(satAdd(wonderIndex, step));
-    direction = toFloat(step);
+    direction = step < 0 ? -1.0 : 1.0;
+    returning = false;
     started = frameTimeMs();
   }
 
   void _showCover(bool value) => setState(() {
     cover = value;
+    returning = !value;
     menu = false;
     direction = 0.0;
     started = frameTimeMs();
@@ -73,7 +81,7 @@ class AppState extends State<WonderousApp> {
 
   Widget _roundButton(bool back, Size size) {
     final diameter = back ? 48.0 : 56.0;
-    return placed(16.0, size.height > 840.0 ? 60.0 : 46.0, diameter, diameter,
+    return placed(16.0, size.height > 840.0 ? 56.0 : 46.0, diameter, diameter,
       GestureDetector(onTap: () => back ? _showCover(false) : setState(() { menu = true; }),
         child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: AppColors.greyStrong,
           borderRadius: BorderRadius.circular(30.0)),
@@ -121,25 +129,39 @@ class AppState extends State<WonderousApp> {
     ])));
 
   Widget _coverNav(Size size) => placed(0.0, size.height * .89, size.width, size.height * .11,
-    Container(color: Colors.white, padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 12.0),
+    Container(color: Colors.white, padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 14.0),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _coverTab('editorial-active', 'About', 0), _coverTab('photos', 'Photos', 4),
         _coverTab('artifacts', 'Artifacts', 1), _coverTab('timeline', 'Timeline', 2),
       ])));
 
+  Widget _illustration(WonderData w, Size size, double elapsed, double pull, double t) {
+    final travel = 1.0 - easeOut(unit(elapsed / 600.0));
+    final start = direction == 0.0 ? 0.0 : direction * size.width + released;
+    final page = isDragging() && !cover ? dragOffset().dx : start * travel;
+    final turning = direction != 0.0 && elapsed < 450.0;
+    return Stack(fit: StackFit.expand, children: [
+      if (turning) WonderIllustration(wonderAt(previous), size.width, size.height,
+        elapsed, page - direction * size.width, 0.0, 0.0, departing: true).build(),
+      if (!turning) Container(color: w.skyTint),
+      WonderIllustration(w, size.width, size.height, cover || returning ? 1500.0 : elapsed, page, pull, t).build(),
+    ]);
+  }
+
   Widget _buildHome(WonderData w, Size size) {
+    if (menu) return _menu(w);
     final elapsed = _elapsed();
     final pull = isDragging() ? unit(-dragOffset().dy / 150.0) : 0.0;
-    final page = isDragging() ? dragOffset().dx : direction * size.width * (1.0 - easeOut(unit(elapsed / 600.0)));
-    final t = cover ? easeOut(unit(elapsed / 600.0)) : 0.0;
+    final progress = easeOut(unit(elapsed / 600.0));
+    final t = cover ? progress : (returning ? 1.0 - progress : 0.0);
     return Stack(fit: StackFit.expand, children: [
-      WonderIllustration(w, size.width, size.height, cover ? 1500.0 : elapsed, page, pull, t).build(),
+      _illustration(w, size, elapsed, pull, t),
+      if (returning && t > 0.0) EditorialCover(w, size, t, 1500.0).build(),
       if (!cover) _controls(size, pull),
       if (cover) ...[
         GestureDetector(onTap: () => openDetails(0), child: EditorialCover(w, size, t, elapsed).build()),
         _roundButton(true, size), _coverNav(size),
       ],
-      if (menu) _menu(w),
     ]);
   }
 
@@ -158,7 +180,7 @@ class AppState extends State<WonderousApp> {
     tabIndex = tab;
   });
 
-  void goHome() => setState(() { inDetails = false; direction = 0.0; started = frameTimeMs(); });
+  void goHome() => setState(() { inDetails = false; direction = 0.0; returning = false; started = frameTimeMs(); });
   void setTab(int idx) => setState(() { tabIndex = idx; });
   void pickArtifact(int idx) => setState(() { selectedArtifact = idx; });
   void discoverItem(int id) => setState(() { discovered = markCollectible(discovered, id); });
