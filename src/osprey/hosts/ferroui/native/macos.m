@@ -1,7 +1,8 @@
 // [FLUTTER-RENDERER-HOST] The macOS shell of the native host (host.h; docs/c-abi.md of FerroUI, section 19): AppKit
 // runs the app in one phone-sized window titled `--title`, whose content view holds the FerroUI view; the fonts are
 // in `--fonts`. `OSPREY_MACOS_SMOKE_TAPS=<n>` taps the floating action button n times, reports and exits. A benchmark
-// (`BENCH_OUT`, host.c) opens at `BENCH_X`, `BENCH_Y` without a Dock icon and without taking focus.
+// (`BENCH_OUT`, host.c) opens at `BENCH_X`, `BENCH_Y` (points, top-left origin of the primary screen, as the stock
+// Flutter bench window reads them) without a Dock icon and without taking focus.
 #import <AppKit/AppKit.h>
 #include "host.h"
 
@@ -18,7 +19,7 @@ static void quit(int status) { exit(status); }
     if (!host_start(self.fonts.UTF8String, NSScreen.mainScreen.backingScaleFactor,
                     NSHomeDirectory().fileSystemRepresentation, NSLocale.preferredLanguages.firstObject.UTF8String)) exit(1);
     const char *x = getenv("BENCH_X"), *y = getenv("BENCH_Y");
-    NSRect screen = NSScreen.mainScreen.frame;
+    NSRect screen = NSScreen.screens.firstObject.frame;
     NSRect frame = NSMakeRect(x ? atof(x) : 160, 0, 393, 852);
     frame.origin.y = NSMaxY(screen) - (y ? atof(y) : 120) - frame.size.height;
     self.window = [[NSWindow alloc] initWithContentRect:frame
