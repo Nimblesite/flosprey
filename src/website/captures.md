@@ -30,6 +30,6 @@ org.ospreylang.flutterwonderous 13f340bcf6394e91fb56795518c9ef147187bfaa9f00181f
 
 The four small examples use `xcrun simctl io booted screenshot`. For Wonderous, a UI test launched the verified bundle, swiped through the eight scenes and saved screenshots with XCUIScreen. It opened the Taj Mahal cover, returned to the carousel, opened Rio and scrolled its Timeline. The installed executable was checked again after recording.
 
-Screenshots were resized proportionally to 600 pixels wide. Two contiguous excerpts from the same `simctl io booted recordVideo` session were trimmed and encoded as H.264, 600 pixels wide at 30 fps. The first starts at 23.20 seconds and runs for 8.52 seconds. The second starts at 32.15 seconds and runs for 11.45 seconds. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flutter_wonderous/NOTICE.md).
+Screenshots were resized proportionally to 600 pixels wide. Two contiguous excerpts from the same `simctl io booted recordVideo` session were trimmed and encoded as H.264, 600 pixels wide at 30 fps. The first starts at 23.20 seconds and runs for 8.52 seconds. The second starts at 36.25 seconds and runs for 7.35 seconds. No upstream app frames or standalone illustrations were inserted. The native app uses [gskinner’s MIT-licensed artwork and OFL typefaces](../osprey/examples/flutter_wonderous/NOTICE.md).
 
 Run `shasum -a 256 -c captures.sha256` in this directory to check the published media against this capture set.
