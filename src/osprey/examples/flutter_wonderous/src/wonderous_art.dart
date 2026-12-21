@@ -80,7 +80,10 @@ class WonderIllustration {
   }
 
   Widget _building(double cx, double cy, double w, double aspect) {
-    final span = mix(w * _scale() * (1.0 + pull * .01), width * (wonder.id == 6 ? 1.015 : 1.19), detail);
+    final target = width * (wonder.id == 6 ? 1.015 : 1.19);
+    final room = _y(259.0) / aspect;
+    final coverWidth = wonder.id != 6 && target > room ? room : target;
+    final span = mix(w * _scale() * (1.0 + pull * .01), coverWidth, detail);
     final h = wonder.id == 6 ? mix(span * aspect, _y(259.0), detail) : span * aspect;
     final x = mix(_x(cx) + page, width * .5, detail) - span * .5;
     final y = mix(_y(cy) - h * .5, _y(327.0) - h, detail);
