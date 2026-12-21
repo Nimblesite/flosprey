@@ -127,9 +127,3 @@ class MathUtils {
     return [a, b, c];
   }
 }
-
-/// `dart:math`'s `pi`, which the Dart flavor does not provide (osprey#729).
-const double pi = 3.141592653589793;
-
-/// `dart:math`'s natural logarithm `log`, which the Dart flavor names `ln` (osprey#729).
-double log(double x) => ln(x);

@@ -19,7 +19,7 @@ YAML
 {
   echo "import 'package:material_color_utilities/material_color_utilities.dart';"
   echo "import 'package:material_color_utilities/hct/src/hct_solver.dart';"
-  sed -e '/^import /d' -e 's/schemeTonalSpot(/SchemeTonalSpot(/' -e '/^\/\/ The harness is/,$d' "$here/main.dart"
+  sed -e '/^import /d' -e '/^\/\/ The harness is/,$d' "$here/main.dart"
   echo 'void main() => report().forEach(print);'
 } > "$work/bin/main.dart"
 (cd "$work" && dart pub get >/dev/null && dart run bin/main.dart) > "$here/expected_output.txt"

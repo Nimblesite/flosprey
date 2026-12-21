@@ -17,7 +17,7 @@
 // osprey: namespace=material_color_utilities
 // osprey: module=ViewingConditionsLib
 
-import 'dart:math'; // osprey#724: upstream imports it `as math`
+import 'dart:math' as math;
 
 import 'color_utils_lib.dart';
 import 'math_utils_lib.dart';
@@ -89,15 +89,15 @@ class ViewingConditions {
     double surround = 2.0,
     bool discountingIlluminant = false,
   }) {
-    whitePoint = whitePoint ?? ColorUtils.whitePointD65(); // osprey#727: upstream writes `??=`
+    whitePoint ??= ColorUtils.whitePointD65();
 
     adaptingLuminance =
         (adaptingLuminance > 0.0)
             ? adaptingLuminance
-            : (200.0 / pi * ColorUtils.yFromLstar(50.0) / 100.0);
+            : (200.0 / math.pi * ColorUtils.yFromLstar(50.0) / 100.0);
     // A background of pure black is non-physical and leads to infinities that
     // represent the idea that any color viewed in pure black can't be seen.
-    backgroundLstar = max(0.1, backgroundLstar);
+    backgroundLstar = math.max(0.1, backgroundLstar);
     // Transform test illuminant white in XYZ to 'cone'/'rgb' responses
     final xyz = whitePoint;
     final rW = xyz[0] * 0.401288 + xyz[1] * 0.650173 + xyz[2] * -0.051461;
@@ -119,7 +119,7 @@ class ViewingConditions {
             : f *
                 (1.0 -
                     ((1.0 / 3.6) *
-                        exp((-adaptingLuminance - 42.0) / 92.0)));
+                        math.exp((-adaptingLuminance - 42.0) / 92.0)));
     // Per Li et al, if D is greater than 1 or less than 0, set it to 1 or 0.
     d =
         (d > 1.0)
@@ -154,24 +154,24 @@ class ViewingConditions {
     // Luminance-level adaptation factor
     final fl =
         (k4 * adaptingLuminance) +
-        (0.1 * k4F * k4F * pow(5.0 * adaptingLuminance, 1.0 / 3.0));
+        (0.1 * k4F * k4F * math.pow(5.0 * adaptingLuminance, 1.0 / 3.0));
     // Intermediate factor, ratio of background relative luminance to white relative luminance
     final n = ColorUtils.yFromLstar(backgroundLstar) / whitePoint[1];
 
     // Base exponential nonlinearity
     // note Schlomer 2018 has a typo and uses 1.58, the correct factor is 1.48
-    final z = 1.48 + sqrt(n);
+    final z = 1.48 + math.sqrt(n);
 
     // Luminance-level induction factors
-    final nbb = 0.725 / pow(n, 0.2);
+    final nbb = 0.725 / math.pow(n, 0.2);
     final ncb = nbb;
 
     // Discounted cone responses to the white point, adjusted for post-saturationtic
     // adaptation perceptual nonlinearities.
     final rgbAFactors = [
-      pow(fl * rgbD[0] * rW / 100.0, 0.42),
-      pow(fl * rgbD[1] * gW / 100.0, 0.42),
-      pow(fl * rgbD[2] * bW / 100.0, 0.42),
+      math.pow(fl * rgbD[0] * rW / 100.0, 0.42),
+      math.pow(fl * rgbD[1] * gW / 100.0, 0.42),
+      math.pow(fl * rgbD[2] * bW / 100.0, 0.42),
     ];
 
     final rgbA = [
@@ -197,7 +197,7 @@ class ViewingConditions {
       drgbInverse: [0.0, 0.0, 0.0],
       rgbD: rgbD,
       fl: fl,
-      fLRoot: pow(fl, 0.25), // osprey#710: pow is a double here
+      fLRoot: math.pow(fl, 0.25).toDouble(),
       z: z,
     );
   }

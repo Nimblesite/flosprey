@@ -92,11 +92,10 @@ class TonalPalette {
   /// Inverse of [TonalPalette.asList].
   static TonalPalette fromList(List<int> colors) {
     assert(colors.length == commonSize);
-    // osprey#733, osprey#726, osprey#730: upstream fills `cache` with
-    // `commonTones.asMap().forEach((int index, int toneValue) => cache[toneValue] = colors[index])`.
-    var cache = <int, int>{
-      for (var index = 0; index < commonSize; index++) commonTones[index]: colors[index],
-    };
+    var cache = <int, int>{};
+    commonTones.asMap().forEach(
+      (int index, int toneValue) => cache[toneValue] = colors[index],
+    );
 
     // Approximately deduces the original hue and chroma that generated this
     // list of colors.
@@ -138,7 +137,7 @@ class TonalPalette {
   int get(int tone) {
     return _cache.putIfAbsent(
       tone,
-      () => Hct.from(hue, chroma, toFloat(tone)).toInt(), // osprey#710: upstream writes `tone.toDouble()`
+      () => Hct.from(hue, chroma, tone.toDouble()).toInt(),
     );
   }
 
@@ -233,7 +232,7 @@ class KeyColor {
           upperTone = midTone;
         } else {
           if (lowerTone == midTone) {
-            return Hct.from(hue, requestedChroma, toFloat(lowerTone)); // osprey#710
+            return Hct.from(hue, requestedChroma, lowerTone.toDouble());
           }
           lowerTone = midTone;
         }
@@ -249,11 +248,11 @@ class KeyColor {
       }
     }
 
-    return Hct.from(hue, requestedChroma, toFloat(lowerTone)); // osprey#710
+    return Hct.from(hue, requestedChroma, lowerTone.toDouble());
   }
 
   // Find the maximum chroma for a given tone
   double _maxChroma(int tone) {
-    return Hct.from(hue, _maxChromaValue, toFloat(tone)).chroma; // osprey#710, osprey#728
+    return Hct.from(hue, _maxChromaValue, tone.toDouble()).chroma; // osprey#728
   }
 }

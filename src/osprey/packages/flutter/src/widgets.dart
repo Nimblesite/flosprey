@@ -4,7 +4,6 @@
 // osprey: namespace=flutter
 // osprey: module=Widgets
 
-import 'package:material_color_utilities/dynamic_color_lib.dart'; // osprey#734: `getArgb` needs its class's library
 import 'package:material_color_utilities/dynamic_scheme_lib.dart';
 import 'package:material_color_utilities/hct_lib.dart';
 import 'package:material_color_utilities/material_dynamic_colors_lib.dart';
@@ -57,13 +56,12 @@ class ColorScheme {
   });
   /// Generate a [ColorScheme] derived from the given `seedColor`: the tonal-spot
   /// dynamic scheme of `material_color_utilities`, as Flutter's default
-  /// `DynamicSchemeVariant.tonalSpot` builds it. `schemeTonalSpot` is upstream's
-  /// `SchemeTonalSpot` subclass as a function (osprey#706, osprey#736).
+  /// `DynamicSchemeVariant.tonalSpot` builds it.
   factory ColorScheme.fromSeed({
     required int seedColor,
     Brightness brightness = Brightness.light,
     double contrastLevel = 0.0,
-  }) => _seededOrBaseline(attempt(() => _colorSchemeOf(schemeTonalSpot(
+  }) => _seededOrBaseline(attempt(() => _colorSchemeOf(SchemeTonalSpot(
     sourceColorHct: Hct.fromInt(seedColor),
     isDark: brightness == Brightness.dark,
     contrastLevel: contrastLevel,
@@ -1109,9 +1107,6 @@ class Material extends Widget {
 }
 
 /// A Material Design card, matching Flutter's `Card` (elevated, filled, outlined).
-///
-/// The unnamed constructor takes [variant] as a parameter: its initializer list would be dropped
-/// (osprey#722, still open for a subclass in a library).
 class Card extends Widget {
   final int? color;
   final int? shadowColor;
@@ -1127,6 +1122,9 @@ class Card extends Widget {
   final Widget? child;
 
   /// Creates a Material Design card.
+  ///
+  /// The unnamed constructor keeps [variant] as a parameter: an initializer list on a
+  /// sealed subclass in a library still leaves `variant` empty on Osprey 0.49.0 (osprey#722).
   const Card({
     this.color,
     this.shadowColor,
@@ -1243,13 +1241,15 @@ class FilledButton extends Widget {
   final VoidCallback? onPressed;
   final Widget? child;
 
-  /// Flutter's private `_variant`, set by `FilledButton.tonal`. Here a named parameter of the
-  /// unnamed constructor: an initializer list on either constructor fails the callback's
-  /// field-effect check (osprey#752).
+  /// Flutter's private `_variant`: `true` when constructed with `FilledButton.tonal`.
   final bool tonal;
 
   /// Create a FilledButton.
   const FilledButton({required this.onPressed, required this.child, this.tonal = false});
+
+  /// Create a tonal variant of FilledButton.
+  factory FilledButton.tonal({required VoidCallback? onPressed, required Widget? child}) =>
+      FilledButton(onPressed: onPressed, child: child, tonal: true);
 }
 
 /// A Material Design outlined button, matching Flutter's `OutlinedButton`.
