@@ -54,14 +54,28 @@ widthOf (text, face, size) =
     width
 
 
-// The characters of `text` from byte `at`: one at each byte a character starts at.
+// The characters of `text` from byte `at`, each a cluster shaped as one: a code point with the marks, vowel signs
+// and joiners after it, and the consonant after a virama (a conjunct).
 characters (text, at) = foldList (toList (range (at, length text)), [], \(found, index) => withCharacter (found, text, index))
 
 withCharacter (found, text, index) = match codePointAt (text, index)
     Success point => match fromCodePoint point
-        Success character => listAppend (found, character)
+        Success character => clustered (found, character, point)
         Error _ => found
     Error _ => found
+
+clustered (found, character, point) =
+    count = listLength found
+    last = listGet (found, satSub (count, 1)) ?: ""
+    match count > 0 && (joining point || endsWith (last, "्"))
+        true => listAppend (listReverse (listDrop (listReverse found, 1)), "${last}${character}")
+        false => listAppend (found, character)
+
+// A code point that belongs to the cluster before it: a combining diacritic, a Devanagari sign, vowel sign or
+// virama, or a zero-width (non-)joiner.
+joining point = within (point, 768, 879) || within (point, 2304, 2307) || within (point, 2362, 2383) || within (point, 2385, 2391) || within (point, 2402, 2403) || within (point, 8204, 8205)
+
+within (point, low, high) = point >= low && point <= high
 
 // The width of `text`, each glyph followed by `spacing`.
 width (text, face, size, spacing) =
