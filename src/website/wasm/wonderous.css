@@ -1,6 +1,6 @@
-/* [FLUTTER-WASM-HOST] Layout and stage styles for the live Wonderous WebAssembly demo. */
+/* [FLUTTER-WASM-HOST] [WEB-FLAVORS] Layout and stage styles for Wonderous WASM and the live compiler playground. */
 .wasm-page {
-  padding-block: clamp(40px, 5vw, 72px) clamp(64px, 7vw, 108px);
+  padding-block: clamp(24px, 3vw, 44px) clamp(56px, 6vw, 96px);
 }
 .wasm-grid {
   display: grid;
@@ -73,6 +73,7 @@
 }
 .wasm-btn:hover { background: var(--mist); border-color: var(--blue); }
 .wasm-btn:active { transform: translateY(1px); }
+.wasm-btn:disabled { opacity: .6; cursor: progress; }
 .wasm-btn-primary {
   background: var(--blue);
   color: var(--white);
@@ -104,7 +105,106 @@
   background: var(--mist);
   color: var(--ink);
 }
+/* Dedicated five-flavor compiler playground */
+.ide-head { margin-bottom: 22px; }
+.ide-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr);
+  gap: clamp(20px, 3vw, 32px);
+  align-items: stretch;
+}
+.ide-editor-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid #173664;
+}
+.ide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #ffffff20;
+}
+.ide-tabs { display: flex; flex-wrap: wrap; gap: 4px; border: 0; padding: 0; margin: 0; }
+.ide-tabs label {
+  cursor: pointer;
+  font: 600 14px/38px var(--display);
+  padding: 0 14px;
+  border-radius: 10px;
+  color: #c0d3f7;
+}
+.ide-tabs label:hover { color: var(--white); }
+.ide-tabs input:checked + label { background: var(--sky); color: var(--ink); }
+.ide-tabs input:focus-visible + label { outline: 2px solid var(--white); outline-offset: 2px; }
+.ide-actions { display: flex; align-items: center; gap: 8px; }
+.ide-textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 410px;
+  padding: 20px 22px;
+  border: 0;
+  resize: vertical;
+  background: transparent;
+  color: #f4f9ff;
+  font: 14.5px/1.65 var(--mono);
+  tab-size: 2;
+}
+.ide-textarea:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+.ide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid #ffffff20;
+  font: 13px/1.4 var(--mono);
+  color: #b2c8dd;
+}
+.ide-foot a { color: var(--sky); }
+.ide-foot a:hover { text-decoration: underline; }
+.ide-preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ide-canvas-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 52px 18px 20px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px #09265812;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+.ide-canvas-card .kicker {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  color: var(--body);
+}
+.ide-console {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #daeafb;
+  font: 13px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 88px;
+}
+.ide-snippets { display: none; }
 @media (max-width: 900px) {
-  .wasm-grid { grid-template-columns: 1fr; }
+  .wasm-grid, .ide-grid { grid-template-columns: 1fr; }
   .wasm-stage { order: -1; }
 }

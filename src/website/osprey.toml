@@ -1,0 +1,11 @@
+[project]
+name = "flavor_gallery_wasm"
+source_roots = ["flavors/wasm", "flavors/ui.dart", "flavors/tally.dart", "flavors/TallyMl.ospml", "flavors/TallyDefault.osp", "flavors/tally.py", "flavors/tally.ts", "../osprey/hosts/wasm/bridge.ospml", "../osprey/hosts/wasm/encode.ospml", "../osprey/hosts/wasm/request.ospml", "../osprey/hosts/ferroui/shapes.ospml", "../osprey/examples/flosprey_display_list.ospml", "../osprey/packages/flosprey/src", "../osprey/packages/material_color_utilities/src"]
+dart_sources = ["flavors/ui.dart", "flavors/tally.dart", "flavors/wasm/shell.dart", "../osprey/packages/flosprey/src/foundation.dart", "../osprey/packages/flosprey/src/gestures.dart", "../osprey/packages/flosprey/src/painting.dart", "../osprey/packages/material_color_utilities/src/math_utils_lib.dart", "../osprey/packages/material_color_utilities/src/color_utils_lib.dart", "../osprey/packages/material_color_utilities/src/viewing_conditions_lib.dart", "../osprey/packages/material_color_utilities/src/cam16_lib.dart", "../osprey/packages/material_color_utilities/src/hct_solver_lib.dart", "../osprey/packages/material_color_utilities/src/hct_lib.dart", "../osprey/packages/material_color_utilities/src/contrast_lib.dart", "../osprey/packages/material_color_utilities/src/tonal_palette_lib.dart", "../osprey/packages/material_color_utilities/src/dislike_analyzer_lib.dart", "../osprey/packages/material_color_utilities/src/variant_lib.dart", "../osprey/packages/material_color_utilities/src/contrast_curve_lib.dart", "../osprey/packages/material_color_utilities/src/dynamic_scheme_lib.dart", "../osprey/packages/material_color_utilities/src/dynamic_color_lib.dart", "../osprey/packages/material_color_utilities/src/tone_delta_pair_lib.dart", "../osprey/packages/material_color_utilities/src/material_dynamic_colors_lib.dart", "../osprey/packages/material_color_utilities/src/scheme_tonal_spot_lib.dart", "../osprey/packages/flosprey/src/widgets.dart", "../osprey/packages/flosprey/src/rendering.dart", "../osprey/packages/flosprey/src/material.dart"]
+python_sources = ["flavors/tally.py"]
+typescript_sources = ["flavors/tally.ts"]
+default_namespace = "samples"
+entry = "flavors/wasm/entry.ospml"
+
+[modules]
+allow_wildcard_imports = true

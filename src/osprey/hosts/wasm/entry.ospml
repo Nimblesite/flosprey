@@ -3,36 +3,17 @@
 namespace flosprey_wasm
 
 import flosprey_wasm_view
+import flutter_wasm_request
 
 mut snap = flosprey_wasm_view::empty ()
 
-intField (parts, index) = match listGet (parts, index)
-    Success raw => parseInt (trim raw) ?: 0
-    Error _ => 0
-
-milliField (parts, index) = toFloat (intField (parts, index)) / 1000.0
-
-parseRequest payload =
-    parts = split (payload, "\t") ?: []
-    flosprey_wasm_view::Request(
-        w = milliField (parts, 0),
-        h = milliField (parts, 1),
-        tapped = intField (parts, 2) == 1,
-        x = milliField (parts, 3),
-        y = milliField (parts, 4),
-        ms = intField (parts, 5),
-        dx = milliField (parts, 6),
-        dy = milliField (parts, 7),
-        moving = intField (parts, 8) == 1
-    )
-
 osprey_web_dispatch payload =
-    req = parseRequest payload
+    req = flutter_wasm_request::parse payload
     match req.w > 0.0 && req.h > 0.0
         false => 0
         true =>
-            handle flosprey_wasm_view::KeepWasmSnap
-                keepWasmSnap next => snap := next
+            handle flutter_wasm_request::KeepSnap
+                keepSnap next => snap := next
             flosprey_wasm_view::frame (snap, req)
 
 main () = 0

@@ -35,6 +35,7 @@ jobs:
           node-version: "24"
       - uses: ./.github/actions/setup-wasi
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: ./.github/actions/setup-wasi
       - name: Fetch verified Osprey compiler
         run: make _setup
       - name: Verify Wonderous WebAssembly end-to-end
