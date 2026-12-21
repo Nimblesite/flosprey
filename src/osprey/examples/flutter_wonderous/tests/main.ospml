@@ -24,7 +24,7 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Tick 1225 true pyramidArt true,
     flutter_tap_tests::Tick 1600 true pyramidArt true,
     flutter_tap_tests::Tick 2500 false pyramidArt true,
-    flutter_tap_tests::Expect ["Swipe up to explore"] ["Next", "Prev"] "unobstructed artwork",
+    flutter_tap_tests::Expect ["Pyramids", "Giza"] ["Next", "Prev"] "illustrated Giza title",
     flutter_tap_tests::Asset pyramidArt "Giza",
     flutter_tap_tests::Swipe -160.0 5.0,
     flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/great-wall.png" "Great Wall",

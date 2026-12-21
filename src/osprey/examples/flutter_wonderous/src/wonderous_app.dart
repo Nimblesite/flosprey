@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
 import 'wonderous_art.dart';
+import 'wonderous_home.dart';
 import 'wonderous_widgets.dart';
 import 'wonderous_timeline.dart';
 
@@ -152,12 +153,36 @@ class AppState extends State<WonderousApp> {
     ]);
   }
 
+  void _handleHome(int action) {
+    if (action == -1) {
+      setState(() { menu = true; });
+    } else if (action == -2) {
+      _showCover(true);
+    } else {
+      _turn(satSub(action == 7 ? 0 : satAdd(action, 1), wonderIndex));
+    }
+  }
+
+  Widget _target(Box box, int action) => placed(box.x, box.y, box.w, box.h,
+    GestureDetector(onTap: () => _handleHome(action), child: Container(color: Colors.transparent)));
+
+  Widget _interactiveHome(WonderData w, Size size, double elapsed) {
+    final index = upstreamIndex(w.id);
+    return Stack(fit: StackFit.expand, children: [
+      homeScreen(w.id, w.bgColor, size.width, size.height, elapsed),
+      _target(menuBox, -1),
+      _target(arrowBox(size.width, size.height), -2),
+      for (final i in [0,1,2,3,4,5,6,7]) _target(dotBox(i, index, size.width, size.height), i),
+    ]);
+  }
+
   Widget _buildHome(WonderData w, Size size) {
     if (menu) return _menu(w);
     final elapsed = _elapsed();
     final pull = isDragging() ? unit(-dragOffset().dy / 150.0) : 0.0;
     final progress = easeOut(unit(elapsed / 600.0));
     final t = cover ? progress : (returning ? 1.0 - progress : 0.0);
+    if (!cover && !returning && sceneOf(w.id).folder == w.folder) return _interactiveHome(w, size, elapsed);
     return Stack(fit: StackFit.expand, children: [
       _illustration(w, size, elapsed, pull, t),
       if (returning && t > 0.0) EditorialCover(w, size, t, 1500.0).build(),
