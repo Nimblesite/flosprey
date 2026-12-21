@@ -83,7 +83,11 @@ function drawIcon(ctx, code, x, y, size, argb) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  if (code === 0xe15f) {
+  if (code === 0xe047 || code === 0xe516) {
+    ctx.moveTo(5, 12); ctx.lineTo(19, 12);
+    if (code === 0xe047) { ctx.moveTo(12, 5); ctx.lineTo(12, 19); }
+    ctx.stroke();
+  } else if (code === 0xe15f) {
     ctx.moveTo(9, 6); ctx.lineTo(15, 12); ctx.lineTo(9, 18); ctx.stroke();
   } else if (code === 0xe15e) {
     ctx.moveTo(15, 6); ctx.lineTo(9, 12); ctx.lineTo(15, 18); ctx.stroke();
