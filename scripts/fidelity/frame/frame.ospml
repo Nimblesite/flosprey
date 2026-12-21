@@ -33,20 +33,26 @@ tapped (fonts, widget, w, h, taps) = match taps > 0
         tapped (fonts, widget, w, h, taps - 1)
     false => paint (fonts, widget, w, h)
 
-// The fixture the host names drawn after its FAB taps: the commands drawn, or -1 for a name no fixture has.
-shown (fonts, name, w, h) = match name
-    "booklist" => tapped (fonts, BookListFixture::buildBookList (), w, h, 0)
-    "counter" => tapped (fonts, CounterFixture::buildCounter (), w, h, 0)
-    "ellipsis" => tapped (fonts, EllipsisFixture::buildEllipsis (), w, h, 0)
-    "divider" => tapped (fonts, DividerFixture::buildDivider (), w, h, 0)
-    "hello" => tapped (fonts, HelloFixture::buildHello (), w, h, 0)
-    "demo" => tapped (fonts, DemoFixture::buildDemo (), w, h, 0)
-    "demo-1" => tapped (fonts, DemoFixture::buildDemo (), w, h, 1)
-    "demo-2" => tapped (fonts, DemoFixture::buildDemo (), w, h, 2)
-    "cards" => tapped (fonts, CardsFixture::buildCards (), w, h, 0)
-    "buttons" => tapped (fonts, ButtonsFixture::buildButtons (), w, h, 0)
-    "wondertype" => tapped (fonts, WonderTypeFixture::buildWonderType (), w, h, 0)
-    _ => -1
+// The widget of fixture `fixture`, or an Error for a name no fixture has.
+built fixture = match fixture
+    "booklist" => Success(value = BookListFixture::buildBookList ())
+    "counter" => Success(value = CounterFixture::buildCounter ())
+    "ellipsis" => Success(value = EllipsisFixture::buildEllipsis ())
+    "divider" => Success(value = DividerFixture::buildDivider ())
+    "hello" => Success(value = HelloFixture::buildHello ())
+    "demo" => Success(value = DemoFixture::buildDemo ())
+    "cards" => Success(value = CardsFixture::buildCards ())
+    "buttons" => Success(value = ButtonsFixture::buildButtons ())
+    "wondertype" => Success(value = WonderTypeFixture::buildWonderType ())
+    _ => Error(message = "no fixture ${fixture}")
+
+// The fixture the host names drawn: `<fixture>-<taps>` is `<fixture>` after `<taps>` taps on its FAB, as the stock
+// reference_test.dart reads it. The commands drawn, or -1 for a name no fixture has.
+shown (fonts, name, w, h) =
+    parts = split (name, "-") ?: [name]
+    match built (listGet (parts, 0) ?: name)
+        Success widget => tapped (fonts, widget, w, h, parseInt (listGet (parts, 1) ?: "0") ?: 0)
+        Error _ => -1
 
 // One fixture: every store the port and the fixtures keep is scoped to it, and it answers the commands drawn, or
 // -1 when the frame is refused or faults.

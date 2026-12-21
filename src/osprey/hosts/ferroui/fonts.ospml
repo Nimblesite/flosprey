@@ -202,8 +202,8 @@ style path = match table (path, os2Tag, 64)
 type NameRecord = NameRecord(platform : int, language : int, id : int, length : int, offset : int)
 
 recordAt (header, index) =
-    at = satAdd (6, satMul (index, 12))
-    NameRecord(platform = unsigned (header, at, 2), language = unsigned (header, satAdd (at, 4), 2), id = unsigned (header, satAdd (at, 6), 2), length = unsigned (header, satAdd (at, 8), 2), offset = unsigned (header, satAdd (at, 10), 2))
+    field = \(offset) => unsigned (header, satAdd (satAdd (6, satMul (index, 12)), offset), 2)
+    NameRecord(platform = field 0, language = field 4, id = field 6, length = field 8, offset = field 10)
 
 // The family CoreText knows the font at `path` by: its typographic family (name 16), else its family (name 1), in
 // US English.
