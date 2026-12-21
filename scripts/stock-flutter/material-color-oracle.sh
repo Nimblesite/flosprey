@@ -19,7 +19,6 @@ YAML
 {
   echo "import 'package:material_color_utilities/material_color_utilities.dart';"
   echo "import 'package:material_color_utilities/hct/src/hct_solver.dart';"
-  echo "int roundToInt(double x) => x.round();"
   sed -e '/^import /d' -e 's/schemeTonalSpot(/SchemeTonalSpot(/' -e '/^\/\/ The harness is/,$d' "$here/main.dart"
   echo 'void main() => report().forEach(print);'
 } > "$work/bin/main.dart"

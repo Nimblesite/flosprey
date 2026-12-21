@@ -488,11 +488,11 @@ class HctSolver {
   }
 
   static int _criticalPlaneBelow(double x) {
-    return floorToInt(x - 0.5); // osprey#710
+    return (x - 0.5).floor();
   }
 
   static int _criticalPlaneAbove(double x) {
-    return ceilToInt(x - 0.5); // osprey#710
+    return (x - 0.5).ceil();
   }
 
   /// Finds a color with the given Y and hue on the boundary of the
@@ -520,7 +520,7 @@ class HctSolver {
           if ((rPlane - lPlane).abs() <= 1) {
             break;
           } else {
-            final mPlane = floorToInt((lPlane + rPlane) / 2.0); // osprey#710
+            final mPlane = ((lPlane + rPlane) / 2.0).floor();
             final midPlaneCoordinate = _criticalPlanes[mPlane];
             final mid = _setCoordinate(left, midPlaneCoordinate, right, axis);
             final midHue = _hueOf(mid);

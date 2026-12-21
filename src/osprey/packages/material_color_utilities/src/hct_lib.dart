@@ -18,7 +18,6 @@
 // osprey: module=HctLib
 
 import 'color_utils_lib.dart';
-import 'math_utils_lib.dart'; // osprey#710: for roundToInt
 import 'cam16_lib.dart';
 import 'hct_solver_lib.dart';
 import 'viewing_conditions_lib.dart';
@@ -57,7 +56,7 @@ class Hct {
 
   @override
   String toString() {
-    return 'H${roundToInt(hue).toString()} C${roundToInt(chroma)} T${roundToInt(tone).toString()}'; // osprey#710
+    return 'H${hue.round().toString()} C${chroma.round()} T${tone.round().toString()}';
   }
 
   /// HCT representation of [argb].

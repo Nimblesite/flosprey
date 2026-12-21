@@ -97,9 +97,8 @@ String solverLine(double hue) {
 /// [values] joined by spaces. `List<int>.join` is missing in the Dart flavor (osprey#733).
 String words(List<int> values) => [for (final v in values) '$v'].join(' ');
 
-/// [x] in thousandths, so doubles print alike in Dart and Osprey. `round()` returns a double in the
-/// Dart flavor (osprey#710); `scripts/stock-flutter/material-color-oracle.sh` defines `roundToInt` as `x.round()` for the Dart VM.
-String milli(double x) => '${roundToInt(x * 1000.0)}';
+/// [x] in thousandths, so doubles print alike in Dart and Osprey.
+String milli(double x) => '${(x * 1000.0).round()}';
 
 /// Hct, Cam16, palettes, contrast, dislike, colour utilities and viewing conditions. Objects print
 /// through an explicit `toString()`: interpolating one prints nothing in the Dart flavor (osprey#741).

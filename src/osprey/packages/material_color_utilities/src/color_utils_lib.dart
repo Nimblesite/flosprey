@@ -229,7 +229,7 @@ class ColorUtils {
     } else {
       delinearized = 1.055 * pow(normalized, 1.0 / 2.4) - 0.055; // osprey#710: pow is a double here
     }
-    return MathUtils.clampInt(0, 255, roundToInt(delinearized * 255.0)); // osprey#710
+    return MathUtils.clampInt(0, 255, (delinearized * 255.0).round());
   }
 
   /// Returns the standard white point; white on a sunny day.
