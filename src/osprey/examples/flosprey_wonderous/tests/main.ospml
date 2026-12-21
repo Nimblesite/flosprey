@@ -4,19 +4,15 @@ namespace wonderous_tests
 
 import flutter_tap_tests
 
-giza = "Great Pyramid of Giza"
 pyramidArt = "assets/images/pyramids/3.0x/pyramids.png"
 redeemer = "Christ the Redeemer"
-explore = "Explore Wonder"
-casingStone = "Tura Casing Stone"
-solarBoat = "Giza Cedar Solar Boat"
-scarab = "Gold Scarab Amulet"
-medallion = "Rose Sandstone Medallion"
 
 nextArt (path, name) = flutter_tap_tests::Page "assets/images/${path}.png" name
 tabIcon name = flutter_tap_tests::Asset "assets/images/_common/3.0x/tab-${name}.png" name
 timeline = flutter_tap_tests::TapAt 344.0 788.0 "open timeline tab"
 world = "OPEN GLOBAL TIMELINE"
+relief = "Relief fragment"
+collectionAction = "View your collection"
 
 main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
@@ -44,9 +40,13 @@ main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Swipe 0.0 -510.0,
     flutter_tap_tests::TapAt 196.0 788.0 "Taj Mahal photo from scrolled list",
     tabIcon "photos-active",
-    flutter_tap_tests::Asset "assets/images/taj_mahal/2.0x/photo-1.jpg" "Agra",
-    flutter_tap_tests::Expect ["Taj Mahal", "Wonders"] ["Editorial", "Collection"] "photo viewer",
-    flutter_tap_tests::Tap "Wonders" "return to Taj Mahal",
+    flutter_tap_tests::Asset "assets/images/unsplash/Hqk4zmLXUuw.jpg" "Agra",
+    flutter_tap_tests::TapAt 196.0 366.0 "open full-screen photo",
+    flutter_tap_tests::Tap "Back" "close full-screen photo",
+    tabIcon "photos-active",
+    flutter_tap_tests::Swipe 0.0 -150.0,
+    flutter_tap_tests::TapAt 45.0 780.0 "return to Taj Mahal",
+    flutter_tap_tests::Expect ["Swipe up to explore"] [] "closed Taj gallery",
     flutter_tap_tests::Swipe -160.0 0.0,
     flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/redeemer.png" "Redeemer",
     flutter_tap_tests::Swipe 0.0 -150.0,
@@ -54,85 +54,57 @@ main () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/wonder-button.png" "Rio home button",
     flutter_tap_tests::Expect ["Christ", "the", "Redeemer", "1922 CE to 1931 CE", "1850", "1921", "2006", world] ["Wonder Era"] "Rio milestones",
     flutter_tap_tests::Tap world "global timeline",
-    flutter_tap_tests::Tap "All 8 Wonders" "close overview",
+    flutter_tap_tests::Tap "Back" "close overview",
     flutter_tap_tests::TapAt 45.0 780.0 "round home button",
     flutter_tap_tests::Swipe -160.0 0.0,
     flutter_tap_tests::TapAt 44.0 75.0 "open menu",
-    flutter_tap_tests::Expect ["WONDEROUS", giza, "c. 2560 BCE", "0 / 24", explore] [] "home giza",
-    // 2. Walk through all 8 wonders via Next, exercising every monument artwork and wrapping around.
-    flutter_tap_tests::Tap "Next" "to great wall",
-    flutter_tap_tests::Expect ["Great Wall of China", "700 BCE - 1644 CE"] [giza] "home great wall",
-    flutter_tap_tests::Tap "Next" "to petra",
-    flutter_tap_tests::Expect ["Petra", "c. 312 BCE"] [] "home petra",
-    flutter_tap_tests::Tap "Next" "to colosseum",
-    flutter_tap_tests::Expect ["Colosseum", "70 - 80 CE"] [] "home colosseum",
-    flutter_tap_tests::Tap "Next" "to chichen itza",
-    flutter_tap_tests::Expect ["Chichen Itza", "c. 600 CE"] [] "home chichen itza",
-    flutter_tap_tests::Tap "Next" "to machu picchu",
-    flutter_tap_tests::Expect ["Machu Picchu", "c. 1450 CE"] [] "home machu picchu",
-    flutter_tap_tests::Tap "Next" "to taj mahal",
-    flutter_tap_tests::Expect ["Taj Mahal", "1632 - 1653 CE"] [] "home taj mahal",
-    flutter_tap_tests::Tap "Next" "to christ redeemer",
-    flutter_tap_tests::Expect [redeemer, "1922 - 1931 CE"] [] "home christ redeemer",
-    // Wrap forward back to Giza, then Prev wraps backward to Christ the Redeemer, then Next back to Giza.
-    flutter_tap_tests::Tap "Next" "wrap forward to giza",
-    flutter_tap_tests::Expect [giza] [] "wrapped to giza",
-    flutter_tap_tests::Tap "Prev" "wrap back to redeemer",
-    flutter_tap_tests::Expect [redeemer] [] "wrapped back to redeemer",
-    flutter_tap_tests::Tap "Next" "return to giza",
+    flutter_tap_tests::Expect ["Explore the timeline", collectionAction, "About this app"] ["Prev", "Next"] "wonder menu",
+    flutter_tap_tests::Tap "About this app" "open about",
+    flutter_tap_tests::Expect ["Wonderous", "© 2022 gskinner · MIT"] [] "upstream credits",
+    flutter_tap_tests::Tap "Back" "close about",
+    flutter_tap_tests::Tap collectionAction "open initial collection",
+    flutter_tap_tests::Expect ["0 of 24", "0% discovered"] ["Discover", "All"] "initial collection",
+    flutter_tap_tests::Tap "Back" "return to menu",
+    flutter_tap_tests::TapAt 40.0 80.0 "close menu",
+    flutter_tap_tests::Swipe 0.0 -150.0,
+    flutter_tap_tests::Tap "About" "open Giza editorial",
     // 3. Explore Giza -> upstream WonderEditorialScreen: cover title, arched photos, scroll, field collectible discovery.
-    flutter_tap_tests::Tap explore "open giza editorial",
     flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-1.jpg" "giza hero photo",
     flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-2.jpg" "giza pull quote photo",
     flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-3.jpg" "giza sliding photo 3",
     flutter_tap_tests::Asset "assets/images/pyramids/2.0x/photo-4.jpg" "giza sliding photo 4",
     flutter_tap_tests::Asset "assets/images/_common/3.0x/history.png" "history medallion icon",
-    flutter_tap_tests::Expect ["THE ANCIENT WONDER", "CAIRO, EGYPT", "FACTS & HISTORY", "CONSTRUCTION", "LOCATION", casingStone, "Claim"] ["REGION", "FIELD DISCOVERY"] "giza editorial",
-    flutter_tap_tests::Swipe 0.0 -1100.0,
-    flutter_tap_tests::Tap "Claim" "claim giza field collectible",
-    flutter_tap_tests::Expect ["Collected"] ["Claim"] "giza collectible claimed",
+    flutter_tap_tests::Expect ["THE ANCIENT WONDER", "CAIRO, EGYPT", "FACTS & HISTORY", "CONSTRUCTION", "LOCATION"] ["REGION", "Claim"] "giza editorial",
+    flutter_tap_tests::Asset "assets/images/collectibles/3.0x/scroll.png" "hidden Giza collectible",
     // 4. Switch to Artifacts tab via BottomNavigationBar: filter categories, cycle showcase, select tile.
     tabIcon "editorial-active",
     flutter_tap_tests::TapAt 271.0 788.0 "open artifacts tab",
     tabIcon "artifacts-active",
-    flutter_tap_tests::Check "Khufu Limestone Relief" 2 "featured plus list",
-    flutter_tap_tests::Expect ["1 / 3", solarBoat, scarab] [] "giza artifacts all",
-    flutter_tap_tests::Tap "Next Artifact" "next artifact",
-    flutter_tap_tests::Expect ["2 / 3", "Grand Egyptian Museum"] [] "second artifact featured",
-    flutter_tap_tests::Tap "Relic" "filter relic",
-    flutter_tap_tests::Check scarab 2 "relic featured plus list",
-    flutter_tap_tests::Expect ["1 / 1"] [solarBoat] "relic filter",
-    flutter_tap_tests::Tap "Sculpture" "filter sculpture",
-    flutter_tap_tests::Check "Khufu Limestone Relief" 2 "sculpture featured plus list",
-    flutter_tap_tests::Expect ["1 / 1"] [] "sculpture filter",
-    flutter_tap_tests::Tap "Architecture" "filter architecture",
-    flutter_tap_tests::Check solarBoat 2 "architecture featured plus list",
-    flutter_tap_tests::Expect ["1 / 1"] [] "architecture filter",
-    flutter_tap_tests::Tap "All" "reset artifact filter",
-    flutter_tap_tests::Tap scarab "pick scarab tile",
-    flutter_tap_tests::Expect ["3 / 3", "Metropolitan Museum of Art"] [] "picked scarab",
+    flutter_tap_tests::Asset "assets/images/met/543864.jpg" "upstream Giza highlight",
+    flutter_tap_tests::Expect ["ARTIFACTS", "Guardian Figure", "Browse all artifacts"] ["Next Artifact", "Relic", "Wonders"] "upstream artifacts carousel",
+    flutter_tap_tests::Swipe -160.0 0.0,
+    flutter_tap_tests::Expect [relief] ["Guardian Figure"] "swipe to second highlight",
+    flutter_tap_tests::Tap relief "open real museum object",
+    flutter_tap_tests::Expect [relief, "Medium", "The Metropolitan Museum of Art"] [] "museum object details",
+    flutter_tap_tests::Tap "Back" "return to artifact carousel",
+    flutter_tap_tests::Tap "Browse all artifacts" "open museum grid",
+    flutter_tap_tests::Expect ["BROWSE ARTIFACTS"] ["Next Artifact"] "museum grid",
+    flutter_tap_tests::Tap "Back" "close museum grid",
     // 5. Switch to Timeline tab via BottomNavigationBar: wonder events -> All 8 Wonders -> jump to Petra!
     timeline,
     flutter_tap_tests::Expect ["2575", "2465", "443", "1925", "1979", "1990", "Prehistory", world] ["Wonder Era"] "all upstream Giza milestones",
     flutter_tap_tests::Tap world "switch to world era",
-    flutter_tap_tests::Check giza 2 "giza in appbar and world list",
-    flutter_tap_tests::Expect ["Petra", "Taj Mahal", redeemer] [] "all 8 timeline",
-    flutter_tap_tests::Tap "Petra" "jump to petra from timeline",
+    flutter_tap_tests::Expect ["Global Timeline", "Prehistory"] [] "Giza start year on world timeline",
+    flutter_tap_tests::TapAt 128.0 818.0 "seek to Petra on the timeline scrubber",
+    flutter_tap_tests::Expect ["Classical Era"] [] "scrub to Petra era",
+    flutter_tap_tests::TapAt 112.0 450.0 "open Petra from portrait track",
     flutter_tap_tests::Asset "assets/images/petra/2.0x/photo-1.jpg" "petra hero photo",
-    flutter_tap_tests::Expect ["THE LOST CITY", "FACTS & HISTORY", medallion] ["REGION"] "jumped to petra editorial",
-    flutter_tap_tests::Swipe 0.0 -1100.0,
-    // 6. Switch to Collection tab via editorial footer: discover collectibles & test filters.
-    flutter_tap_tests::Tap "Collection" "open collection tab",
-    flutter_tap_tests::Expect ["Artifact Collection", "1 / 24 Discovered", medallion, "Incense Caravan Coin"] [] "petra collection",
-    flutter_tap_tests::Tap medallion "discover petra medallion",
-    flutter_tap_tests::Expect ["2 / 24 Discovered"] [] "2 discovered",
-    flutter_tap_tests::Tap "Discovered" "filter discovered",
-    flutter_tap_tests::Expect [casingStone, medallion] ["Incense Caravan Coin"] "discovered filter",
-    flutter_tap_tests::Tap "All" "filter all collectibles",
-    flutter_tap_tests::Expect [casingStone, "Garrison Jade Token"] [] "all collectibles filter",
-    flutter_tap_tests::Tap "This Wonder" "filter this wonder",
-    // 7. Return to Home carousel from Details; verify collection counter persisted (2 / 24) and Petra is active.
-    flutter_tap_tests::Tap "Wonders" "return home",
+    flutter_tap_tests::Expect ["THE LOST CITY", "FACTS & HISTORY"] ["REGION", "Claim"] "jumped to petra editorial",
+    flutter_tap_tests::TapAt 45.0 780.0 "return home from Petra",
     flutter_tap_tests::TapAt 44.0 75.0 "open menu again",
-    flutter_tap_tests::Expect ["WONDEROUS", "Petra", "2 / 24", explore] [] "back home on petra"
+    flutter_tap_tests::Tap collectionAction "open collection again",
+    flutter_tap_tests::Expect ["Collection", "0 of 24"] ["This Wonder", "Discovered"] "collection remains undiscovered",
+    flutter_tap_tests::Tap "Back" "go back to Petra menu",
+    flutter_tap_tests::TapAt 40.0 80.0 "close Petra menu",
+    flutter_tap_tests::Asset "assets/images/petra/3.0x/petra.png" "Petra restored"
 ])

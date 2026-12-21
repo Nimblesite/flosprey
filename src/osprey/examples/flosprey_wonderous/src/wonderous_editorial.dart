@@ -13,21 +13,6 @@ import 'wonderous_widgets.dart';
 /// _TopIllustration, _TitleText, pinned arched _AppBar + _CircularTitleBar, and
 /// _ScrollingContent (drop caps, _CollapsingPullQuoteImage, _Callout, _SectionDivider,
 /// _SlidingImageStack, _LargeSimpleQuote, HiddenCollectible).
-Widget editorialCollectibleCard(String icon, String title, bool found, Widget claimAction, Widget collectionAction) {
-  final bg = found ? AppColors.creamCard : AppColors.offWhite;
-  final edge = found ? AppColors.accent1 : AppColors.accent2;
-  final details = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, spacing: 2.0, children: [
-    Text(title, style: wonderStyle(13.0, AppColors.greyStrong, weight: 700)),
-    Row(mainAxisSize: MainAxisSize.min, spacing: 10.0, children: [claimAction, collectionAction]),
-  ]);
-  return Center(child: framedBox(
-    bg: bg, border: edge, radius: 28.0, padH: 18.0, padV: 12.0,
-    child: Row(mainAxisSize: MainAxisSize.min, spacing: 12.0, children: [
-      Image.asset('assets/images/collectibles/3.0x/$icon.png', width: 34.0, height: 34.0),
-      details,
-    ]),
-  ));
-}
 
 TextStyle _cinzel(double size, int color, {int weight = 400, double height = 1.28}) =>
     TextStyle(fontFamily: 'Cinzel', fontSize: size, weight: weight, height: height, color: color);

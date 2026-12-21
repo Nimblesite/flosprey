@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'wonderous_art.dart';
 import 'wonderous_colors.dart';
 import 'wonderous_data.dart';
+import "wonderous_world.dart";
 
 /// [FLUTTER-APP-WONDEROUS] WonderEvents and WondersTimelineBuilder, Wonderous 90f5dc3.
 /// The three tracks span 3000 BCE to 2200 CE. Short intervals stay visible at 10 px.
@@ -15,22 +16,9 @@ class WonderTimeline {
   final double elapsed;
   const WonderTimeline(this.wonder, this.viewport, this.elapsed);
 
-  int _start(int i) => switch (i) {
-    0 => -2600, 1 => -700, 2 => -312, 3 => 70, 4 => 550, 5 => 1450, 6 => 1632, _ => 1922,
-  };
-
-  int _end(int i) => switch (i) {
-    0 => -2500, 1 => 1644, 2 => 100, 3 => 80, 4 => 1550, 5 => 1572, 6 => 1653, _ => 1931,
-  };
-
-  String _era(int year) => year <= -600 ? 'Prehistory' : (year <= 476 ? 'Classical Era'
-      : (year <= 1450 ? 'Early Modern Era' : 'Modern Era'));
-
-  String _year(int year) => year < 0 ? '${satSub(0, year)} BCE' : '$year CE';
-
   Widget _track(int id, double y) {
-    final start = toFloat(satAdd(3000, _start(id))) * viewport.width / 5200.0;
-    final span = toFloat(satSub(_end(id), _start(id))) * viewport.width / 5200.0;
+    final start = toFloat(satAdd(3000, wonderStart(id))) * viewport.width / 5200.0;
+    final span = toFloat(satSub(wonderEnd(id), wonderStart(id))) * viewport.width / 5200.0;
     final w = span < 10.0 ? 10.0 : span;
     final color = wonder.id == 6 ? 0xFF864343 : wonder.fgColor;
     final selected = wonder.id == id;
@@ -40,14 +28,14 @@ class WonderTimeline {
   }
 
   Widget _range() {
-    final start = _start(wonder.id);
-    final date = '${_year(start)} to ${_year(_end(wonder.id))}';
+    final start = wonderStart(wonder.id);
+    final date = '${yearLabel(start)} to ${yearLabel(wonderEnd(wonder.id))}';
     final style = TextStyle(fontFamily: 'Raleway', fontSize: viewport.width < 370.0 ? 12.0 : 15.0, color: AppColors.accent2);
     return Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 14.0, children: [
       Text(date, style: style),
       Container(width: 4.0, height: 4.0, decoration: BoxDecoration(
         color: AppColors.accent2, borderRadius: BorderRadius.circular(2.0))),
-      Text(_era(start), style: style),
+      Text(wonderEra(start), style: style),
     ]);
   }
 
@@ -120,7 +108,7 @@ class WonderTimeline {
       Positioned(left: 75.0, top: 0.0, bottom: 0.0, width: 1.0, child: Container(color: Colors.white)),
     ]));
 
-  Widget events(double offset) => SingleChildScrollView(controller: ScrollController(initialScrollOffset: offset),
+  Widget events(double offset, Widget hidden) => SingleChildScrollView(controller: ScrollController(initialScrollOffset: offset),
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(height: headerHeight()),
       Container(color: AppColors.black, padding: EdgeInsets.fromLTRB(24.0, 8.0, 24.0, 32.0),
@@ -128,6 +116,7 @@ class WonderTimeline {
           Container(width: 35.0, height: 5.0, decoration: BoxDecoration(
             color: AppColors.greyMedium, borderRadius: BorderRadius.circular(3.0))),
           ...mapList(eventsFor(wonder.id), (e) => _event(e)),
+          hidden,
         ])),
     ]));
 }

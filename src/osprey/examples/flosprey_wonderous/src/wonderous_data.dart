@@ -2,22 +2,6 @@
 // osprey: namespace=flutter_app
 // osprey: module=WonderousData
 
-/// Artifact category labels shared across data and filters.
-const String catSculpture = 'Sculpture';
-const String catArchitecture = 'Architecture';
-const String catRelic = 'Relic';
-
-/// Curated museum artifact associated with a wonder.
-class ArtifactData {
-  final int wonderId;
-  final String title;
-  final String date;
-  final String category;
-  final String museum;
-  final String summary;
-  const ArtifactData(this.wonderId, this.title, this.date, this.category, this.museum, this.summary);
-}
-
 /// Chronological historical milestone for a wonder.
 class TimelineEvent {
   final int wonderId;
@@ -27,15 +11,6 @@ class TimelineEvent {
   const TimelineEvent({required this.wonderId, required this.year, required this.suffix, required this.detail});
 }
 
-/// Discoverable Wonderous collectible item.
-class CollectibleData {
-  final int id;
-  final int wonderId;
-  final String title;
-  final String subtitle;
-  final bool rare;
-  const CollectibleData(this.id, this.wonderId, this.title, this.subtitle, {this.rare = false});
-}
 
 /// Per-wonder colour triplet from gskinner's Wonderous palette.
 class WonderPalette {
@@ -106,32 +81,6 @@ List<String> _wonderRows() => const [
   '7|Christ the Redeemer|Brazil|1922 - 1931 CE|Art Deco|Soapstone Art Deco monument overlooking Rio from Mount Corcovado.|Open arms welcoming the ocean horizon above Tijuca forest.|Rio de Janeiro Chronicle|Conceived by Brazilian engineer Heitor da Silva Costa and sculpted by Paul Landowski, the 30-meter statue was dedicated atop Corcovado in 1931.|A reinforced concrete skeleton withstands coastal lightning and gales beneath six million hand-glued triangular soapstone mosaic tiles.|Crowning the 710-meter granite peak of Corcovado inside Tijuca National Park, gazing across Guanabara Bay and Sugarloaf Mountain.|christ_the_redeemer|redeemer|A SYMBOL OF PEACE|RIO DE JANEIRO, BRAZIL',
 ];
 
-List<String> _artifactRows() => const [
-  '0|Khufu Limestone Relief|2550 BCE|Sculpture|Egyptian Museum, Cairo|Carved limestone fragment depicting royal offerings and hieroglyphic cartouches from the Fourth Dynasty.',
-  '0|Giza Cedar Solar Boat|2500 BCE|Architecture|Grand Egyptian Museum|Full-sized 43-meter ceremonial vessel sealed in a limestone pit beside the south face of the pyramid.',
-  '0|Gold Scarab Amulet|2480 BCE|Relic|Metropolitan Museum of Art|Finely inlaid funerary charm symbolizing rebirth and solar protection for the royal afterlife.',
-  '1|Ming Beacon Lantern|1520 CE|Relic|National Museum of China|Iron-framed signal lantern hoisted atop ridge watchtowers to warn frontier garrisons at dusk.',
-  '1|Qin Terracotta Sentry|210 BCE|Sculpture|Shaanxi History Museum|Life-sized armored infantry figure crafted in clay for the First Emperor necropolis.',
-  '1|Stamped Kiln Wall Brick|1490 CE|Architecture|Badaling Wall Museum|Kiln-fired gray brick stamped with its workshop mark and sticky-rice mortar channel.',
-  '2|Nabataean Betyl Stele|100 BCE|Sculpture|Petra Museum|Geometric carved sandstone sanctuary block honoring Dushara, guardian deity of the mountains.',
-  '2|Terracotta Water Pipe|50 BCE|Architecture|Jordan Archaeological Museum|Interlocking clay conduit engineered to channel spring water kilometers through the Siq.',
-  '2|Painted Eggshell Bowl|25 CE|Relic|Petra Museum|Paper-thin Nabataean ceramic bowl brushed with delicate pomegranate and vine motifs.',
-  '3|Flavian Marble Capital|80 CE|Architecture|Parco Archeologico del Colosseo|Corinthian travertine and marble column crown from the upper colonnade gallery.',
-  '3|Gladiator Bronze Helmet|95 CE|Relic|National Archaeological Museum, Naples|Crested ceremonial arena helm embossed with laurel leaves and civic emblems.',
-  '3|Roman Theater Tessera|85 CE|Sculpture|Museo Nazionale Romano|Carved bone seating token inscribed with vomitorium gate and tier numerals.',
-  '4|Serpent Head Balustrade|900 CE|Sculpture|Gran Museo del Mundo Maya|Carved limestone Kukulcan serpent head anchoring the northern staircase of El Castillo.',
-  '4|Red Jaguar Throne|850 CE|Relic|Chichen Itza Site Museum|Cinnabar-painted stone jaguar inlaid with green jade discs inside the inner temple.',
-  '4|Caracol Observatory Lintel|880 CE|Architecture|Museo Nacional de Antropologia|Aligned stone doorway framing Venus horizon sightings from the circular observatory.',
-  '5|Intihuatana Sun Stone|1460 CE|Architecture|Machu Picchu Sanctuary|Ritual carved granite gnomon aligned with the solstices atop the sacred plaza.',
-  '5|Inca Silver Tumi|1475 CE|Relic|Museo Machu Picchu, Cusco|Crescent ceremonial bronze and silver blade adorned with Andean geometric reliefs.',
-  '5|Polychrome Aryballos|1480 CE|Sculpture|Museo Inka, Cusco|Pointed-base terracotta vessel painted with bold diamond bands for highland festivals.',
-  '6|Pietra Dura Floral Panel|1645 CE|Architecture|Taj Museum, Agra|White marble slab inlaid with carnelian, malachite, and lapis in blossoming lotus scrollwork.',
-  '6|Mughal Jade Wine Cup|1640 CE|Relic|National Museum, New Delhi|Translucent pale nephrite vessel carved with acanthus leaves and delicate gilded rim.',
-  '6|Calligraphic Arch Relief|1648 CE|Sculpture|Taj Museum, Agra|Black onyx Thuluth calligraphy scaled upward so every line reads evenly from below.',
-  '7|Soapstone Mosaic Tile|1930 CE|Architecture|Museu Historico Nacional, Rio|Triangular steatite tile cut by local volunteers to weather coastal wind and salt rain.',
-  '7|Landowski Clay Maquette|1926 CE|Sculpture|Paris Studio Archive|Original four-meter plaster and clay study modeling the monumental Art Deco folds.',
-  '7|Corcovado Cogwheel Badge|1931 CE|Relic|Trem do Corcovado Archive|Commemorative brass crest from the electric mountain railway that hauled concrete to the peak.',
-];
 
 List<String> _eventRows() => const [
   "0|2575|BCE|Construction of the 3 pyramids began for three kings of the 4th dynasty; Khufu, Khafre, and Menkaure.",
@@ -184,32 +133,6 @@ List<String> _eventRows() => const [
   "7|2006|CE|A chapel was consecrated at the statue’s base to Our Lady of Aparecida to mark the statue’s 75th anniversary.",
 ];
 
-List<CollectibleData> allCollectibles() => const [
-  CollectibleData(0, 0, 'Tura Casing Stone', 'Polished white limestone wedge from the outer mantle'),
-  CollectibleData(1, 0, 'Copper Chisel', 'Fourth Dynasty mason tool hardened with arsenic bronze'),
-  CollectibleData(2, 0, 'Canopic Seal', 'Alabaster funerary seal inscribed with royal titulary'),
-  CollectibleData(3, 1, 'Garrison Jade Token', 'Carved pass tally granting entry through Shanhaiguan gate'),
-  CollectibleData(4, 1, 'Bronze Crossbow Trigger', 'Precision-cast Han frontier mechanism'),
-  CollectibleData(5, 1, 'Beacon Flint Pouch', 'Iron striker and tinder carried by tower sentries'),
-  CollectibleData(6, 2, 'Rose Sandstone Medallion', 'Striated cliff relief fragment from the Siq'),
-  CollectibleData(7, 2, 'Incense Caravan Coin', 'Silver drachm minted under King Aretas IV'),
-  CollectibleData(8, 2, 'Nabataean Oil Lamp', 'Molded clay desert lamp with floral volutes'),
-  CollectibleData(9, 3, 'Bone Gate Token', 'Numbered Roman entry pass for Arch XLIV'),
-  CollectibleData(10, 3, 'Travertine Keystone', 'Carved limestone wedge locking an arcade vault'),
-  CollectibleData(11, 3, 'Flavian Sestertius', 'Bronze commemorative coin depicting the amphitheater'),
-  CollectibleData(12, 4, 'Jade Equinox Disc', 'Polished green stone inlaid on ceremonial regalia'),
-  CollectibleData(13, 4, 'Obsidian Star Blade', 'Volcanic glass calendar engraving tool'),
-  CollectibleData(14, 4, 'Maya Glyph Tablet', 'Limestone block bearing a solar cycle date'),
-  CollectibleData(15, 5, 'Quipu Knotted Cord', 'Spun alpaca recording cords used by Inca scribes'),
-  CollectibleData(16, 5, 'Granite Plumb Bob', 'Carved stone weight ensuring seismic wall batter'),
-  CollectibleData(17, 5, 'Andean Condor Pin', 'Hammered silver tupu clasp from the Sacred Valley'),
-  CollectibleData(18, 6, 'Lapis Inlay Petal', 'Hand-cut gemstone tile from a floral dado'),
-  CollectibleData(19, 6, 'Makrana Marble Sample', 'Translucent white quarry stone glowing in warm sun'),
-  CollectibleData(20, 6, 'Brass Astrolabe Dial', 'Mughal astronomer plate aligning the charbagh axis'),
-  CollectibleData(21, 7, 'Steatite Tile Triangle', 'Weatherproof pale green soapstone mosaic piece'),
-  CollectibleData(22, 7, 'Art Deco Blueprint', 'Structural drawing of the 28-meter arm span'),
-  CollectibleData(23, 7, 'Summit Railway Ticket', '1931 inaugural Corcovado cog-train pass'),
-];
 
 List<String> _cols(String row) => switch (split(row, '|')) {
   Success(value: final parts) => parts,
@@ -243,8 +166,6 @@ WonderData _parseWonder(String row) {
   );
 }
 
-ArtifactData _parseArtifact(List<String> c) =>
-    ArtifactData(_intField(c, 0), _field(c, 1), _field(c, 2), _field(c, 3), _field(c, 4), _field(c, 5));
 
 TimelineEvent _parseEvent(List<String> c) =>
     TimelineEvent(wonderId: _intField(c, 0), year: _field(c, 1), suffix: _field(c, 2), detail: _field(c, 3));
@@ -264,22 +185,7 @@ WonderData wonderAt(int index) {
   };
 }
 
-/// Artifacts belonging to wonder `wonderId`.
-List<ArtifactData> artifactsFor(int wonderId) =>
-    filterList(_parseRows(_artifactRows(), _parseArtifact), (a) => a.wonderId == wonderId);
 
 /// Historical milestones belonging to wonder `wonderId`.
 List<TimelineEvent> eventsFor(int wonderId) =>
     filterList(_parseRows(_eventRows(), _parseEvent), (e) => e.wonderId == wonderId);
-
-/// Collectibles belonging to wonder `wonderId`.
-List<CollectibleData> collectiblesFor(int wonderId) =>
-    filterList(allCollectibles(), (c) => c.wonderId == wonderId);
-
-/// Whether `ids` already contains collectible `id`.
-bool hasCollectible(List<int> ids, int id) =>
-    foldList(ids, false, (found, item) => found || item == id);
-
-/// Adds `id` to `ids` when not yet discovered.
-List<int> markCollectible(List<int> ids, int id) =>
-    hasCollectible(ids, id) ? ids : listAppend(ids, id);
