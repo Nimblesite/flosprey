@@ -16,7 +16,7 @@ import flosprey_ferroui_text
 import frame
 import flutter::TextEngine
 
-mut kept = flosprey_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
+mut kept = flosprey_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false, textFocus = false)
 mut images = flosprey_ferroui_paint::emptyImages ()
 
 // The render callback of the view: replays the recorded frame.

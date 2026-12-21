@@ -13,7 +13,7 @@ import flosprey_ferroui_text
 effect KeepFonts
     keepFonts : flosprey_ferroui_text::Fonts => Unit
 
-type Motion = Motion(ms : int, dx : float, dy : float, moving : bool)
+type Motion = Motion(ms : int, dx : float, dy : float, moving : bool, text : string, key : string)
 type Viewport = Viewport(width : float, height : float, top : float, content : int, genProp : int, gen : int)
 type Bench = Bench(phase : int, path : string, idleMs : int, seconds : int, deadline : int, buildNs : int, buf : string)
 type Host = Host(view : Viewport, bench : Bench)
@@ -23,7 +23,7 @@ effect KeepHost
     keepHost : Host => Unit
 
 unserved () = flosprey_ferroui_text::Fonts(folder = "", families = {}, ratio = 1.0)
-unrecorded () = flosprey_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false)
+unrecorded () = flosprey_ferroui_sink::Recorded(ops = [], shapes = [], scheduled = false, textFocus = false)
 
 emptyHost () = Host(
     view = Viewport(width = 0.0, height = 0.0, top = 0.0, content = 0, genProp = 0, gen = 0),

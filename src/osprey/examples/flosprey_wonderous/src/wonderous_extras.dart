@@ -208,3 +208,9 @@ Widget wonderDetails(WonderData wonder, Size size, double top, int tab,
     wonderDetailTabs(wonder, size, bottom, tab, action),
   ]);
 }
+
+Widget wonderBackCircle() => Container(
+  alignment: Alignment.center,
+  decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(24.0)),
+  child: Text('↑', style: wonderStyle(25.0, AppColors.offWhite)),
+);

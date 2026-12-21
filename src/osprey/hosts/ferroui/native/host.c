@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // libproc.h ships only in the macOS SDK; libSystem exports this on iOS too.
 int proc_pid_rusage(int pid, int flavor, rusage_info_t *buffer);
@@ -31,7 +32,44 @@ static FerroStatus render(__unused void *data, __unused FerroHandle object, int6
     return FERRO_OK;
 }
 
-static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int32_t kind, double x, double y,
+static void sync_text_focus(FerroHandle object) {
+    static bool focused;
+    bool requested = osprey_flosprey_ferroui_textFocus() != 0;
+    if (focused == requested) return;
+    const int64_t property = ferro_property_id("Focusable", -1);
+    if (ferro_set_bool(object, property, requested) < 0) return;
+    focused = requested && ferro_focus(object) >= 0;
+}
+
+static FerroStatus queue_keyboard(FerroHandle object, const char *value, bool text) {
+    if (!value || !*value || osprey_flosprey_ferroui_textFocus() == 0) return FERRO_OK;
+    char *copy = strdup(value);
+    if (!copy) return FERRO_OK;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        osprey_flosprey_ferroui_keyboard(text ? copy : "", text ? "" : copy);
+        sync_text_focus(object);
+        free(copy);
+    });
+    return 1;
+}
+
+static FerroStatus text_input(__unused void *data, FerroHandle object, int32_t kind) {
+    if (kind == FERRO_INPUT_TEXT) return queue_keyboard(object, ferro_event_text(), true);
+    if (kind == FERRO_INPUT_LOST_FOCUS) return queue_keyboard(object, "Blur", false);
+    return FERRO_OK;
+}
+
+static FerroStatus key_down(__unused void *data, FerroHandle object, int32_t kind,
+                            __unused int64_t key, __unused int64_t modifiers) {
+    if (kind != FERRO_KEY_DOWN) return FERRO_OK;
+    const char *name = ferro_event_key();
+    if (!name) return FERRO_OK;
+    if (strcmp(name, "Return") && strcmp(name, "Enter") && strcmp(name, "Escape") &&
+        strcmp(name, "Back") && strcmp(name, "Backspace") && strcmp(name, "BackSpace")) return FERRO_OK;
+    return queue_keyboard(object, name, false);
+}
+
+static FerroStatus pointer(__unused void *data, FerroHandle object, int32_t kind, double x, double y,
                            __unused int64_t modifiers) {
     static double start_x, start_y;
     static bool down, dragged;
@@ -48,7 +86,10 @@ static FerroStatus pointer(__unused void *data, __unused FerroHandle object, int
     down = moving;
     dragged |= dx * dx + dy * dy >= 18 * 18;
     if (dragged) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(dx, dy, moving); });
-    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_tap(x, y); });
+    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{
+        osprey_flosprey_ferroui_tap(x, y);
+        sync_text_focus(object);
+    });
     return 1;
 }
 
@@ -61,6 +102,9 @@ void host_show(FerroHandle view) {
     int64_t cls = ferro_class_register("FlospreyView", -1, FERRO_BASE_CONTROL);
     ferro_class_on_render(cls, render);
     ferro_class_on_pointer(cls, pointer);
+    ferro_class_on_input(cls, text_input);
+    ferro_class_on_key(cls, key_down);
+    ferro_class_set_text_input(cls, true);
     osprey_flosprey_ferroui_attach(view, cls);
 }
 

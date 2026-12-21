@@ -66,7 +66,8 @@ Apps run on the vendored, unedited `packages/flutter/lib`: the Flutter SDK's own
 - [x] [FLUTTER-APP-WONDEROUS] Port every pinned Met search record, upstream suggestions and per-wonder date defaults. Check result navigation and date filtering in the Wonderous journey.
 - [x] [FLUTTER-APP-WONDEROUS] Distinguish new and explored collection objects, focus the indicated item, and preserve their status across native launches.
 - [x] [FLUTTER-APP-WONDEROUS] Bundle verified Met Open Access thumbnails for the opening search results, identified by their Met object IDs.
-- [ ] [FLUTTER-APP-WONDEROUS] Finish free-text input, draggable date handles and permission-checked artwork throughout the search results. Add the original onboarding and locale settings, and keyboard and platform accessibility. Compare the port’s animated frames to the pinned upstream reference before calling the port complete.
+- [x] [FLUTTER-APP-WONDEROUS] Accept typed artifact searches through the native FerroUI keyboard bridge, with name suggestions, Unicode-safe deletion, submit and cancel.
+- [ ] [FLUTTER-APP-WONDEROUS] Finish draggable date handles and permission-checked artwork throughout the search results. Add the original onboarding and locale settings, and keyboard and platform accessibility. Compare the port’s animated frames to the pinned upstream reference before calling the port complete.
 - [x] [WEB-DESIGN-SYSTEM] Check the [website](../../src/website/index.html) on desktop and mobile layouts, retain licences and verify all 15 demo files against the [capture record](../../src/website/captures.md).
 - [x] [WEB-DESIGN-SYSTEM] Move the component reference to repository docs and verify the public site no longer serves it.
 - [x] [WEB-FLAVORS] Compile all five syntax examples together and compare the highlighted code with the tested sources.

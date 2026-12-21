@@ -12,4 +12,5 @@ frame (fonts, snap, w, h, tapped, x, y, motion) = flosprey_ferroui_sink::boundar
     flosprey_ferroui_sink::kept (App::AppState_scope, App::AppState_restore, App::AppState_snapshot, snap,
     \() => flosprey_ferroui_sink::renderWith (fonts, w, h, tapped, x, y, \() =>
         _ = Material::setMotion (motion.ms, motion.dx, motion.dy, motion.moving)
+        _ = Material::setKeyboard (motion.text, motion.key)
         App::main ())))

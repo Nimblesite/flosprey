@@ -12,6 +12,8 @@ int64_t osprey_flosprey_ferroui_attach(int64_t view, int64_t cls);
 int64_t osprey_flosprey_ferroui_resize(double w, double h, double top);
 int64_t osprey_flosprey_ferroui_tap(double x, double y);
 int64_t osprey_flosprey_ferroui_drag(double dx, double dy, int64_t moving);
+int64_t osprey_flosprey_ferroui_keyboard(const char *text, const char *key);
+int64_t osprey_flosprey_ferroui_textFocus(void);
 int64_t osprey_flosprey_ferroui_render(int64_t context);
 int64_t osprey_flosprey_ferroui_smoke(int64_t step, int64_t taps);
 int64_t osprey_flosprey_ferroui_smokeTaps(const char *name);

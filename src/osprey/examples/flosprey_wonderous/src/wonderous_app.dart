@@ -36,6 +36,7 @@ class AppState extends State<WonderousApp> {
   List<MuseumObject> openObjects = const <MuseumObject>[];
   List<ArtifactIndexEntry> searchMatches = const <ArtifactIndexEntry>[];
   String searchQuery = "";
+  String searchDraft = "";
   bool showSuggestions = false;
   bool showTimeframe = false;
   int searchStart = 0;
@@ -79,7 +80,6 @@ class AppState extends State<WonderousApp> {
     returning = false;
     _restart();
   }
-
   void _showCover(bool value) => setState(() {
     cover = value;
     returning = !value;
@@ -91,21 +91,16 @@ class AppState extends State<WonderousApp> {
   void _motion() {
     final delta = dragOffset();
     if (isDragging() || menu || discovery != "") return;
-    if (inDetails && tabIndex == 4) {
-      _photoGesture(delta);
-      return;
-    }
-    if (inDetails && tabIndex == 3) return;
-    if (inDetails && (tabIndex == 2 || tabIndex == 0)) return;
-    if (inDetails && tabIndex == 1) {
-      _artifactGesture(delta);
+    if (inDetails) {
+      if (tabIndex == 4) _photoGesture(delta);
+      if (tabIndex == 1) _artifactGesture(delta);
       return;
     }
     if (delta.dy > 75.0) {
       if (cover) _showCover(false);
     } else if (cover && delta.dy < -75.0) {
       openDetails(0);
-    } else if (!cover && !inDetails) {
+    } else if (!cover) {
       final distance = delta.dx < 0.0 ? -delta.dx : delta.dx;
       if (delta.dy <= -100.0 && -delta.dy > distance) {
         _showCover(true);
@@ -114,7 +109,6 @@ class AppState extends State<WonderousApp> {
       }
     }
   }
-
   void _restart() { started = frameTimeMs(); built = -1; fadeFrom = -1; }
 
   /// Ms since `fadeIn()` began: flutter_animate plays it from `Future.delayed(Duration.zero)`, the frame after the
@@ -136,15 +130,8 @@ class AppState extends State<WonderousApp> {
   }
 
   double _top(Size size) => size.height > 840.0 ? 56.0 : 46.0;
-
-  Widget _roundCircle(int mode) => GestureDetector(
-    onTap: () => mode == 2 ? goHome() : _showCover(false),
-    child: Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(24.0)),
-      child: Text('↑', style: wonderStyle(25.0, AppColors.offWhite)),
-    ),
-  );
+  Widget _roundCircle(int mode) =>
+    GestureDetector(onTap: () => mode == 2 ? goHome() : _showCover(false), child: wonderBackCircle());
 
   void _handleHome(int action) {
     if (action == -1) {
@@ -289,20 +276,37 @@ class AppState extends State<WonderousApp> {
   Widget _museumObjectBackAction(Widget child) => GestureDetector(onTap: _closeMuseumObject, child: child);
   Widget _museumBrowseAction(bool show, Widget child) => GestureDetector(onTap: () => _browseMuseum(show), child: child);
 
-  Widget _searchTerm(String term, Widget child) => GestureDetector(onTap: () => setState(() {
+  void _submitSearch(String term) {
     searchQuery = term;
     searchMatches = catalogQuery(artifactIndex(wonderIndex), term);
     showSuggestions = false;
     eventScroll = 0.0;
-  }), child: child);
+  }
+  Widget _searchTerm(String term, Widget child) => GestureDetector(
+    onTap: () => setState(() { _submitSearch(term); }), child: child);
   Widget _searchControl(int action, Widget child) => GestureDetector(onTap: () => setState(() {
-    if (action == 0) showSuggestions = !showSuggestions;
+    if (action == 0) {
+      showSuggestions = !showSuggestions;
+      searchDraft = searchQuery;
+    }
     if (action == 1) showTimeframe = !showTimeframe;
     final bounds = searchRange(action, wonderIndex, searchStart, searchEnd);
     searchStart = bounds.start;
     searchEnd = bounds.end;
     if (action >= 2) eventScroll = 0.0;
   }), child: child);
+
+  void _searchKeyboard() {
+    final editing = inDetails && tabIndex == 1 && browsingMuseum && showSuggestions && listLength(openObjects) == 0;
+    if (editing) {
+      final text = keyboardText();
+      final key = keyboardKey();
+      if (searchSubmit(text, key)) _submitSearch(searchDraft);
+      else if (key == 'Escape' || key == 'Blur') showSuggestions = false;
+      else if (text != '' || key != '') searchDraft = searchEdit(searchDraft, text, key);
+    }
+    setTextFocus(editing && showSuggestions);
+  }
 
   Widget _museumPage(WonderData wonder, Size size) {
     if (listLength(openObjects) > 0) {
@@ -311,7 +315,8 @@ class AppState extends State<WonderousApp> {
         Error(message: _) => const SizedBox(),
       };
     }
-    if (browsingMuseum) return ArtifactSearch(wonder, size, searchMatches, searchQuery, searchStart, searchEnd,
+    if (browsingMuseum) return ArtifactSearch(wonder, size, searchMatches,
+      showSuggestions ? searchDraft : searchQuery, searchStart, searchEnd,
       showSuggestions ? eventScroll : _verticalScroll(), showSuggestions, showTimeframe,
       (child) => _museumBrowseAction(false, child), _searchTerm, _searchControl, _museumObjectAction).build();
     final progress = easeOut(unit(_elapsed() / 300.0));
@@ -353,10 +358,8 @@ class AppState extends State<WonderousApp> {
   }
 
   Widget _timelineAction(Widget child) => GestureDetector(onTap: () => _openWorld(false), child: child);
-
   Widget _timelineTab(WonderData w, Size size) => wonderHistory(w, size, _elapsed(), _verticalScroll(),
     _hiddenItem(w.id, 2, 150.0), _timelineAction);
-
   void _openMenu() => setState(() { menu = true; _restart(); });
 
   void _chooseMenu(int choice) {
@@ -383,7 +386,6 @@ class AppState extends State<WonderousApp> {
 
   Widget _seekCollection(String id, Widget child) => GestureDetector(
     onTap: () => setState(() { eventScroll = collectionPosition(id); }), child: child);
-
   Widget _collectionBack(Widget child) => GestureDetector(onTap: () {
     if (collectionFrom < 0) {
       goHome();
@@ -486,12 +488,11 @@ class AppState extends State<WonderousApp> {
       explored = loadCollection(collectionDirectory, true);
       collectionLoaded = true;
     }
+    _searchKeyboard();
     _motion();
     final wonder = wonderAt(wonderIndex);
     return MaterialApp(title: "Wonderous", theme: ThemeData.dark(), home: _screen(wonder, MediaQuery.sizeOf(_context)));
   }
 }
 
-void main() {
-  runApp(const WonderousApp());
-}
+void main() => runApp(const WonderousApp());

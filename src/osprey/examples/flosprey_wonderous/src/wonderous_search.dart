@@ -17,6 +17,20 @@ Widget _label(String text, double size, int color) =>
 
 const double _resultPitch = 146.0;
 
+int _previousStart(String text, int index) => switch (byteAt(text, index)) {
+  Success(value: final byte) => byte >= 128 && byte < 192 ? _previousStart(text, satSub(index, 1)) : index,
+  Error(message: _) => 0,
+};
+
+String searchEdit(String draft, String text, String key) {
+  if (key == 'Backspace' || key == 'BackSpace' || key == 'Back') {
+    return take(draft, _previousStart(draft, satSub(byteLength(draft), 1)));
+  }
+  return take('$draft$text', 512);
+}
+
+bool searchSubmit(String text, String key) => key == 'Enter' || key == 'Return' || text == '\n' || text == '\r';
+
 class ArtifactSearch {
   final WonderData wonder;
   final Size size;
@@ -36,7 +50,10 @@ class ArtifactSearch {
     this.suggestions, this.rangeOpen, this.close, this.select, this.action, this.open);
 
   Widget _input() => Row(spacing: 8.0, children: [
-    Expanded(child: action(0, Container(color: AppColors.offWhite, padding: EdgeInsets.all(10.0),
+    Expanded(child: action(0, Container(padding: EdgeInsets.all(10.0),
+      decoration: BoxDecoration(color: AppColors.offWhite,
+        borderRadius: BorderRadius.circular(6.0),
+        border: Border.all(color: suggestions ? AppColors.accent1 : AppColors.offWhite, width: 1.0)),
       child: Row(spacing: 8.0, children: [
         Icon(Icons.search, size: 20.0, color: AppColors.body),
         Expanded(child: _label(query == '' ? 'Search artifacts' : query, 15.0, AppColors.body)),
@@ -47,7 +64,8 @@ class ArtifactSearch {
   Widget _suggestions() => Container(color: AppColors.offWhite, padding: EdgeInsets.all(12.0),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 3.0, children: [
       _label('SUGGESTIONS', 12.0, AppColors.caption),
-      for (final term in listTake(catalogSuggestions(wonder.id), 10))
+      for (final term in listTake(filterList(catalogSuggestions(wonder.id),
+          (term) => startsWith(toLowerCase(term), toLowerCase(query))), 10))
         select(term, Container(padding: EdgeInsets.symmetric(vertical: 8.0),
           child: _label(term, 15.0, AppColors.black))),
     ]));

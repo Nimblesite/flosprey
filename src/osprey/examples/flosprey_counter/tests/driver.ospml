@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string | Page string string | Tick int bool string bool
+type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
 
 type Probe =
     probeKind : int
@@ -118,7 +118,7 @@ expectMany (st, present, absent, step) =
     RunState(snap = shown.snap, fails = tally (shown.ops, absent, 0, shownOnce, step))
 
 motionFrame (ms, dx, dy, moving) =
-    failed = flosprey_display_list::Frame(ops = [], scheduled = false)
+    failed = flosprey_display_list::Frame(ops = [], scheduled = false, textFocus = false)
     handle Errors::DartThrow
         raise _ => failed
     try (TextEngine::withEstimatedText (\() => flosprey_display_list::draw (393.0, 852.0, false, 0.0, 0.0, \() =>
@@ -146,6 +146,15 @@ swipe (st, dx, dy) = App::AppState_scope (\() =>
     _ = motionFrame (0, dx, dy, false)
     RunState(snap = App::AppState_snapshot (), fails = st.fails))
 
+keyboard (st, text, key) = App::AppState_scope (\() =>
+    _ = App::AppState_restore st.snap
+    handle Errors::DartThrow
+        raise _ => RunState(snap = st.snap, fails = satAdd (st.fails, miss "keyboard event"))
+    _ = TextEngine::withEstimatedText (\() => flosprey_display_list::draw (393.0, 852.0, false, 0.0, 0.0, \() =>
+        _ = Material::setKeyboard (text, key)
+        App::main ()))
+    RunState(snap = App::AppState_snapshot (), fails = st.fails))
+
 expectAsset (st, asset, step) =
     shown = runFrame (st.snap, false, 0.0, 0.0)
     found = paintsAsset (shown.ops, asset)
@@ -164,6 +173,8 @@ runStep (st, step) = match step
     Fab name => tapFab (st, name)
     TapAt x y name => tapHit (st, At x y, name)
     Swipe dx dy => swipe (st, dx, dy)
+    TypeText text => keyboard (st, text, "")
+    Key name => keyboard (st, "", name)
     Asset asset name => expectAsset (st, asset, name)
     Page asset name => expectAsset (swipe (st, -140.0, 0.0), asset, name)
     Tick ms scheduled asset visible => clocked (st, ms, scheduled, asset, visible)
