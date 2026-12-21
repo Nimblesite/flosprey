@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [FLUTTER-WASM-HOST] Builds the publishable static website (src/website + Wonderous & 5-flavor WASM + compiler
+# [FLUTTER-WASM-HOST] Builds the publishable static website (src/website + Wonderous WASM + compiler
 # virtual source bundle + artwork) into target/website. Builds every .wasm here except the Osprey browser compiler in src/website/wasm/compiler, kept in Git LFS.
 set -euo pipefail
 
@@ -19,10 +19,6 @@ cp "$repo/src/osprey/examples/flosprey_wonderous/assets/FontManifest.json" "$out
 "$compiler" build "$repo/src/osprey/examples/flosprey_wonderous/wasm" \
     --target=wasm32 --memory=arc --quiet --warnings-as-errors \
     -o "$out/wasm/wonderous.wasm"
-
-"$compiler" build "$repo/src/website" \
-    --target=wasm32 --memory=arc --quiet --warnings-as-errors \
-    -o "$out/wasm/flavors.wasm"
 
 # Bundle the real @osprey/flosprey + five-flavor sources as [manifest, [[path, src], ...]] for in-browser compilation.
 node - "$repo" "$out/wasm/flosprey-bundle.json" <<'EOF'
@@ -78,6 +74,7 @@ const manifest = [
 ].join("\n");
 
 const files = [
+  ["packages/flosprey/src/text_engine.ospml", read("src/osprey/packages/flosprey/src/text_engine.ospml")],
   ["flavors/ui.dart", read("src/website/flavors/ui.dart")],
   ["flavors/tally.dart", read("src/website/flavors/tally.dart")],
   ["flavors/tally.ts", read("src/website/flavors/tally.ts")],
@@ -105,4 +102,4 @@ if [ -e "$out/system.html" ] || [ -e "$out/design-system.html" ]; then
     exit 1
 fi
 
-echo "Built publishable website at $out (wonderous.wasm: $(du -h "$out/wasm/wonderous.wasm" | awk '{print $1}'), flavors.wasm: $(du -h "$out/wasm/flavors.wasm" | awk '{print $1}'), bundle: $(du -h "$out/wasm/flosprey-bundle.json" | awk '{print $1}'))"
+echo "Built publishable website at $out (wonderous.wasm: $(du -h "$out/wasm/wonderous.wasm" | awk '{print $1}'), bundle: $(du -h "$out/wasm/flosprey-bundle.json" | awk '{print $1}'))"

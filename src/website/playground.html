@@ -24,8 +24,8 @@
 <main id="main" class="wrap wasm-page" data-playground-root>
   <section class="prose ide-head">
     <p class="eyebrow"><span class="signal"></span> WebAssembly · Live Compiler Playground</p>
-    <h1>Five flavors, <em>live in WASM.</em></h1>
-    <p class="lead">One Flosprey stateful widget — ported from the Flutter™ framework’s <code>StatefulWidget</code> and Material buttons — compiled from Dart, TypeScript, ML, Default Osprey and Python into WebAssembly and painted live on Canvas 2D.</p>
+    <h1>Edit, compile and <em>run.</em></h1>
+    <p class="lead">Paste a Dart app with <code>main()</code> and <code>runApp()</code>, then press Compile &amp; Run or ⌘/Ctrl+Enter. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
     <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
   </section>
   <div class="ide-grid">
@@ -45,7 +45,7 @@
         </div>
       </div>
       <label class="sr" for="flavor-editor">Osprey source editor</label>
-      <textarea id="flavor-editor" class="ide-textarea" data-playground-editor spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div class="ide-source"><pre aria-hidden="true" data-highlight></pre><textarea wrap="soft" id="flavor-editor" class="ide-textarea" data-playground-editor spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
       <div class="ide-foot">
         <span data-compiler-badge>Checking browser compiler…</span>
         <a href="flavors/tally.dart" data-source-link>tally.dart ↗</a>
@@ -54,10 +54,10 @@
     <div class="ide-preview-col">
       <div class="ide-canvas-card" data-flosprey-playground>
         <span class="kicker">Live WebAssembly canvas</span>
-        <canvas class="tally-canvas" tabindex="0" role="application" aria-label="Interactive five-flavor tally running in WebAssembly. Click +1 or Reset." data-logical-width="320" data-logical-height="300" data-wasm-src="wasm/flavors.wasm">
-          Interactive five-flavor tally compiled to WebAssembly by Osprey.
+        <canvas class="tally-canvas" tabindex="0" role="application" aria-label="Flutter preview" data-logical-width="320" data-logical-height="300">
+          Your compiled Flutter app appears here.
         </canvas>
-        <progress class="tally-progress" aria-label="Loading five-flavor WebAssembly module"></progress>
+        <progress class="tally-progress" aria-label="Compiling your program"></progress>
         <p class="tally-error" data-wasm-error role="alert" hidden></p>
         <p class="sr" data-wasm-status aria-live="polite"></p>
         <noscript>
@@ -154,8 +154,8 @@ def tally():
   </div>
   <section class="section prose">
     <h2>How live WebAssembly compilation works</h2>
-    <p>Every tab runs its own independent <code>StatefulWidget</code> inside WebAssembly using <a href="flavors/ui.dart">the shared Ui bridge</a> and <a href="flavors/main.ospml">the verified five-flavor project</a>. Clicking <strong>+1</strong> or <strong>Reset</strong> dispatches a real pointer tap into <code>osprey_web_dispatch</code>, mutates state inside ARC linear memory, and streams <code>@osprey/flosprey</code> display-list commands onto Canvas 2D.</p>
-    <p>Clicking <strong>Compile &amp; Run</strong> (<code>⌘/Ctrl + Enter</code>) sends your edited source and the bundled <code>@osprey/flosprey</code> virtual project (<code>wasm/flosprey-bundle.json</code>) to Osprey’s WebAssembly compiler (<code>browser-compiler.mjs</code> + <code>osprey-browser.wasm</code>) to produce a fresh <code>.wasm</code> module and hot-swap the canvas in place.</p>
+    <p>In Dart, paste a single file that imports <code>package:flutter/material.dart</code> and calls <code>runApp</code> from <code>main()</code>. The other tabs use <a href="flavors/ui.dart">the shared widget bridge</a>. Switching tabs keeps your edits. Reset restores the current example.</p>
+    <p>Compile &amp; Run builds the visible source with <code>@osprey/flosprey</code> in a browser worker. Your code stays in the browser. A compilation error clears the preview and shows the diagnostic below it.</p>
   </section>
 </main>
 <footer class="wrap" id="credits">

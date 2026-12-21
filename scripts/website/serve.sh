@@ -6,7 +6,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 out="$repo/target/website"
 port=${PORT:-8080}
 
-if [ ! -f "$out/wasm/wonderous.wasm" ] || [ ! -f "$out/wasm/flavors.wasm" ]; then
+if [ ! -f "$out/wasm/wonderous.wasm" ] || [ ! -f "$out/wasm/flosprey-bundle.json" ]; then
     bash "$repo/scripts/website/build.sh" "$out"
 fi
 
@@ -22,6 +22,7 @@ const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
   ".wasm": "application/wasm",
   ".png": "image/png",
   ".jpg": "image/jpeg",
