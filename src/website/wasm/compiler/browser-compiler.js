@@ -20,7 +20,8 @@ export async function compileSource(compiler, runtime, filename, source) {
       size += chunk.length;
     });
   } catch (error) {
-    throw new Error(diagnostics.trim() || error.message);
+    if (!diagnostics.trim()) throw error;
+    throw new Error(diagnostics.trim());
   }
   const module = new Uint8Array(size);
   let offset = 0;

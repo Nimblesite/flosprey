@@ -56,3 +56,19 @@ export function projectFiles(files, path, source) {
       return [name, [...directives, program.source].join("\n")];
     });
 }
+
+export function isStackOverflow(error) {
+  return /call stack|too much recursion|stack overflow/i.test(error?.message || "");
+}
+
+export async function buildProject(compiler, runtime, bundle, path, source, compileProject) {
+  const files = projectFiles(bundle.files, path, source);
+  return compileProject(compiler, runtime, bundle.manifest, files).catch(error => {
+    if (isStackOverflow(error)) throw error;
+    const sourceFile = files.find(([name]) => name === path)[1];
+    const offset = sourceFile.split("\n").length - source.split("\n").length;
+    const diagnostic = error.message.replaceAll("/project/" + path + ":", "Editor:")
+      .replace(/Editor:(\d+):/g, (_, line) => "Line " + Math.max(1, Number(line) - offset) + ":");
+    throw new Error(diagnostic);
+  });
+}

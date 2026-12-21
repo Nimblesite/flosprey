@@ -25,7 +25,7 @@
   <section class="prose ide-head">
     <p class="eyebrow"><span class="signal"></span> WebAssembly · Live Compiler Playground</p>
     <h1>Edit, compile and <em>run.</em></h1>
-    <p class="lead">Paste a Dart app with <code>main()</code> and <code>runApp()</code>, then press Compile &amp; Run or ⌘/Ctrl+Enter. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
+    <p class="lead">Edit any of the five Osprey syntax flavors — or paste a Dart app with <code>main()</code> and <code>runApp()</code> — then press Compile &amp; Run or ⌘/Ctrl+Enter. Flosprey supports a subset of Flutter™ widgets and APIs.</p>
     <p class="notice">Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</p>
   </section>
   <div class="ide-grid">
@@ -82,22 +82,26 @@ class TallyState extends State&lt;Tally&gt; {
   int count = 0;
 
   @override
-  Widget build(BuildContext _context) =&gt; Column(children: [
-    Text(count == 1 ? '1 tap' : '$count taps'),
-    ElevatedButton(
-      onPressed: () =&gt; setState(() { count = count + 1; }),
-      child: const Text('+1'),
-    ),
-    ElevatedButton(
-      onPressed: () =&gt; setState(() { count = 0; }),
-      child: const Text('Reset'),
-    ),
-  ]);
+  Widget build(BuildContext _context) =&gt; Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 12.0,
+    children: [
+      Text(count == 1 ? '1 tap' : '$count taps'),
+      ElevatedButton(
+        onPressed: () =&gt; setState(() { count = count + 1; }),
+        child: const Text('+1'),
+      ),
+      ElevatedButton(
+        onPressed: () =&gt; setState(() { count = 0; }),
+        child: const Text('Reset'),
+      ),
+    ],
+  );
 }
 
 Widget tally() =&gt; const Tally();</pre><a href="flavors/tally.dart">tally.dart</a></div>
     <div><pre data-snippet="ts">// osprey: flavor=typescript
-import { stateful } from "./ui";
+import { stateful, column, text, elevatedButton } from "./ui";
 
 function label(count) {
   return count === 1 ? "1 tap" : `${count} taps`;
@@ -106,11 +110,11 @@ function label(count) {
 export function tally() {
   return stateful({
     initial: 0,
-    show: label,
-    steps: [
-      { label: "+1", next: (n) =&gt; satAdd(n, 1) },
-      { label: "Reset", next: (_) =&gt; 0 },
-    ],
+    build: (count) =&gt; column([
+      text(label(count)),
+      elevatedButton({ onPressed: (n) =&gt; satAdd(n, 1), child: text("+1") }),
+      elevatedButton({ onPressed: (_) =&gt; 0, child: text("Reset") }),
+    ]),
   });
 }</pre><a href="flavors/tally.ts">tally.ts</a></div>
     <div><pre data-snippet="ml">mlLabel count = match count == 1
@@ -119,10 +123,10 @@ export function tally() {
 
 mlTally () = Ui::stateful (Ui::View(
     initial = 0,
-    show = mlLabel,
-    steps = [
-        Ui::Step(label = "+1", next = \(n) =&gt; satAdd (n, 1)),
-        Ui::Step(label = "Reset", next = \(_) =&gt; 0)]))</pre><a href="flavors/TallyMl.ospml">TallyMl.ospml</a></div>
+    build = \(count) =&gt; Ui::column [
+        Ui::text (mlLabel count),
+        Ui::Button(onPressed = \(n) =&gt; satAdd (n, 1), child = Ui::text "+1"),
+        Ui::Button(onPressed = \(_) =&gt; 0, child = Ui::text "Reset")]))</pre><a href="flavors/TallyMl.ospml">TallyMl.ospml</a></div>
     <div><pre data-snippet="osp">fn defaultLabel(count) = match count == 1 {
     true =&gt; "1 tap"
     false =&gt; "${count} taps"
@@ -130,14 +134,14 @@ mlTally () = Ui::stateful (Ui::View(
 
 fn defaultTally() = Ui::stateful(Ui::View {
     initial: 0,
-    show: defaultLabel,
-    steps: [
-        Ui::Step { label: "+1", next: fn(n) =&gt; satAdd(n, 1) },
-        Ui::Step { label: "Reset", next: fn(_) =&gt; 0 }
-    ]
+    build: fn(count) =&gt; Ui::column([
+        Ui::text(defaultLabel(count)),
+        Ui::Button { onPressed: fn(n) =&gt; satAdd(n, 1), child: Ui::text("+1") },
+        Ui::Button { onPressed: fn(_) =&gt; 0, child: Ui::text("Reset") }
+    ])
 })</pre><a href="flavors/TallyDefault.osp">TallyDefault.osp</a></div>
     <div><pre data-snippet="py"># osprey: flavor=python
-from samples.Ui import stateful, View, Step
+from samples.Ui import stateful, View, column, text, Button
 
 __all__ = ["tally"]
 
@@ -147,10 +151,11 @@ def label(count):
 
 
 def tally():
-    return stateful(View(initial=0, show=label, steps=[
-        Step(label="+1", next=lambda n: satAdd(n, 1)),
-        Step(label="Reset", next=lambda _: 0),
-    ]))</pre><a href="flavors/tally.py">tally.py</a></div>
+    return stateful(View(initial=0, build=lambda count: column([
+        text(label(count)),
+        Button(onPressed=lambda n: satAdd(n, 1), child=text("+1")),
+        Button(onPressed=lambda _: 0, child=text("Reset")),
+    ])))</pre><a href="flavors/tally.py">tally.py</a></div>
   </div>
   <section class="section prose">
     <h2>How live WebAssembly compilation works</h2>

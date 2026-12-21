@@ -1,7 +1,7 @@
 // Compile and run user code off the UI thread. Each Run gets a fresh worker and guest.
 import { compileProject } from "./compiler/browser-compiler.js";
 import { runModule } from "./compiler/wasi-shim.js";
-import { projectFiles } from "./project.js";
+import { buildProject, isStackOverflow } from "./project.js";
 
 let guest;
 let ops = [];
@@ -34,20 +34,17 @@ const host = {
   } },
 };
 
-async function compile({ path, source }) {
-  const [compiler, runtime, bundle] = await Promise.all([
+async function compile({ path, source, compiler, runtime, bundle, wasmBytes }) {
+  if (wasmBytes) {
+    await runModule(wasmBytes, text => postMessage({ text }), "", undefined, host);
+    return;
+  }
+  const [mod, rt, bnd] = compiler && runtime && bundle ? [compiler, runtime, bundle] : await Promise.all([
     asset("compiler/osprey-browser.wasm").then(response => response.arrayBuffer()).then(bytes => WebAssembly.compile(bytes)),
-    asset("compiler/osprey_runtime_wasm_arc.wasm").then(response => response.arrayBuffer()),
+    asset("compiler/osprey_runtime_wasm_arc.wasm").then(response => response.arrayBuffer()).then(b => new Uint8Array(b)),
     asset("flosprey-bundle.json").then(response => response.json()),
   ]);
-  const files = projectFiles(bundle.files, path, source);
-  const bytes = await compileProject(compiler, new Uint8Array(runtime), bundle.manifest, files).catch(error => {
-    const sourceFile = files.find(([name]) => name === path)[1];
-    const offset = sourceFile.split("\n").length - source.split("\n").length;
-    const diagnostic = error.message.replaceAll("/project/" + path + ":", "Editor:")
-      .replace(/Editor:(\d+):/g, (_, line) => "Line " + Math.max(1, Number(line) - offset) + ":");
-    throw new Error(diagnostic);
-  });
+  const bytes = await buildProject(mod, rt, bnd, path, source, compileProject);
   await runModule(bytes, text => postMessage({ text }), "", undefined, host);
 }
 
@@ -64,9 +61,13 @@ function frame({ id, width, height, tap }) {
 
 self.onmessage = async ({ data }) => {
   try {
-    if (data.path) await compile(data);
+    if (data.path || data.wasmBytes) await compile(data);
     frame(data);
   } catch (error) {
+    if (isStackOverflow(error) && data.path && !data.wasmBytes) {
+      postMessage({ stackOverflow: true });
+      return;
+    }
     postMessage({ error: error.message });
   }
 };

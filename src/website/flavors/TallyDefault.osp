@@ -5,9 +5,9 @@ fn defaultLabel(count) = match count == 1 {
 
 fn defaultTally() = Ui::stateful(Ui::View {
     initial: 0,
-    show: defaultLabel,
-    steps: [
-        Ui::Step { label: "+1", next: fn(n) => satAdd(n, 1) },
-        Ui::Step { label: "Reset", next: fn(_) => 0 }
-    ]
+    build: fn(count) => Ui::column([
+        Ui::text(defaultLabel(count)),
+        Ui::Button { onPressed: fn(n) => satAdd(n, 1), child: Ui::text("+1") },
+        Ui::Button { onPressed: fn(_) => 0, child: Ui::text("Reset") }
+    ])
 })
