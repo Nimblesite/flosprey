@@ -1,167 +1,132 @@
-// [WEB-FLAVORS] [FLUTTER-WASM-HOST] Interactive five-flavor playground: live Osprey-to-WASM compilation + Canvas 2D host.
-import { mountWonderous } from "./wonderous-host.js";
+// [WEB-FLAVORS] Compile only the visible draft. The canvas belongs to the current build.
+import { ImageStore, loadFonts, paintOps } from "./wonderous-host.js";
+import { highlight } from "./highlight.mjs";
 
-// The Osprey browser compiler is self-hosted here (Git LFS); nothing loads from another site.
-const compilerUrl = (name) => new URL(`./compiler/${name}`, import.meta.url).href;
-
-const FLAVORS = [
-  { id: 0, key: "dart", label: "Dart", path: "flavors/tally.dart" },
-  { id: 1, key: "ts", label: "TypeScript", path: "flavors/tally.ts" },
-  { id: 2, key: "ml", label: "ML", path: "flavors/TallyMl.ospml" },
-  { id: 3, key: "osp", label: "Default", path: "flavors/TallyDefault.osp" },
-  { id: 4, key: "py", label: "Python", path: "flavors/tally.py" },
-];
-
-let compilerPromise = null;
-let bundlePromise = null;
-
-async function loadBundle() {
-  if (!bundlePromise) {
-    bundlePromise = fetch("wasm/flosprey-bundle.json").then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status} loading wasm/flosprey-bundle.json`);
-      return res.json();
-    });
-  }
-  return bundlePromise;
-}
-
-async function fetchBytes(name) {
-  const res = await fetch(compilerUrl(name));
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading wasm/compiler/${name}`);
-  return res.arrayBuffer();
-}
-
-async function loadCompiler() {
-  compilerPromise ??= Promise.all([
-    import(compilerUrl("browser-compiler.mjs")),
-    fetchBytes("osprey-browser.wasm").then((bytes) => WebAssembly.compile(bytes)),
-    fetchBytes("osprey_runtime_wasm_arc.wasm"),
-  ]).then(([mod, compilerMod, runtime]) => ({
-    compileProject: mod.compileProject,
-    compilerMod,
-    runtimeU8: new Uint8Array(runtime),
-  }));
-  return compilerPromise;
-}
-
-function extractCompiledWasm(result) {
-  if (result instanceof Uint8Array) return { wasm: result, log: "" };
-  if (result && result.wasm instanceof Uint8Array) return { wasm: result.wasm, log: result.stderr || result.log || "" };
-  if (result && result.bytes instanceof Uint8Array) return { wasm: result.bytes, log: result.stderr || result.log || "" };
-  if (result && result.ok === false) {
-    throw new Error(result.stderr || result.error || result.diagnostics || "Compilation failed");
-  }
-  throw new Error("Browser compiler returned an unexpected output format");
-}
-
-async function initPlayground(root) {
-  const editor = root.querySelector("[data-playground-editor]");
-  const consoleEl = root.querySelector("[data-playground-console]");
-  const badgeEl = root.querySelector("[data-compiler-badge]");
-  const fileLink = root.querySelector("[data-source-link]");
-  const compileBtn = root.querySelector("[data-action-compile]");
-  const resetBtn = root.querySelector("[data-action-reset]");
-  const stage = root.querySelector("[data-flosprey-playground]");
-  const radios = [...root.querySelectorAll('input[name="code"]')];
-
-  const initialSources = new Map();
-  const drafts = new Map();
-  for (const flavor of FLAVORS) {
-    const pre = root.querySelector(`[data-snippet="${flavor.key}"]`);
-    const text = pre ? pre.textContent.trim() : "";
-    initialSources.set(flavor.key, text);
-    drafts.set(flavor.key, text);
-  }
-
-  let active = FLAVORS[0];
-  const log = (msg) => { if (consoleEl) consoleEl.textContent = msg; };
-  const setBadge = (msg) => { if (badgeEl) badgeEl.textContent = msg; };
-
-  // Mount pre-compiled five-flavor WebAssembly immediately so all 5 flavors run live on arrival.
-  const host = await mountWonderous(stage, { radioName: "code" });
-
-  function selectFlavor(key) {
-    active = FLAVORS.find((f) => f.key === key) || FLAVORS[0];
-    if (editor) editor.value = drafts.get(active.key) || "";
-    if (fileLink) {
-      fileLink.href = active.path;
-      fileLink.textContent = `${active.path.replace(/^flavors\//, "")} ↗`;
-    }
-    if (host) host.setFlavor(active.id);
-  }
-
-  selectFlavor(radios.find((r) => r.checked)?.id || "dart");
-
-  radios.forEach((radio) => {
-    radio.addEventListener("change", () => {
-      if (radio.checked) selectFlavor(radio.id);
-    });
-  });
-
-  if (editor) {
-    editor.addEventListener("input", () => {
-      drafts.set(active.key, editor.value);
-    });
-    editor.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-        e.preventDefault();
-        runCompile();
-      }
-    });
-  }
-
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      const orig = initialSources.get(active.key) || "";
-      drafts.set(active.key, orig);
-      if (editor) editor.value = orig;
-      log(`Restored ${active.label} source (${active.path}).`);
-    });
-  }
-
-  setBadge("5 flavors live in WASM · Click Compile & Run to recompile");
-  log("All five flavors are running live in WebAssembly (wasm/flavors.wasm). Tap +1 or Reset on the canvas, or edit code and press Compile & Run (⌘/Ctrl+Enter).");
-
-  async function runCompile() {
-    if (!compileBtn) return;
-    compileBtn.disabled = true;
-    const started = performance.now();
-    log(`Compiling ${active.label} (${active.path}) to WebAssembly in your browser…`);
-    try {
-      const [compiler, bundle] = await Promise.all([loadCompiler(), loadBundle()]);
-      const editedFiles = bundle.files.map(([path, src]) => {
-        const match = FLAVORS.find((f) => f.path === path);
-        if (!match) return [path, src];
-        const header = src.match(/^((?:\/\/|#)\s*osprey:[^\n]*\n)+/m)?.[0] || "";
-        const body = drafts.get(match.key) || src;
-        return [path, body.includes("osprey: namespace=") ? body : `${header}${body}`];
-      });
-      const result = await compiler.compileProject(
-        compiler.compilerMod,
-        compiler.runtimeU8,
-        bundle.manifest,
-        editedFiles
-      );
-      const { wasm, log: compilerLog } = extractCompiledWasm(result);
-      if (host) {
-        await host.reloadBytes(wasm);
-        host.setFlavor(active.id);
-      }
-      const ms = Math.round(performance.now() - started);
-      const kb = (wasm.byteLength / 1024).toFixed(0);
-      setBadge(`Compiled live in ${ms} ms (${kb} KB)`);
-      log(`Compiled ${active.label} → WebAssembly in ${ms} ms (${kb} KB).${compilerLog ? `\n${compilerLog}` : ""}`);
-    } catch (err) {
-      compilerPromise = null;
-      log(`In-browser compiler unavailable (${err.message}).\nThe pre-compiled flavors.wasm stays interactive on the canvas.`);
-    } finally {
-      compileBtn.disabled = false;
-    }
-  }
-
-  if (compileBtn) compileBtn.addEventListener("click", runCompile);
-}
-
-document.querySelectorAll("[data-playground-root]").forEach((root) => {
-  initPlayground(root);
+const root = document.querySelector("[data-playground-root]");
+const find = selector => root.querySelector(selector);
+const editor = find("[data-playground-editor]");
+const layer = find("[data-highlight]");
+const status = find("[data-playground-console]");
+const badge = find("[data-compiler-badge]");
+const canvas = find("canvas");
+const progress = find("progress");
+const link = find("[data-source-link]");
+const run = find("[data-action-compile]");
+const width = Number(canvas.dataset.logicalWidth);
+const height = Number(canvas.dataset.logicalHeight);
+const ctx = canvas.getContext("2d");
+const fonts = loadFonts();
+const tabs = [...root.querySelectorAll('input[name="code"]')].map((input, id) => {
+  const sample = find(`[data-snippet="${input.id}"]`);
+  const path = sample.nextElementSibling.getAttribute("href");
+  const main = id === 0 ? "\n\nvoid main() => runApp(MaterialApp(\n  home: Scaffold(body: Center(child: tally())),\n));" : "";
+  const original = sample.textContent.trim() + main + "\n";
+  return { input, id, path, original, draft: original };
 });
+
+let active;
+let worker;
+let timer;
+let tick;
+let ops = [];
+let pending = false;
+const images = new ImageStore(paint);
+
+function paint() {
+  const ratio = Math.min(devicePixelRatio, 3);
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  paintOps(ctx, ops, images, width, height);
+  const labels = ops.filter(op => op.startsWith("T\t")).map(op => op.split("\t").slice(10).join("\t"));
+  canvas.setAttribute("aria-label", labels.join(" · ") || "Flutter preview");
+}
+
+function stop(note) {
+  worker?.terminate();
+  worker = null;
+  clearTimeout(timer);
+  cancelAnimationFrame(tick);
+  pending = false;
+  progress.hidden = true;
+  ops = [];
+  paint();
+  badge.textContent = note;
+  status.textContent = note;
+}
+
+function select(tab) {
+  active = tab;
+  editor.value = tab.draft;
+  editor.scrollTop = editor.scrollLeft = 0;
+  link.href = tab.path;
+  link.textContent = tab.path.split("/").pop() + " ↗";
+  highlight(editor, layer, active.input.id);
+  stop("Press Compile & Run to build this source.");
+}
+
+function send(payload) {
+  if (!worker || pending) return;
+  pending = true;
+  timer = setTimeout(() => stop("Execution timed out. Edit your program and try again."), payload.path ? 120000 : 5000);
+  worker.postMessage({ width, height, id: active.id, ...payload });
+}
+
+function receive({ data }) {
+  if (data.error) {
+    stop("Build or execution failed");
+    status.textContent = data.error;
+    return;
+  }
+  if ("text" in data) { status.textContent += "\n" + data.text; return; }
+  pending = false;
+  clearTimeout(timer);
+  if (!progress.hidden) {
+    progress.hidden = true;
+    badge.textContent = "Running your code";
+    status.textContent = "Compiled " + active.path + " in this browser.";
+  }
+  ops = data.ops;
+  paint();
+  if (data.scheduled) tick = requestAnimationFrame(() => send({}));
+}
+
+function compile() {
+  stop("Compiling " + active.path + " to WebAssembly…");
+  progress.hidden = false;
+  worker = new Worker(new URL("./playground-worker.mjs", import.meta.url), { type: "module" });
+  worker.onmessage = receive;
+  worker.onerror = event => stop(event.message || "Cannot load the browser compiler.");
+  send({ source: editor.value, path: active.path });
+}
+
+canvas.addEventListener("click", event => {
+  const box = canvas.getBoundingClientRect();
+  const x = Math.round((event.clientX - box.left) * width * 1000 / box.width);
+  const y = Math.round((event.clientY - box.top) * height * 1000 / box.height);
+  send({ tap: [x, y] });
+});
+editor.addEventListener("input", () => {
+  active.draft = editor.value;
+  highlight(editor, layer, active.input.id);
+  if (worker) stop("Source changed. Compile & Run to update the preview.");
+});
+editor.addEventListener("scroll", () => {
+  layer.scrollTop = editor.scrollTop;
+  layer.scrollLeft = editor.scrollLeft;
+});
+editor.addEventListener("keydown", event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    event.preventDefault();
+    compile();
+  }
+});
+for (const tab of tabs) tab.input.addEventListener("change", () => select(tab));
+find("[data-action-reset]").addEventListener("click", () => {
+  active.draft = active.original;
+  select(active);
+});
+run.addEventListener("click", compile);
+select(tabs.find(tab => tab.input.checked));
+fonts.then(paint);
+compile();

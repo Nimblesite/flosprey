@@ -169,7 +169,7 @@ function tintImage(img, argb, blend) {
   return c;
 }
 
-class ImageStore {
+export class ImageStore {
   constructor(onLoad) {
     this.onLoad = onLoad;
     this.raw = new Map();
@@ -335,7 +335,7 @@ function drawLayerOp(ctx, p) {
   }
 }
 
-function paintOps(ctx, ops, images, width, height) {
+export function paintOps(ctx, ops, images, width, height) {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
   for (const line of ops) {
@@ -373,7 +373,7 @@ function paintOps(ctx, ops, images, width, height) {
   ctx.restore();
 }
 
-async function loadFonts() {
+export async function loadFonts() {
   await Promise.allSettled(FONTS.map(async ([family, url, weight]) => {
     const face = new FontFace(family, `url(${url})`, { weight });
     const loaded = await face.load();

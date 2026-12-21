@@ -102,18 +102,6 @@
 .ide-tabs input:checked + label { background: var(--sky); color: var(--ink); }
 .ide-tabs input:focus-visible + label { outline: 2px solid var(--white); outline-offset: 2px; }
 .ide-actions { display: flex; align-items: center; gap: 8px; }
-.ide-textarea {
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 410px;
-  padding: 20px 22px;
-  border: 0;
-  resize: vertical;
-  background: transparent;
-  color: #f4f9ff;
-  font: 14.5px/1.65 var(--mono);
-  tab-size: 2;
-}
 .ide-textarea:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
 .ide-foot {
   display: flex;
@@ -170,3 +158,38 @@
   .wasm-controls { gap: 6px; }
   .wasm-btn { padding: 11px 12px; font-size: 13px; }
 }
+.ide-source {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 410px;
+  height: clamp(410px, 55vh, 680px);
+  resize: vertical;
+  overflow: hidden;
+}
+.ide-source > pre, .ide-source > textarea {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 20px 22px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14.5px/1.65 var(--mono);
+  font-variant-ligatures: none;
+  tab-size: 2;
+}
+.ide-source > pre { color: #eef6ff; overflow: hidden; pointer-events: none; }
+.ide-source > textarea { color: transparent; caret-color: white; overflow: auto; resize: none; }
+.ide-source > textarea::selection { color: white; background: #185ca4; }
+.ide-source .keyword { color: #ff96c8; }
+.ide-source .string { color: #b8eb97; }
+.ide-source .type { color: #6fdff7; }
+.ide-source .number { color: #ffcb82; }
+.ide-source .comment { color: #9ab2ce; }
+.ide-preview-col { min-width: 0; }
+.ide-console { max-height: 320px; overflow: auto; }
