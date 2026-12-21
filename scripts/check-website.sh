@@ -32,3 +32,10 @@ for file in flavors/{hello.dart,hello.ts,MlView.ospml,DefaultView.osp,hello.py};
   expected=$(sed -E '/osprey: (namespace|module)=/d' "$file" | tr -d '[:space:]')
   [[ $snippet == "$expected" ]] || { echo "Update the snippet for $file"; exit 1; }
 done
+
+# Opening the site at its own root must never require serving the repository.
+if grep -nE '(href="|url\()\.\./' ./*.html system.css; then exit 1; fi
+for font in assets/fonts/*.ttf; do
+  cmp "$font" "../osprey/examples/flutter_wonderous/$font"
+done
+bash ../../scripts/website-credits.sh | diff -u credits.html -

@@ -1,7 +1,7 @@
 /* [WEB-DESIGN-SYSTEM] The live components and their reference use these same tokens. */
-@font-face{font-family:Raleway;src:url(../osprey/examples/flutter_wonderous/assets/fonts/Raleway-Regular.ttf);font-display:swap}
-@font-face{font-family:Raleway;src:url(../osprey/examples/flutter_wonderous/assets/fonts/Raleway-Bold.ttf);font-weight:700;font-display:swap}
-@font-face{font-family:Yeseva;src:url(../osprey/examples/flutter_wonderous/assets/fonts/YesevaOne-Regular.ttf);font-display:swap}
+@font-face{font-family:Raleway;src:url(assets/fonts/Raleway-Regular.ttf);font-display:swap}
+@font-face{font-family:Raleway;src:url(assets/fonts/Raleway-Bold.ttf);font-weight:700;font-display:swap}
+@font-face{font-family:Yeseva;src:url(assets/fonts/YesevaOne-Regular.ttf);font-display:swap}
 :root{
   --ink:#091f43; --body:#3d536f; --blue:#075ada; --sky:#66d9ff;
   --mist:#e7f6ff; --line:#cddfea; --paper:#f8fcff; --white:#fff;
@@ -11,7 +11,7 @@
   --mono:ui-monospace,"SFMono-Regular",Menlo,monospace;
   --ease:cubic-bezier(.18,.78,.18,1); --quick:180ms; --reveal:480ms;
   color:var(--ink); background:var(--paper); font:16px/1.6 var(--text);
-  scroll-behavior:smooth;
+
 }
 *{box-sizing:border-box}
 body,h1,h2,h3,p,fieldset,pre{margin:0}
@@ -229,3 +229,15 @@ summary{font:700 20px var(--display);cursor:pointer}
   .snippet pre{font-size:clamp(11px,3.4vw,14px);white-space:pre-wrap;overflow-wrap:anywhere}
   .feature-copy .link{margin-right:8px}
 }
+.credits{max-width:970px}
+.credits h2{font-size:clamp(34px,4vw,52px)}
+.credits .section{padding-block:clamp(40px,5vw,72px)}
+.credits pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid var(--line);border-radius:var(--radius);padding:clamp(16px,3vw,38px);margin-top:26px;color:var(--ink)}
+.credits :target h2{color:var(--blue)}
+.credits .link{margin-top:24px}
+.credits:has(section:target) section[id]:not(:target){display:none}
+.credits:has(section:target) .section:first-child{padding-block:30px}
+.credits:has(section:target) h1{font-size:clamp(32px,4vw,54px)}
+.credits:has(section:target) .eyebrow{display:none}
+.credits:has(section:target) section[id]{scroll-margin-top:110px}
+.credits .notice{font:13px/1.55 var(--display);margin-top:16px}
