@@ -16,6 +16,7 @@
     <a href="#wonderous">Wonderous</a>
     <a href="wonderous.html">Try live</a>
     <a href="#apps">Apps</a>
+    <a href="#bench">Benchmarks</a>
     <a href="#flavors">Flavors</a>
   </nav>
   <a class="repo" href="https://github.com/Nimblesite/flosprey">GitHub <span aria-hidden="true">↗</span></a>
@@ -117,6 +118,27 @@
       <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_stopwatch"><img loading="lazy" src="screens/stopwatch.png" alt="Stopped timer with start, lap and reset controls">Stopwatch <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/Nimblesite/flosprey/tree/main/src/osprey/examples/flosprey_todo"><img loading="lazy" src="screens/todo.png" alt="Three tasks with active and completed filters">To-do <span aria-hidden="true">↗</span></a>
     </div>
+  </section>
+  <section class="wrap section bench" id="bench" aria-labelledby="bench-heading">
+    <div class="section-head">
+      <div><p class="eyebrow">Benchmarks · macOS</p><h2 id="bench-heading">Measured, not claimed.</h2></div>
+      <p>The same apps as release builds, run in turn on one Mac: the stock Flutter SDK against Osprey. These are medians of 10 launches per side. <a href="https://github.com/Nimblesite/flosprey/blob/main/docs/benchmarks/README.md">Full report</a></p>
+    </div>
+    <div class="table" tabindex="0">
+      <table>
+        <thead>
+          <tr><th rowspan="2">App</th><th colspan="2">Startup (ms)</th><th colspan="2">Frame cost (ms)</th><th colspan="2">Peak memory (MiB)</th></tr>
+          <tr><th>SDK</th><th>Osprey</th><th>SDK</th><th>Osprey</th><th>SDK</th><th>Osprey</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Wonderous</th><td>189</td><td>154</td><td>0.95</td><td>0.83</td><td>469</td><td>1,106</td></tr>
+          <tr><th>Demo</th><td>187</td><td>160</td><td>0.79</td><td>3.71</td><td>424</td><td>395</td></tr>
+          <tr><th>Cards</th><td>173</td><td>135</td><td>0.51</td><td>0.48</td><td>413</td><td>391</td></tr>
+          <tr><th>Buttons</th><td>180</td><td>158</td><td>0.85</td><td>3.63</td><td>429</td><td>382</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="method"><b>How it’s measured.</b> Mac16,6 (M4 Max), macOS 26.7.1, a 120 Hz display. Stock Flutter SDK 3.50.3 runs the unmodified upstream code; Osprey v0.49.0 runs the port. Each app gets a 393×852-point window. Sides alternate, and each side’s first launch is cold. <b>Startup:</b> from process launch to the first frame drawn. <b>Frame cost:</b> the median build plus raster time over 5 s in which the whole tree is rebuilt, laid out and repainted every frame. Both sides kept pace with the display (120–124 frames/s). <b>Peak memory:</b> the process’s peak physical footprint, as Activity Monitor counts it. Wonderous is gskinner’s app at 90f5dc3, and its port is still partial. Other work shared the machine.</p>
   </section>
   <section class="flavors" id="flavors" aria-labelledby="flavor-heading">
     <div class="wrap section">
