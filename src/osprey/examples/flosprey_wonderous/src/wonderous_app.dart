@@ -39,6 +39,7 @@ class AppState extends State<WonderousApp> {
   String searchDraft = "";
   bool showSuggestions = false;
   bool showTimeframe = false;
+  int timeframeAt = -1;
   int searchStart = 0;
   int searchEnd = 0;
   bool museumFullscreen = false;
@@ -87,7 +88,6 @@ class AppState extends State<WonderousApp> {
     direction = 0.0;
     _restart();
   });
-
   void _motion() {
     final delta = dragOffset();
     if (isDragging() || menu || discovery != "") return;
@@ -120,7 +120,6 @@ class AppState extends State<WonderousApp> {
     if (fadeFrom < 0 && now > built) fadeFrom = now;
     return fadeFrom < 0 ? 0.0 : toFloat(satSub(now, fadeFrom));
   }
-
   double _elapsed() {
     final now = frameTimeMs();
     if (started < 0) started = now;
@@ -128,7 +127,6 @@ class AppState extends State<WonderousApp> {
     if (ms < 1500.0 && !isDragging()) scheduleFrame();
     return ms;
   }
-
   double _top(Size size) => size.height > 840.0 ? 56.0 : 46.0;
   Widget _roundCircle(int mode) =>
     GestureDetector(onTap: () => mode == 2 ? goHome() : _showCover(false), child: wonderBackCircle());
@@ -142,7 +140,6 @@ class AppState extends State<WonderousApp> {
       _turn(satSub(action == 7 ? 0 : satAdd(action, 1), wonderIndex));
     }
   }
-
   Widget _homeAction(int index, Widget child) => GestureDetector(onTap: () => _handleHome(index), child: child);
 
   Widget _interactiveHome(WonderData w, Size size, double elapsed) {
@@ -247,6 +244,7 @@ class AppState extends State<WonderousApp> {
       searchQuery = "";
       showSuggestions = false;
       showTimeframe = false;
+      timeframeAt = -1;
       searchMatches = artifactIndex(wonderIndex);
       searchStart = catalogStart(wonderIndex);
       searchEnd = catalogEnd(wonderIndex);
@@ -262,20 +260,12 @@ class AppState extends State<WonderousApp> {
     }
   });
 
-  Widget _museumObjectView(MuseumObject item, Size size) {
-    if (museumFullscreen) return Stack(fit: StackFit.expand, children: [
-      museumImage(item, size.width, size.height, BoxFit.contain), museumBack(0.0, _museumObjectBackAction),
-    ]);
-    return museumDetails(item, size, 0.0, _verticalScroll(), _museumObjectBackAction,
-      (child) => GestureDetector(onTap: () => setState(() { museumFullscreen = item.hasImage; }), child: child));
-  }
-  Widget _artifactPageAction(int step, Widget child) =>
-    GestureDetector(onTap: () => _turnArtifact(step), child: child);
+  Widget _museumObjectView(MuseumObject item, Size size) => museumObjectScreen(item, size, museumFullscreen,
+    museumFullscreen ? eventScroll : _verticalScroll(), _museumObjectBackAction,
+    (child) => GestureDetector(onTap: () => setState(() { museumFullscreen = item.hasImage; }), child: child));
   Widget _museumObjectAction(MuseumObject item, Widget child) =>
     GestureDetector(onTap: () => _openMuseumObject(item), child: child);
   Widget _museumObjectBackAction(Widget child) => GestureDetector(onTap: _closeMuseumObject, child: child);
-  Widget _museumBrowseAction(bool show, Widget child) => GestureDetector(onTap: () => _browseMuseum(show), child: child);
-
   void _submitSearch(String term) {
     searchQuery = term;
     searchMatches = catalogQuery(artifactIndex(wonderIndex), term);
@@ -289,13 +279,13 @@ class AppState extends State<WonderousApp> {
       showSuggestions = !showSuggestions;
       searchDraft = searchQuery;
     }
-    if (action == 1) showTimeframe = !showTimeframe;
-    final bounds = searchRange(action, wonderIndex, searchStart, searchEnd);
-    searchStart = bounds.start;
-    searchEnd = bounds.end;
-    if (action >= 2) eventScroll = 0.0;
+    if (action == 1) { showTimeframe = !showTimeframe; timeframeAt = frameTimeMs(); }
+    if (action == 2) {
+      searchStart = catalogStart(wonderIndex);
+      searchEnd = catalogEnd(wonderIndex);
+      eventScroll = 0.0;
+    }
   }), child: child);
-
   void _searchKeyboard() {
     final editing = inDetails && tabIndex == 1 && browsingMuseum && showSuggestions && listLength(openObjects) == 0;
     if (editing) {
@@ -308,22 +298,35 @@ class AppState extends State<WonderousApp> {
     setTextFocus(editing && showSuggestions);
   }
 
-  Widget _museumPage(WonderData wonder, Size size) {
+  Widget _museumSearch(WonderData wonder, Size size, double top) {
+    final track = ArtifactDateTrack(size, searchStart, searchEnd);
+    final progress = artifactDateProgress(showTimeframe, timeframeAt);
+    final part = showTimeframe && !showSuggestions ? track.draggedPart(top, progress) : 0;
+    final bounds = track.move(part, dragOffset().dx);
+    if (part > 0 && !isDragging()) {
+      searchStart = bounds.start;
+      searchEnd = bounds.end;
+      eventScroll = 0.0;
+    }
+    return ArtifactSearch(wonder, size, searchMatches, showSuggestions ? searchDraft : searchQuery,
+      bounds.start, bounds.end, showSuggestions || part != 0 ? eventScroll : _verticalScroll(), showSuggestions,
+      progress, (child) => GestureDetector(onTap: () => _browseMuseum(false), child: child),
+      _searchTerm, _searchControl, _museumObjectAction).build();
+  }
+  Widget _museumPage(WonderData wonder, Size size, double top) {
     if (listLength(openObjects) > 0) {
       return switch (listGet(openObjects, 0)) {
         Success(value: final item) => _museumObjectView(item, size),
         Error(message: _) => const SizedBox(),
       };
     }
-    if (browsingMuseum) return ArtifactSearch(wonder, size, searchMatches,
-      showSuggestions ? searchDraft : searchQuery, searchStart, searchEnd,
-      showSuggestions ? eventScroll : _verticalScroll(), showSuggestions, showTimeframe,
-      (child) => _museumBrowseAction(false, child), _searchTerm, _searchControl, _museumObjectAction).build();
+    if (browsingMuseum) return _museumSearch(wonder, size, top);
     final progress = easeOut(unit(_elapsed() / 300.0));
     final travel = isDragging() ? dragOffset().dx : toFloat(artifactDirection) * 95.0 * (1.0 - progress);
     final items = wonderHighlights(wonder.id);
     return MuseumCarousel(size, 0.0, items, wrappedPage(selectedArtifact, listLength(items)), travel,
-      _artifactPageAction, _museumObjectAction, (child) => _museumBrowseAction(true, child)).build();
+      (step, child) => GestureDetector(onTap: () => _turnArtifact(step), child: child), _museumObjectAction,
+      (child) => GestureDetector(onTap: () => _browseMuseum(true), child: child)).build();
   }
 
   void _openWorld(bool fromMenu) => setState(() {
@@ -361,7 +364,6 @@ class AppState extends State<WonderousApp> {
   Widget _timelineTab(WonderData w, Size size) => wonderHistory(w, size, _elapsed(), _verticalScroll(),
     _hiddenItem(w.id, 2, 150.0), _timelineAction);
   void _openMenu() => setState(() { menu = true; _restart(); });
-
   void _chooseMenu(int choice) {
     if (choice >= 0) {
       setState(() { menu = false; });
@@ -460,24 +462,23 @@ class AppState extends State<WonderousApp> {
     return photoFullscreen ? gallery.fullscreen(_photoBack) : gallery.grid();
   }
 
-  Widget _tabPage(WonderData w, Size size) => switch (tabIndex) {
-    1 => _museumPage(w, size),
+  Widget _tabPage(WonderData w, Size size, double top) => switch (tabIndex) {
+    1 => _museumPage(w, size, top),
     2 => _timelineTab(w, size),
     _ => _photos(w, size),
   };
 
   Widget _detailTabAction(int index, Widget child) =>
-      GestureDetector(onTap: () => index < 0 ? goHome() : openDetails(index), child: child);
-
+    GestureDetector(onTap: () => index < 0 ? goHome() : openDetails(index), child: child);
   Widget _buildDetails(WonderData w, Size size) {
     if (tabIndex == 3) {
-      if (listLength(openObjects) > 0) return _museumPage(w, size);
+      if (listLength(openObjects) > 0) return _museumPage(w, size, 0.0);
       return wonderCollection(size, _top(size), _verticalScroll(), discovered, explored, _elapsed(),
         _collectionBack, _museumObjectAction, _seekCollection);
     }
     if (tabIndex == 4 && photoFullscreen) return _photos(w, size);
     return wonderDetails(w, size, _top(size), tabIndex, _detailTabAction,
-      (inner, top) => tabIndex == 0 ? _editorialTab(w, inner, top) : _tabPage(w, inner));
+      (inner, top) => tabIndex == 0 ? _editorialTab(w, inner, top) : _tabPage(w, inner, top));
   }
 
   @override

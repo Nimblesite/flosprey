@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
+type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
 
 type Probe =
     probeKind : int
@@ -117,11 +117,11 @@ expectMany (st, present, absent, step) =
     shownOnce = tally (shown.ops, present, 1, st.fails, step)
     RunState(snap = shown.snap, fails = tally (shown.ops, absent, 0, shownOnce, step))
 
-motionFrame (ms, dx, dy, moving) =
+motionFrame (ms, x, y, dx, dy, moving) =
     failed = flosprey_display_list::Frame(ops = [], scheduled = false, textFocus = false)
     handle Errors::DartThrow
         raise _ => failed
-    try (TextEngine::withEstimatedText (\() => flosprey_display_list::draw (393.0, 852.0, false, 0.0, 0.0, \() =>
+    try (TextEngine::withEstimatedText (\() => flosprey_display_list::draw (393.0, 852.0, false, x, y, \() =>
         _ = Material::setMotion (ms, dx, dy, moving)
         App::main ()))) ?: failed
 
@@ -129,7 +129,7 @@ motionFrame (ms, dx, dy, moving) =
 // Missing frames, a frozen intro, or an endless request loop all fail here.
 clocked (st, ms, scheduled, asset, visible) = App::AppState_scope (\() =>
     _ = App::AppState_restore st.snap
-    view = motionFrame (ms, 0.0, 0.0, false)
+    view = motionFrame (ms, 0.0, 0.0, 0.0, 0.0, false)
     ok = listLength view.ops > 0 && view.scheduled == scheduled && paintsAsset (view.ops, asset) == visible
     failures = match ok
         true => st.fails
@@ -140,11 +140,12 @@ clocked (st, ms, scheduled, asset, visible) = App::AppState_scope (\() =>
 
 paintsAsset (ops, asset) = foldList (extract ops, false, \(hit, p) => hit || (p.probeKind == 3 && p.probeText == asset))
 
-swipe (st, dx, dy) = App::AppState_scope (\() =>
+dragAt (st, x, y, dx, dy, moving) = App::AppState_scope (\() =>
     _ = App::AppState_restore st.snap
-    _ = motionFrame (0, dx, dy, true)
-    _ = motionFrame (0, dx, dy, false)
+    _ = motionFrame (0, x, y, dx, dy, moving)
     RunState(snap = App::AppState_snapshot (), fails = st.fails))
+
+swipe (st, dx, dy) = dragAt (dragAt (st, 0.0, 0.0, dx, dy, true), 0.0, 0.0, dx, dy, false)
 
 keyboard (st, text, key) = App::AppState_scope (\() =>
     _ = App::AppState_restore st.snap
@@ -173,6 +174,7 @@ runStep (st, step) = match step
     Fab name => tapFab (st, name)
     TapAt x y name => tapHit (st, At x y, name)
     Swipe dx dy => swipe (st, dx, dy)
+    DragAt x y dx dy moving => dragAt (st, x, y, dx, dy, moving)
     TypeText text => keyboard (st, text, "")
     Key name => keyboard (st, "", name)
     Asset asset name => expectAsset (st, asset, name)

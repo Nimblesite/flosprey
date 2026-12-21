@@ -85,7 +85,10 @@ static FerroStatus pointer(__unused void *data, FerroHandle object, int32_t kind
     bool moving = kind == FERRO_POINTER_MOVED;
     down = moving;
     dragged |= dx * dx + dy * dy >= 18 * 18;
-    if (dragged) dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(dx, dy, moving); });
+    if (dragged) {
+        double origin_x = start_x, origin_y = start_y;
+        dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(origin_x, origin_y, dx, dy, moving); });
+    }
     else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{
         osprey_flosprey_ferroui_tap(x, y);
         sync_text_focus(object);

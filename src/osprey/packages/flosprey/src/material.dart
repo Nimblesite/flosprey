@@ -63,6 +63,7 @@ class RootBinding extends ChangeNotifier {
 
   int frameTimeMs() => stamp;
   Offset dragOffset() => displacement;
+  Offset dragOrigin() => pointer;
   bool isDragging() => tracking;
   void scheduleFrame() { scheduled = true; }
   bool hasScheduledFrame() => scheduled;

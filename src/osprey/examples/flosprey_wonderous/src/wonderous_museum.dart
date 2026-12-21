@@ -117,6 +117,13 @@ Widget _museumFact(String label, String value) => Column(
     Text(value, style: TextStyle(fontFamily: 'Raleway', fontSize: 16.0, color: AppColors.offWhite)),
   ]);
 
+Widget museumObjectScreen(MuseumObject item, Size size, bool fullscreen, double scroll,
+    Widget Function(Widget) close, Widget Function(Widget) zoom) => fullscreen
+  ? Stack(fit: StackFit.expand, children: [
+      museumImage(item, size.width, size.height, BoxFit.contain), museumBack(0.0, close),
+    ])
+  : museumDetails(item, size, 0.0, scroll, close, zoom);
+
 Widget museumDetails(MuseumObject item, Size size, double top, double scroll, Widget Function(Widget) close,
     Widget Function(Widget) zoom) => Stack(fit: StackFit.expand, children: [
   Container(color: AppColors.black),
