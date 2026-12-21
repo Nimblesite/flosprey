@@ -63,13 +63,13 @@ write (shown, out) = match ferroui_headless::ferro_headless_render shown > 0 && 
     true => Success(value = out)
     false => Error(message = "FerroUI did not render ${out}: ${ferroui::ferro_last_error ()}")
 
-draw ask = match flutter_ferroui_text::load (ask.fonts, ask.ratio)
-    Success fonts =>
-        _ = ferroui_headless::ferro_headless_init (0, 0)
-        match recordFixture (fonts, ask)
+draw ask =
+    _ = ferroui_headless::ferro_headless_init (0, 0)
+    match flutter_ferroui_text::load (ask.fonts, ask.ratio)
+        Success fonts => match recordFixture (fonts, ask)
             Success drawn => written (fonts, ask, drawn)
             Error message => Error(message = message)
-    Error message => Error(message = message)
+        Error message => Error(message = message)
 
 // The recorded frame rendered to its PNG, with its glyph cells beside it.
 written (fonts, ask, drawn) = match write (window ask, ask.out)
