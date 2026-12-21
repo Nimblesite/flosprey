@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string | Tick int bool string bool
+type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Asset string string | Page string string | Tick int bool string bool
 
 type Probe =
     probeKind : int
@@ -164,6 +164,7 @@ runStep (st, step) = match step
     TapAt x y name => tapHit (st, At x y, name)
     Swipe dx dy => swipe (st, dx, dy)
     Asset asset name => expectAsset (st, asset, name)
+    Page asset name => expectAsset (swipe (st, -140.0, 0.0), asset, name)
     Tick ms scheduled asset visible => clocked (st, ms, scheduled, asset, visible)
 
 runJourney (appName, steps) =

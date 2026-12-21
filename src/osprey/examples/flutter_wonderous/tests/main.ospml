@@ -13,6 +13,8 @@ solarBoat = "Giza Cedar Solar Boat"
 scarab = "Gold Scarab Amulet"
 medallion = "Rose Sandstone Medallion"
 
+nextArt (path, name) = flutter_tap_tests::Page "assets/images/${path}.png" name
+
 main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
     flutter_tap_tests::Tick 1000 true pyramidArt false,
@@ -24,17 +26,12 @@ main () = flutter_tap_tests::runJourney ("flutter_wonderous", [
     flutter_tap_tests::Swipe -160.0 5.0,
     flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/great-wall.png" "Great Wall",
     flutter_tap_tests::Asset "assets/images/great_wall_of_china/3.0x/foreground-right.png" "maple branches",
-    flutter_tap_tests::Swipe -140.0 0.0,
-    flutter_tap_tests::Asset "assets/images/petra/3.0x/petra.png" "Petra",
-    flutter_tap_tests::Swipe -140.0 0.0,
-    flutter_tap_tests::Asset "assets/images/colosseum/3.0x/colosseum.png" "Colosseum",
+    nextArt ("petra/3.0x/petra", "Petra"),
+    nextArt ("colosseum/3.0x/colosseum", "Colosseum"),
     flutter_tap_tests::Asset "assets/images/colosseum/3.0x/foreground-left.png" "poppies",
-    flutter_tap_tests::Swipe -140.0 0.0,
-    flutter_tap_tests::Asset "assets/images/chichen_itza/3.0x/chichen.png" "Chichen Itza",
-    flutter_tap_tests::Swipe -140.0 0.0,
-    flutter_tap_tests::Asset "assets/images/machu_picchu/3.0x/machu-picchu.png" "Machu Picchu",
-    flutter_tap_tests::Swipe -140.0 0.0,
-    flutter_tap_tests::Asset "assets/images/taj_mahal/3.0x/pool.png" "reflection",
+    nextArt ("chichen_itza/3.0x/chichen", "Chichen Itza"),
+    nextArt ("machu_picchu/3.0x/machu-picchu", "Machu Picchu"),
+    nextArt ("taj_mahal/3.0x/pool", "reflection"),
     flutter_tap_tests::Swipe 0.0 -150.0,
     flutter_tap_tests::Expect ["A SYMBOL OF LOVE", "Taj", "Mahal", "AGRA, INDIA", "1632 CE - 1653 CE", "About", "Photos", "Artifacts", "Timeline"] ["Swipe up to explore"] "Taj Mahal cover",
     flutter_tap_tests::Tap "Photos" "Taj Mahal photo",

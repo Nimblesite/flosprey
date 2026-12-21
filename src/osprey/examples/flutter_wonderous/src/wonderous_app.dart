@@ -326,7 +326,7 @@ class AppState extends State<WonderousApp> {
     0 => _editorialTab(w),
     1 => _artifactsTab(w),
     2 => _timelineTab(w),
-    4 => Center(child: Image.asset('assets/images/${wonderFolder(w.id)}/2.0x/photo-1.jpg', width: 375.0, height: 430.0)),
+    4 => Center(child: Image.asset('assets/images/${w.folder}/2.0x/photo-1.jpg', width: 375.0, height: 430.0)),
     _ => _collectionTab(w),
   };
 

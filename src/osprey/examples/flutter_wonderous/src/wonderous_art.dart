@@ -9,26 +9,6 @@ import 'wonderous_data.dart';
 /// [FLUTTER-APP-WONDEROUS] gskinner's 2022 WonderIllustrationBuilder.
 /// Keep the layers independent. The midground follows the page, the plants
 /// respond to vertical pull and the clouds have their own 1500 ms clock.
-String wonderFolder(int id) => switch (id) {
-  0 => 'pyramids',
-  1 => 'great_wall_of_china',
-  2 => 'petra',
-  3 => 'colosseum',
-  4 => 'chichen_itza',
-  5 => 'machu_picchu',
-  6 => 'taj_mahal',
-  _ => 'christ_the_redeemer',
-};
-
-String monument(int id) => switch (id) {
-  1 => 'great-wall',
-  4 => 'chichen',
-  5 => 'machu-picchu',
-  6 => 'taj-mahal',
-  7 => 'redeemer',
-  _ => wonderFolder(id),
-};
-
 double unit(double t) => t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
 double easeOut(double t) => 1.0 - (1.0 - t) * (1.0 - t);
 double mix(double a, double b, double t) => a + (b - a) * t;
@@ -60,7 +40,7 @@ class WonderIllustration {
   double _intro() => departing ? 1.0 - unit(elapsed / 450.0) : unit(elapsed / 450.0);
 
   Widget _piece(String name, double x, double y, double w, double h, double alpha) =>
-      bitmap('${wonderFolder(wonder.id)}/3.0x/$name.png', x, y, w, h, alpha);
+      bitmap('${wonder.folder}/3.0x/$name.png', x, y, w, h, alpha);
 
   Widget _orb(double cx, double cy, double diameter, {bool moon = false, double aspect = 1.0}) {
     final size = mix(diameter, 193.0, detail) * _scale();
@@ -104,7 +84,7 @@ class WonderIllustration {
     final h = wonder.id == 6 ? mix(span * aspect, _y(259.0), detail) : span * aspect;
     final x = mix(_x(cx) + page, width * .5, detail) - span * .5;
     final y = mix(_y(cy) - h * .5, _y(327.0) - h, detail);
-    return _piece(monument(wonder.id), x, y, span, h, _intro());
+    return _piece(wonder.monument, x, y, span, h, _intro());
   }
 
   Widget _landmark() => switch (wonder.id) {
@@ -171,17 +151,6 @@ class WonderIllustration {
 
 }
 
-String _subtitle(int id) => switch (id) {
-  0 => 'THE ANCIENT WONDER', 1 => 'LONGEST STRUCTURE ON EARTH', 2 => 'THE LOST CITY',
-  3 => 'THE ICON OF ROME', 4 => 'THE GREAT MAYAN CITY', 5 => 'CITADEL OF THE INCA',
-  6 => 'A SYMBOL OF LOVE', _ => 'A SYMBOL OF PEACE',
-};
-
-String _region(int id) => switch (id) {
-  0 => 'CAIRO, EGYPT', 1 => 'CHINA', 2 => 'MA’AN, JORDAN', 3 => 'ROME, ITALY',
-  4 => 'YUCATAN, MEXICO', 5 => 'CUSCO REGION, PERU', 6 => 'AGRA, INDIA', _ => 'RIO DE JANEIRO, BRAZIL',
-};
-
 /// _TopIllustration and _TitleText from the original editorial screen.
 /// The hero ends at the colour seam and the two dividers grow after the title.
 class EditorialCover {
@@ -232,9 +201,9 @@ class EditorialCover {
   Widget build() => Stack(fit: StackFit.expand, children: [
     placed(0.0, _y(326.0), size.width, size.height * .6, Container(color: wonder.bgColor)),
     _line(376.0, wonder.id == 1 ? 262.0 : size.width * .48),
-    _text(_subtitle(wonder.id), 376.0, 14.0, 'Tenor'),
+    _text(wonder.subtitle, 376.0, 14.0, 'Tenor'),
     ..._title(),
-    _text(_region(wonder.id), 578.0, 16.0, 'Tenor', tracking: .8),
+    _text(wonder.location, 578.0, 16.0, 'Tenor', tracking: .8),
     _line(624.0, 64.0),
     _compass(),
     _text(wonder.id == 6 ? '1632 CE - 1653 CE' : wonder.era, 669.0, 14.0, 'Raleway', tracking: .7, weight: 700),
