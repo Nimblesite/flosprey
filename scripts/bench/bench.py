@@ -15,6 +15,8 @@ class Config:
 class Run:
     startup: int
     fps: int
+    footprint: int
+    resident: int
     builds: list[int]
     rasters: list[int]
     costs: list[int]
@@ -26,6 +28,8 @@ class Pair:
 class Side:
     startups: list[int]
     fps: list[int]
+    footprints: list[int]
+    residents: list[int]
     builds: list[int]
     rasters: list[int]
     costs: list[int]
@@ -98,7 +102,8 @@ def ignore(_pid: int, _kind: int, _data: str):
     return ()
 
 def command(config: Config, side, app: str, report: str):
-    settings = f"/usr/bin/env BENCH_OUT={report} BENCH_IDLE_MS=2500 BENCH_SECONDS=5 BENCH_X={config.x} BENCH_Y={config.y}"
+    variables = f"/usr/bin/env BENCH_OUT={report} BENCH_IDLE_MS=2500 BENCH_SECONDS=5 BENCH_X={config.x} BENCH_Y={config.y}"
+    settings = f"/usr/bin/time -l -o {report}.memory {variables}"
     flutter = f"{settings} target/bench/flutter-{app}.app/Contents/MacOS/bench"
     osprey = f"{settings} target/bench/osprey-{app} --title bench --fonts target/bench/osprey-{app}-fonts"
     return flutter if side == "flutter" else osprey
@@ -128,6 +133,7 @@ def screenshot(shot):
 def runOnce(config, side, app, shot):
     report = f"{envOr('PWD', '.')}/target/bench/{side}-{app}.txt"
     forget(removeFile(report))
+    forget(removeFile(f"{report}.memory"))
     launched = nowUnixMillis()
     match spawnProcess(command(config, side, app, report), ignore):
         case Success(value=handle):
@@ -153,7 +159,15 @@ def parse(report, launched) -> Run:
     count = listLength(stamps)
     span = max(satSub(nth(stamps, satSub(count, 1)), nth(stamps, 0)), 1)
     fps = intDiv(satMul(satSub(count, 1), 1000000000), span)
-    return Run(startup=satSub(intDiv(first, 1000000), launched), fps=fps, builds=builds, rasters=rasters, costs=costs)
+    memory = mapList(lines(textOf(f"{report}.memory")), words)
+    footprint = counter(memory, "memory footprint")
+    resident = counter(memory, "set size")
+    return Run(startup=satSub(intDiv(first, 1000000), launched), fps=fps, footprint=footprint, resident=resident,
+               builds=builds, rasters=rasters, costs=costs)
+
+def counter(rows, ending):
+    # A `/usr/bin/time -l` row: bytes, then the name ("peak memory footprint", "maximum resident set size").
+    return foldList(rows, 0, lambda found, row: number(word(row, 0)) if endsWith(join(row, " "), ending) else found)
 
 def textOf(path):
     match readFile(path):
@@ -172,6 +186,8 @@ def side(runs: list[Run]) -> Side:
     return Side(
         startups=mapList(runs, lambda run: run.startup),
         fps=mapList(runs, lambda run: run.fps),
+        footprints=mapList(runs, lambda run: run.footprint),
+        residents=mapList(runs, lambda run: run.resident),
         builds=foldList(runs, [], lambda all, run: listConcat(all, run.builds)),
         rasters=foldList(runs, [], lambda all, run: listConcat(all, run.rasters)),
         costs=foldList(runs, [], lambda all, run: listConcat(all, run.costs)),
@@ -218,6 +234,17 @@ def startupRow(result: AppBench):
     ranges = f"{percentile(flutter, 0)}–{percentile(flutter, 100)} | {percentile(osprey, 0)}–{percentile(osprey, 100)}"
     return f"| {result.app} | {percentile(flutter, 50)} | {percentile(osprey, 50)} | {ranges} |"
 
+def mib(bytes):
+    tenths = intDiv(satMul(bytes, 10), 1048576)
+    return f"{intDiv(tenths, 10)}.{tenths % 10}"
+
+def memoryRow(result: AppBench):
+    flutter = result.flutter
+    osprey = result.osprey
+    footprints = f"{mib(percentile(flutter.footprints, 50))} | {mib(percentile(osprey.footprints, 50))}"
+    residents = f"{mib(percentile(flutter.residents, 50))} | {mib(percentile(osprey.residents, 50))}"
+    return f"| {result.app} | {footprints} | {residents} |"
+
 def frameRow(app: str, name: str, numbers: Side):
     ceiling = intDiv(1000000000, max(percentile(numbers.costs, 50), 1))
     timings = f"{spread(numbers.builds)} | {spread(numbers.rasters)} | {spread(numbers.costs)}"
@@ -245,7 +272,7 @@ def machine(config: Config):
 
 def method(config: Config, where: str):
     return [
-        "# ⏱️ Startup and frame rate: the stock Flutter™ SDK and the Osprey port",
+        "# ⏱️ Startup, frame rate and memory: the stock Flutter™ SDK and the Osprey port",
         "",
         "> Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.",
         "",
@@ -254,14 +281,17 @@ def method(config: Config, where: str):
         "- 🧩 **Same app, same pixels.** The stock Flutter SDK runs the unmodified upstream Dart as a macOS release build (Impeller, Metal); Osprey compiles its port of the same file and FerroUI's C ABI (Skia, Metal) draws it. Both windows are 393×852 points at 2× on the same display, and neither takes focus. The stock SDK build's `defaultTargetPlatform` is fixed to Android, its only change, so it takes the Android look the port and the fidelity references draw; Roboto is bundled.",
         "- 🏛️ **Wonderous** is a whole app: stock Flutter runs gskinner's own Wonderous (90f5dc3, MIT), unmodified with its own look; Osprey runs the port, whose home screens follow that commit and whose other screens are still being ported, so its row compares the same app, not the same pixels. Wonderous's first frame is its own, before its data has loaded.",
         "- 🚀 **Startup** is from the moment the runner starts the process to the first frame rasterized (Flutter: `waitUntilFirstFrameRasterized`; Osprey: the first frame handed to the GPU).",
+        "- 🧠 **Memory** is what macOS's `/usr/bin/time -l` reports for the whole process over its run (startup, 2.5 s idle, 5 s of frames): *peak footprint* is the kernel's `phys_footprint` high-water mark, the figure Activity Monitor shows as Memory; *max RSS* is the resident set's peak, shared framework pages included.",
         "- 🎞️ **Frames:** for 5 s every frame rebuilds, lays out and repaints the whole tree. That is what the Osprey host does for each frame; stock Flutter is made to by marking every element and render object dirty. *Build* is building, layout and painting into a display list (the Flutter SDK's UI thread; the Osprey frame); *raster* is drawing that list with the GPU. Both sides pace frames by vsync, so frames/s is the display's refresh rate ([FLUTTER-HOST-VSYNC]). *Ceiling* is 1000 / frame p50, the rate the per-frame work alone allows; Flutter builds and rasters on separate threads that overlap, so its real ceiling is up to 1000 / max(build, raster).",
     ]
 
 def page(config, where, results):
     startup = ["", "## 🚀 Startup (ms to first frame)", "", "| App | Flutter median | Osprey median | Flutter min–max | Osprey min–max |", "|---|---:|---:|---:|---:|"]
     frames = ["", "## 🎞️ Frames (whole tree every frame)", "", "| App | Side | Frames/s | Ceiling | Build p50 / p99 (ms) | Raster p50 / p99 (ms) | Frame p50 / p99 (ms) |", "|---|---|---:|---:|---:|---:|---:|"]
+    memory = ["", "## 🧠 Memory (MiB, median of runs)", "", "| App | Flutter peak footprint | Osprey peak footprint | Flutter max RSS | Osprey max RSS |", "|---|---:|---:|---:|---:|"]
     pixels = ["", "## 📸 The same pixels", "", "Each side's first frame, screenshotted from its window; *difference* is the comparer's map against the Flutter SDK's frame (CIEDE2000, tolerance 2, the fidelity gate's).", ""]
-    sections = [method(config, where), startup, mapList(results, startupRow), frames, mapList(results, frameRows), pixels, [join(mapList(results, shots), "\n\n")]]
+    sections = [method(config, where), startup, mapList(results, startupRow), frames, mapList(results, frameRows),
+                memory, mapList(results, memoryRow), pixels, [join(mapList(results, shots), "\n\n")]]
     return f"{join(foldList(sections, [], listConcat), chr10())}\n"
 
 def chr10():
