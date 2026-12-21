@@ -1,10 +1,4 @@
-mlLabel count = match count == 1
-    true => "1 tap"
-    false => "${count} taps"
-
-mlTally () = Ui::stateful (Ui::View(
-    initial = 0,
-    build = \(count) => Ui::column [
-        Ui::text (mlLabel count),
-        Ui::Button(onPressed = \(n) => satAdd (n, 1), child = Ui::text "+1"),
-        Ui::Button(onPressed = \(_) => 0, child = Ui::text "Reset")]))
+mlTally () = Ui::stateful (Ui::View(initial = 0, build = \(count) => Ui::column [
+    Ui::text (if count == 1 => "1 tap" else "${count} taps"),
+    Ui::Button(onPressed = \(count) => satAdd (count, 1), child = Ui::text "+1"),
+    Ui::Button(onPressed = \(_) => 0, child = Ui::text "Reset")]))

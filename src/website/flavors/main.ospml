@@ -4,8 +4,8 @@ namespace samples
 
 import dart_core::Errors
 
-check (flavor, tally) = Ui::StatefulState_scope (\() => DartTally::TallyState_scope (\() =>
-    TallyTest::checkTally (flavor, tally ())))
+check (flavor, tally) = Ui::StatefulState_scope (\() =>
+    TallyTest::checkTally (flavor, tally ()))
 
 main () =
     handle Errors::DartThrow
