@@ -94,6 +94,13 @@ String _wallFolder() => 'great_wall_of_china';
 WonderIllustrationConfig _homeBg() => const WonderIllustrationConfig();
 WonderIllustrationConfig _homeAtRest() => const WonderIllustrationConfig(zoom: 0.0);
 
+/// The back/right layers rise from the right. Left/front layers enter from the opposite side.
+IllustrationPiece _plant(String name, double aspect, double height, Offset offset, double zoom, bool fromRight) =>
+    IllustrationPiece(fileName: name, aspectRatio: aspect, alignment: Alignment.bottomCenter,
+      heightFactor: height, fractionalOffset: offset, zoomAmt: zoom,
+      initialOffset: fromRight ? const Offset(20.0, 40.0) : const Offset(-40.0, 60.0),
+      initialScale: fromRight ? .95 : .9, dynamicHzOffset: fromRight ? 150.0 : -150.0);
+
 /// `PyramidsGizaIllustration`.
 WonderIllustrationBuilder pyramidsGizaIllustration(double anim, Size size) => WonderIllustrationBuilder([
     fadeColorTransition(anim, 0xFF444B9B),
@@ -105,12 +112,8 @@ WonderIllustrationBuilder pyramidsGizaIllustration(double anim, Size size) => Wo
     illustrationPiece(const IllustrationPiece(fileName: 'pyramids', aspectRatio: 2.008287, heightFactor: .5,
       minHeight: 300.0, zoomAmt: -2.0, fractionalOffset: Offset(0.0, -.15)), 'pyramids', _homeAtRest(), anim, size),
   ], [
-    illustrationPiece(const IllustrationPiece(fileName: 'foreground-back', aspectRatio: 3.157778,
-      alignment: Alignment.bottomCenter, initialOffset: Offset(20.0, 40.0), initialScale: .95, heightFactor: .55,
-      fractionalOffset: Offset(.2, -.01), zoomAmt: .1, dynamicHzOffset: 150.0), 'pyramids', _homeAtRest(), anim, size),
-    illustrationPiece(const IllustrationPiece(fileName: 'foreground-front', aspectRatio: 2.970455,
-      alignment: Alignment.bottomCenter, initialScale: .9, initialOffset: Offset(-40.0, 60.0), heightFactor: .55,
-      fractionalOffset: Offset(-.09, .02), zoomAmt: .25, dynamicHzOffset: -150.0), 'pyramids', _homeAtRest(), anim, size),
+    illustrationPiece(_plant('foreground-back', 3.157778, .55, const Offset(.2, -.01), .1, true), 'pyramids', _homeAtRest(), anim, size),
+    illustrationPiece(_plant('foreground-front', 2.970455, .55, const Offset(-.09, .02), .25, false), 'pyramids', _homeAtRest(), anim, size),
   ]);
 
 /// `GreatWallIllustration`. `0xFF8EAE76` is `$styles.colors.shift(fgColor, .15)`.
@@ -124,14 +127,8 @@ WonderIllustrationBuilder greatWallIllustration(double anim, Size size) => Wonde
     illustrationPiece(const IllustrationPiece(fileName: 'great-wall', aspectRatio: 1.076586, heightFactor: .65,
       minHeight: 250.0, zoomAmt: .05, fractionalOffset: Offset(0.0, -.15)), _wallFolder(), _homeAtRest(), anim, size),
   ], [
-    illustrationPiece(const IllustrationPiece(fileName: 'foreground-left', aspectRatio: .785714,
-      alignment: Alignment.bottomCenter, initialScale: .9, initialOffset: Offset(-40.0, 60.0), heightFactor: .85,
-      fractionalOffset: Offset(-.4, .45), zoomAmt: .25, dynamicHzOffset: -150.0), _wallFolder(), _homeAtRest(),
-      anim, size),
-    illustrationPiece(const IllustrationPiece(fileName: 'foreground-right', aspectRatio: .812567,
-      alignment: Alignment.bottomCenter, initialOffset: Offset(20.0, 40.0), initialScale: .95, heightFactor: 1.0,
-      fractionalOffset: Offset(.4, .3), zoomAmt: .1, dynamicHzOffset: 150.0), _wallFolder(), _homeAtRest(),
-      anim, size),
+    illustrationPiece(_plant('foreground-left', .785714, .85, const Offset(-.4, .45), .25, false), _wallFolder(), _homeAtRest(), anim, size),
+    illustrationPiece(_plant('foreground-right', .812567, 1.0, const Offset(.4, .3), .1, true), _wallFolder(), _homeAtRest(), anim, size),
   ]);
 
 /// `ColosseumIllustration`. `0xFF2EB0A7` is `$styles.colors.shift(bgColor, .15)`.
@@ -144,12 +141,8 @@ WonderIllustrationBuilder colosseumIllustration(double anim, Size size) => Wonde
     illustrationPiece(const IllustrationPiece(fileName: 'colosseum', aspectRatio: 1.482234, heightFactor: .6,
       minHeight: 200.0, zoomAmt: .15, fractionalOffset: Offset(0.0, -.1)), 'colosseum', _homeAtRest(), anim, size),
   ], [
-    illustrationPiece(const IllustrationPiece(fileName: 'foreground-left', aspectRatio: .517544,
-      alignment: Alignment.bottomCenter, initialScale: .9, initialOffset: Offset(-40.0, 60.0), heightFactor: .65,
-      fractionalOffset: Offset(-.5, .1), zoomAmt: .05, dynamicHzOffset: -150.0), 'colosseum', _homeAtRest(), anim, size),
-    illustrationPiece(const IllustrationPiece(fileName: 'foreground-right', aspectRatio: .561044,
-      alignment: Alignment.bottomCenter, initialOffset: Offset(20.0, 40.0), initialScale: .95, heightFactor: .75,
-      fractionalOffset: Offset(.5, .25), zoomAmt: .05, dynamicHzOffset: 150.0), 'colosseum', _homeAtRest(), anim, size),
+    illustrationPiece(_plant('foreground-left', .517544, .65, const Offset(-.5, .1), .05, false), 'colosseum', _homeAtRest(), anim, size),
+    illustrationPiece(_plant('foreground-right', .561044, .75, const Offset(.5, .25), .05, true), 'colosseum', _homeAtRest(), anim, size),
   ]);
 
 /// The wonder's illustration by the port's wonder id.

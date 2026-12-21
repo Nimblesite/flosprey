@@ -11,10 +11,9 @@ import 'wonderous_data.dart';
 /// The three tracks span 3000 BCE to 2200 CE. Short intervals stay visible at 10 px.
 class WonderTimeline {
   final WonderData wonder;
-  final double width;
-  final double height;
+  final Size viewport;
   final double elapsed;
-  const WonderTimeline(this.wonder, this.width, this.height, this.elapsed);
+  const WonderTimeline(this.wonder, this.viewport, this.elapsed);
 
   int _start(int i) => switch (i) {
     0 => -2600, 1 => -700, 2 => -312, 3 => 70, 4 => 550, 5 => 1450, 6 => 1632, _ => 1922,
@@ -30,8 +29,8 @@ class WonderTimeline {
   String _year(int year) => year < 0 ? '${satSub(0, year)} BCE' : '$year CE';
 
   Widget _track(int id, double y) {
-    final start = toFloat(satAdd(3000, _start(id))) * width / 5200.0;
-    final span = toFloat(satSub(_end(id), _start(id))) * width / 5200.0;
+    final start = toFloat(satAdd(3000, _start(id))) * viewport.width / 5200.0;
+    final span = toFloat(satSub(_end(id), _start(id))) * viewport.width / 5200.0;
     final w = span < 10.0 ? 10.0 : span;
     final color = wonder.id == 6 ? 0xFF864343 : wonder.fgColor;
     final selected = wonder.id == id;
@@ -43,7 +42,7 @@ class WonderTimeline {
   Widget _range() {
     final start = _start(wonder.id);
     final date = '${_year(start)} to ${_year(_end(wonder.id))}';
-    final style = TextStyle(fontFamily: 'Raleway', fontSize: width < 370.0 ? 12.0 : 15.0, color: AppColors.accent2);
+    final style = TextStyle(fontFamily: 'Raleway', fontSize: viewport.width < 370.0 ? 12.0 : 15.0, color: AppColors.accent2);
     return Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 14.0, children: [
       Text(date, style: style),
       Container(width: 4.0, height: 4.0, decoration: BoxDecoration(
@@ -56,7 +55,7 @@ class WonderTimeline {
     final span = h < 245.0 ? h * .76 : 200.0;
     final path = 'assets/images/${wonder.folder}/3.0x/flattened.jpg';
     final fade = h < 200.0 ? h : 200.0;
-    return placed((width - span) * .5, 0.0, span, h, ClipRRect(
+    return placed((viewport.width - span) * .5, 0.0, span, h, ClipRRect(
       borderRadius: BorderRadius.vertical(top: Radius.circular(span * .5)),
       child: Stack(fit: StackFit.expand, children: [
         Image.asset(path, width: span, height: h, fit: BoxFit.cover, alignment: Alignment(0.0, -.5)),
@@ -67,7 +66,7 @@ class WonderTimeline {
 
   Widget _line(String label, double bottom, double font, {String prefix = ''}) {
     final style = TextStyle(fontFamily: 'Yeseva', fontSize: font, height: 1.0, color: AppColors.offWhite);
-    return placed(0.0, bottom - font, width, font * 1.18, Center(child: RichText(
+    return placed(0.0, bottom - font, viewport.width, font * 1.18, Center(child: RichText(
       textAlign: TextAlign.center, text: TextSpan(style: style, children: [
         if (prefix != '') TextSpan(text: prefix, style: TextStyle(
           fontFamily: 'Yeseva', fontSize: font * .36, color: AppColors.offWhite)),
@@ -77,7 +76,7 @@ class WonderTimeline {
   }
 
   List<Widget> _title(double h) {
-    final size = width < 365.0 ? width / 6.8 : 54.0;
+    final size = viewport.width < 365.0 ? viewport.width / 6.8 : 54.0;
     final font = h < 182.0 ? h * .24 : size;
     final above = h - font * .93;
     return switch (wonder.id) {
@@ -91,7 +90,7 @@ class WonderTimeline {
     };
   }
 
-  double headerHeight() => height * .55;
+  double headerHeight() => viewport.height * .55;
 
   Widget header() {
     final h = headerHeight() - 104.0;
@@ -100,7 +99,7 @@ class WonderTimeline {
       _track(4, h + 12.0), _track(6, h + 12.0), _track(3, h + 12.0),
       _track(2, h + 31.5), _track(5, h + 31.5),
       _track(1, h + 51.0), _track(0, h + 51.0), _track(7, h + 51.0),
-      placed(0.0, h + 71.0, width, 22.0, _range()),
+      placed(0.0, h + 71.0, viewport.width, 22.0, _range()),
     ]);
   }
 
