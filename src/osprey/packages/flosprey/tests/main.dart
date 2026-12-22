@@ -118,6 +118,9 @@ class _ShapedState extends State<Shaped> {
     'moved' => Transform.translate(offset: const Offset(0.0, 100.0), child: button),
     'flat' => Transform.scale(scale: 0.0, child: button),
     'clipped' => SizedBox(width: 100.0, height: 40.0, child: ClipRect(child: Transform.translate(offset: const Offset(0.0, 30.0), child: button))),
+    'rounded' => ClipRRect(borderRadius: BorderRadius.circular(20.0), child: button),
+    'tab' => ClipRRect(borderRadius: const BorderRadius.only(topLeft: Radius.circular(20.0)), child: button),
+    'oval' => ClipOval(child: button),
     _ => button,
   };
 
@@ -154,12 +157,14 @@ _tapAt(app, x, y) {
   return _frame();
 }
 
-/// The count after a tap at each place in turn: the middle, near a side, above, low in, below and far below the button.
+/// The count after a tap at each place in turn: the middle, near a side, above, low in, below and far below the button,
+/// then just inside each corner of its box.
 _shapedTaps(shape) {
   final app = Shaped(shape);
   setSurface(const Size(393.0, 852.0));
   runApp(app);
-  final places = [Offset(196.5, 40.0), Offset(156.5, 40.0), Offset(196.5, 5.0), Offset(196.5, 55.0), Offset(196.5, 75.0), Offset(196.5, 140.0)];
+  final places = [Offset(196.5, 40.0), Offset(156.5, 40.0), Offset(196.5, 5.0), Offset(196.5, 55.0), Offset(196.5, 75.0), Offset(196.5, 140.0),
+    Offset(149.5, 22.0), Offset(243.5, 22.0), Offset(149.5, 58.0), Offset(243.5, 58.0)];
   return foldList(places, '[$shape', (acc, at) {
     final _ = _tapAt(app, at.dx, at.dy);
     return '$acc ${_inked((run, _size, _argb) => run.text)}';
@@ -353,7 +358,7 @@ main() {
     print('styles: ${_inked((run, size, argb) => '[${run.text} $size/$argb/${run.weight}]')}');
     // A tap lands where the button is drawn, never where it would have been without its shape, or where it is cut off.
     // The count is 20.0 tall, so the unshaped button is at (146.5, 20.0), 100.0 by 40.0.
-    final taps = foldList(['plain', 'half', 'turned', 'moved', 'flat', 'clipped'], '', (acc, shape) => '$acc${_shapedTaps(shape)}');
+    final taps = foldList(['plain', 'half', 'turned', 'moved', 'flat', 'clipped', 'rounded', 'tab', 'oval'], '', (acc, shape) => '$acc${_shapedTaps(shape)}');
     print('shaped: $taps');
   });
 }

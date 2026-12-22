@@ -67,6 +67,8 @@ static FerroStatus drag(bool moving) {
 static FerroStatus text_input(__unused void *data, FerroHandle object, int32_t kind) {
     if (kind == FERRO_INPUT_TEXT) return queue_keyboard(object, ferro_event_text(), true);
     if (kind == FERRO_INPUT_LOST_FOCUS) return queue_keyboard(object, "Blur", false);
+    // FerroUI raises a release before the capture it ends, or every tap would be lost here. Read at 756c8a3d
+    // (scripts/ferroui-capi-version) in src/FerroUI.Base/input/{touch,mouse}_device.rs: check it again when the pin moves.
     if (kind == FERRO_INPUT_CAPTURE_LOST && gesture_cancel(&gesture) == GESTURE_END) return drag(false);
     return FERRO_OK;
 }

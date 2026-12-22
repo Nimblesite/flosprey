@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -245,8 +246,48 @@ class CiContract(unittest.TestCase):
         self.assertRegex(jobs["test-suites"], r"runner\.os == 'macOS'\n        run: python3 scripts/test\.py .*--group upstream")
         self.assertIn("--group upstream", jobs["test-upstream"])
         reference = jobs["test-fidelity-reference"]
-        self.assertIn("needs.build.outputs.reference == 'true' && 'ubuntu-latest' || 'macos-latest'", reference)
+        self.assertIn("needs.find-reference.outputs.drawn == 'true' && 'ubuntu-latest' || 'macos-latest'", reference)
         self.assertRegex(reference, r"frames\.outputs\.cache-hit != 'true'\n        run: .*make _stock-flutter-fidelity")
+
+    def test_only_macos_draws_or_keeps_reference_frames(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        jobs = workflow_jobs(text)
+        reference = jobs["test-fidelity-reference"]
+        restore = reference.split("id: frames\n", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("uses: actions/cache/restore@", restore)
+        self.assertIn("fail-on-cache-miss: ${{ runner.os != 'macOS' }}", restore)
+        keep = r"if: runner\.os == 'macOS' && steps\.frames\.outputs\.cache-hit != 'true'\n        uses: actions/cache/save@"
+        self.assertRegex(reference, keep)
+        self.assertEqual(text.count("key: *reference-key"), 2)
+        self.assertNotIn("matrix", jobs["find-reference"])
+        drawn = subprocess.run(
+            ["bash", "scripts/stock-flutter/fidelity.sh"],
+            cwd=test.ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "PATH": f"{self.fake_uname()}:{os.environ['PATH']}"},
+        )
+        self.assertEqual(drawn.returncode, 1)
+        self.assertIn("only on macOS", drawn.stderr)
+
+    def fake_uname(self) -> str:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        uname = Path(folder.name) / "uname"
+        uname.write_text("#!/bin/sh\necho Linux\n", encoding="utf-8")
+        uname.chmod(0o755)
+        return folder.name
+
+    def test_one_flutter_version_names_the_clone_and_every_cache(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        version = re.search(r'(?m)^  FLUTTER_VERSION: "(.+)"$', text).group(1)
+        self.assertEqual(text.count(version), 1)
+        self.assertEqual(re.findall(r"ref: (refs/tags/.*)", text), ["refs/tags/${{ env.FLUTTER_VERSION }}"] * 2)
+        keys = re.findall(r"(?:flutter-sdk|fidelity-reference)-.*", text)
+        self.assertTrue(keys)
+        for key in keys:
+            self.assertIn("${{ env.FLUTTER_VERSION }}", key)
 
 
 class EditorGate(unittest.TestCase):

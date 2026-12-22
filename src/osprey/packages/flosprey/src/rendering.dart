@@ -1798,10 +1798,32 @@ Offset childPointer(RenderNode node, double x, double y, Offset p) => switch (no
     _NodeTransform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al) =>
       _unmapped(_transformLayer(sx, sy, tx, ty, a, al, x, y, node.size), p),
     _NodeOpacity(opacity: _) => p,
-    _ => _covers(node.size, x, y, p) ? p : _nowhere(),
+    _NodeClipRect() => _covers(node.size, x, y, p) ? p : _nowhere(),
+    _NodeClipRRect(borderRadius: final br) => _covers(node.size, x, y, p) && _insideCorner(node.size, br, p.dx - x, p.dy - y) ? p : _nowhere(),
+    _NodeClipOval() => _insideOval(node.size, p.dx - x, p.dy - y) ? p : _nowhere(),
   },
   null => p,
 };
+
+/// Whether `(px, py)`, inside a box of `size`, is within the round of the corner it is nearest to.
+bool _insideCorner(Size size, BorderRadius radii, double px, double py) {
+  final left = px * 2.0 < size.width;
+  final asked = py * 2.0 < size.height ? (left ? radii.topLeft : radii.topRight) : (left ? radii.bottomLeft : radii.bottomRight);
+  final most = min(size.width, size.height) * 0.5;
+  final r = asked.x < most ? asked.x : most;
+  final dx = r - (left ? px : size.width - px);
+  final dy = r - (py * 2.0 < size.height ? py : size.height - py);
+  return dx <= 0.0 || dy <= 0.0 || dx * dx + dy * dy <= r * r;
+}
+
+bool _insideOval(Size size, double px, double py) {
+  final rx = size.width * 0.5;
+  final ry = size.height * 0.5;
+  if (rx <= 0.0 || ry <= 0.0) return false;
+  final dx = (px - rx) / rx;
+  final dy = (py - ry) / ry;
+  return dx * dx + dy * dy <= 1.0;
+}
 
 Offset _unmapped(CanvasLayer m, Offset p) {
   final det = m.a * m.d - m.b * m.c;

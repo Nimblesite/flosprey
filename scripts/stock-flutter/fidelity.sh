@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/stock-flutter/banner.sh
+[[ "$(uname)" == Darwin ]] || { echo "The reference frames are drawn with CoreText, so only on macOS." >&2; exit 1; }
 here=$PWD
 out=$here/target/fidelity
 flutter=${FLUTTER:-flutter}

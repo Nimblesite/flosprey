@@ -3,7 +3,7 @@ name: CI
 # This repository builds from this checkout alone with released tools [REPO-SPLIT]: the compiler at scripts/osprey-version
 
 # Three distinct phases with caching:
-#   Phase 1: build (cache verified compiler + packages per OS, FerroUI C ABI and native host on macOS) || analyze (lint, vendored upstreams, deslop, static checks)
+#   Phase 1: find-reference || build (cache verified compiler + packages per OS, FerroUI C ABI and native host on macOS) || analyze (lint, vendored upstreams, deslop, static checks)
 #   Phase 2: test-suites (GC w/ coverage + ARC + Bookstore), test-upstream (50 vendored suites), test-reference (⚠️ stock Flutter SDK, quarantined in scripts/stock-flutter/), test-fidelity (FerroUI C ABI vs Stock Flutter, macOS)
 #   Phase 3: coverage (merged line coverage ratchet against scripts/coverage-thresholds.json; runs no tests)
 # `CI` is the one required check and depends on every job across all phases.
@@ -20,6 +20,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Stock Flutter, in the clone and in every key that caches it or what it drew.
+  FLUTTER_VERSION: "3.47.4"
+
 jobs:
   # ── Phase 1: Build, Analyze & Cache Build ────────────────────────────────────
   build:
@@ -31,8 +35,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A cold FerroUI C ABI cache compiles FerroUI and Skia, over 15 min, once per pin in scripts/ferroui-capi-version.
     timeout-minutes: 40
-    outputs:
-      reference: ${{ steps.reference.outputs.cache-hit }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,16 +55,6 @@ jobs:
         with:
           path: ~/.cache/osprey/ferroui-capi
           key: ferroui-capi-${{ runner.os }}-${{ hashFiles('scripts/ferroui-capi-version', 'scripts/fetch-ferroui-capi.sh') }}
-      # The stock Flutter frames change only with these files, so a macOS runner draws them once per change.
-      - name: Look for drawn Stock Flutter reference frames
-        id: reference
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          lookup-only: true
-          path: &reference-path |
-            target/fidelity/*.flutter.png
-            target/fidelity/fonts
-          key: &reference-key fidelity-reference-3.47.4-${{ hashFiles('scripts/stock-flutter/fidelity.sh', 'scripts/stock-flutter/fidelity-project/**', 'scripts/fidelity/fixtures.txt', 'scripts/fidelity/frame/fixtures/**', 'src/osprey/examples/flosprey_wonderous/assets/**') }}
       - name: Fetch and verify compiler and registry packages
         run: make _setup
       - name: Warm deslop binary cache on Linux
@@ -80,6 +72,26 @@ jobs:
       - name: Build the native host over FerroUI's C ABI on macOS
         if: runner.os == 'macOS'
         run: make _host
+
+  # Which runner test-fidelity-reference needs, asked once: a matrix job would write this output twice.
+  find-reference:
+    name: "Phase 1: Find Drawn Reference Frames"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      drawn: ${{ steps.reference.outputs.cache-hit }}
+    steps:
+      - *checkout
+      # The stock Flutter frames change only with these files, so a macOS runner draws them once per change.
+      - name: Look for drawn Stock Flutter reference frames
+        id: reference
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: &reference-path |
+            target/fidelity/*.flutter.png
+            target/fidelity/fonts
+          key: &reference-key fidelity-reference-${{ env.FLUTTER_VERSION }}-${{ hashFiles('scripts/stock-flutter/fidelity.sh', 'scripts/stock-flutter/fidelity-project/**', 'scripts/fidelity/fixtures.txt', 'scripts/fidelity/frame/fixtures/**', 'src/osprey/examples/flosprey_wonderous/assets/**') }}
 
   analyze:
     name: "Phase 1: Analyze"
@@ -169,15 +181,15 @@ jobs:
           path: |
             target/flutter-sdk
             ~/.pub-cache
-          key: flutter-sdk-${{ runner.os }}-3.47.4-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
+          key: flutter-sdk-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-d3dd271d-${{ hashFiles('src/osprey/examples/bookstore/pubspec.lock') }}
           restore-keys: |
-            flutter-sdk-${{ runner.os }}-3.47.4-d3dd271d-
+            flutter-sdk-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-d3dd271d-
       - name: Clone Stock Flutter SDK on cache miss
         if: steps.flutter-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: flutter/flutter
-          ref: refs/tags/3.47.4
+          ref: refs/tags/${{ env.FLUTTER_VERSION }}
           path: target/flutter-sdk
           filter: blob:none
           persist-credentials: false
@@ -200,18 +212,20 @@ jobs:
 
   test-fidelity-reference:
     name: "Phase 2: ⚠️ Fidelity Reference (Stock Flutter macOS, NOT Osprey)"
-    needs: build
+    needs: [build, find-reference]
     # Drawn frames need no macOS runner: this job then only hands them to the gate.
-    runs-on: ${{ needs.build.outputs.reference == 'true' && 'ubuntu-latest' || 'macos-latest' }}
+    runs-on: ${{ needs.find-reference.outputs.drawn == 'true' && 'ubuntu-latest' || 'macos-latest' }}
     timeout-minutes: 15
     steps:
       - *checkout
+      # Only macOS may draw them, so on Linux frames that have gone since find-reference saw them fail the job.
       - name: Restore drawn frames
         id: frames
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: *reference-path
           key: *reference-key
+          fail-on-cache-miss: ${{ runner.os != 'macOS' }}
       - name: Cache Stock Flutter SDK and pub cache on macOS
         id: flutter-cache
         if: steps.frames.outputs.cache-hit != 'true'
@@ -220,21 +234,27 @@ jobs:
           path: |
             target/flutter-sdk
             ~/.pub-cache
-          key: flutter-sdk-${{ runner.os }}-3.47.4-${{ hashFiles('scripts/stock-flutter/fidelity-project/pubspec.yaml') }}
+          key: flutter-sdk-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('scripts/stock-flutter/fidelity-project/pubspec.yaml') }}
           restore-keys: |
-            flutter-sdk-${{ runner.os }}-3.47.4-
+            flutter-sdk-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       - name: Clone Stock Flutter SDK on cache miss
         if: steps.frames.outputs.cache-hit != 'true' && steps.flutter-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: flutter/flutter
-          ref: refs/tags/3.47.4
+          ref: refs/tags/${{ env.FLUTTER_VERSION }}
           path: target/flutter-sdk
           filter: blob:none
           persist-credentials: false
       - name: Draw Stock Flutter reference frames (CoreText unhinted outlines)
         if: steps.frames.outputs.cache-hit != 'true'
         run: FLUTTER="$GITHUB_WORKSPACE/target/flutter-sdk/bin/flutter" make _stock-flutter-fidelity
+      - name: Keep the frames macOS drew
+        if: runner.os == 'macOS' && steps.frames.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *reference-path
+          key: *reference-key
       - name: Upload Stock Flutter reference frames and Material fonts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -313,7 +333,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [build, analyze, test-suites, test-upstream, test-wasm, test-reference, test-fidelity-reference, test-fidelity, coverage]
+    needs: [build, find-reference, analyze, test-suites, test-upstream, test-wasm, test-reference, test-fidelity-reference, test-fidelity, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
