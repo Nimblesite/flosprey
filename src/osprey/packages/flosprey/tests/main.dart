@@ -171,6 +171,19 @@ _shapedTaps(shape) {
   }) + ']';
 }
 
+/// Where a 300.0 long flex puts its children, and what it reports.
+_flexed(MainAxisAlignment alignment, double spacing, bool vertical, List<Widget> children) {
+  final root = runAppWithSize(Center(child: SizedBox(width: 300.0, height: 300.0, child: Flex(
+    direction: vertical ? Axis.vertical : Axis.horizontal,
+    mainAxisAlignment: alignment, spacing: spacing, children: children,
+  ))), const Size(800.0, 600.0)).root;
+  return '${_flexSpots(root, vertical)}${firstLayoutError(root)}';
+}
+
+_flexSpots(RenderNode node, bool vertical) => node.kind == 'Flex'
+    ? foldList(node.children, '', (acc, c) => '$acc${vertical ? c.offset.dy : c.offset.dx}+${vertical ? c.size.height : c.size.width} ')
+    : foldList(node.children, '', (acc, c) => '$acc${_flexSpots(c, vertical)}');
+
 main() {
   withEstimatedText(() {
     final app = CounterApp(count: 3);
@@ -360,5 +373,24 @@ main() {
     // The count is 20.0 tall, so the unshaped button is at (146.5, 20.0), 100.0 by 40.0.
     final taps = foldList(['plain', 'half', 'turned', 'moved', 'flat', 'clipped', 'rounded', 'tab', 'oval'], '', (acc, shape) => '$acc${_shapedTaps(shape)}');
     print('shaped: $taps');
+    // How the room left over is shared, for no child, one and three, along both axes.
+    const box = SizedBox(width: 50.0, height: 50.0);
+    for (final alignment in [MainAxisAlignment.start, MainAxisAlignment.center, MainAxisAlignment.end, MainAxisAlignment.spaceBetween, MainAxisAlignment.spaceAround, MainAxisAlignment.spaceEvenly]) {
+      print('${mainAxisName(alignment)}: [${_flexed(alignment, 0.0, true, [])}][${_flexed(alignment, 10.0, false, [box])}][${_flexed(alignment, 0.0, true, [box, box, box])}][${_flexed(alignment, 15.0, false, [box, box, box])}]');
+    }
+    // Children too long for the flex are reported, and a rounding error is not.
+    for (final spacing in [75.0, 75.0000000000001, 75.25, 79.0, 100.0]) {
+      print('spacing $spacing: ${_flexed(MainAxisAlignment.center, spacing, true, [box, box, box])}| ${_flexed(MainAxisAlignment.center, spacing, false, [box, box, box])}');
+    }
+    // A child whose flex is 0 keeps its own size, and one that fills endless room is reported.
+    print('flex: ${_flexed(MainAxisAlignment.start, 0.0, true, [Flexible(flex: 0, child: box), Expanded(child: box), Expanded(flex: 0, child: box), Flexible(flex: 4, child: box)])}');
+    for (final child in <Widget>[Expanded(child: box), Flexible(child: box), Expanded(flex: 0, child: box), box]) {
+      for (final size in [MainAxisSize.max, MainAxisSize.min]) {
+        final down = _flexed(MainAxisAlignment.start, 0.0, true, [Column(mainAxisSize: size, children: [child])]);
+        final along = _flexed(MainAxisAlignment.start, 0.0, false, [Row(mainAxisSize: size, children: [child])]);
+        print('unbounded: ${contains(down, 'height constraints are unbounded')} ${contains(along, 'width constraints are unbounded')}');
+      }
+    }
+    print(_flexed(MainAxisAlignment.start, 0.0, true, [Column(children: [Expanded(child: box)])]));
   });
 }

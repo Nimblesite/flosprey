@@ -3,7 +3,7 @@
   "projects": {
     "flosprey": {
       "path": "src/osprey/packages/flosprey/src",
-      "threshold": 68.5
+      "threshold": 69.0
     },
     "flosprey_calculator": {
       "path": "src/osprey/examples/flosprey_calculator/src",
@@ -16,6 +16,10 @@
     "flosprey_stopwatch": {
       "path": "src/osprey/examples/flosprey_stopwatch/src",
       "threshold": 77.0
+    },
+    "flosprey_test": {
+      "path": "src/osprey/packages/flosprey_test/src",
+      "threshold": 78.0
     },
     "flosprey_todo": {
       "path": "src/osprey/examples/flosprey_todo/src",
@@ -42,10 +46,6 @@
     "dart_ui": {
       "path": "src/osprey/packages/dart_ui/lib",
       "reason": "FLUTTER-DIRECT-PORT: Flutter's verbatim dart:ui does not compile yet (osprey#758)"
-    },
-    "flosprey_test": {
-      "path": "src/osprey/packages/flosprey_test/src",
-      "reason": "FLAVOR-DART-STATIC-TYPES: Option==String and field access on any in finders.dart block compilation"
     },
     "url_launcher": {
       "path": "src/osprey/packages/url_launcher/src",

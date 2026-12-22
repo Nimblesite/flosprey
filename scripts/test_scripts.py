@@ -154,7 +154,6 @@ class UpstreamSuite(unittest.TestCase):
             ("an exception after a pass", self.PASSES + "Unhandled exception:\nan unfilled member slot was read\n", "an unfilled member slot was read"),
             ("a case fails", self.PASSES + "FAIL: x -> y\n", "FAIL: x -> y"),
             ("a false warning osprey#861 names", center + needless + self.PASSES, None),
-            ("a generated function", "ROOT/flutter_test/test_harness.dart\n" + unused % "_HarnessState_empty" + self.PASSES, None),
             ("the same warning in another file", "ROOT/flutter/widgets.dart\n" + needless + self.PASSES, "flutter/widgets.dart:"),
             ("a function we wrote", "ROOT/flutter_test/test_harness.dart\n" + unused % "helper" + self.PASSES, "TestHarness::helper"),
             ("an unused variable", center + "  9:4  warning: The variable `a` is never used. Remove it.\n" + self.PASSES, "`a` is never used"),

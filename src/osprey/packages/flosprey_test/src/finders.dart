@@ -150,10 +150,13 @@ bool _matchesTextExact(RenderNode candidate, String expected) =>
       _ => false,
     };
 
+/// Whether [text] contains [part]. `flutter_test.dart` cannot ask itself: its `contains` matcher hides `String.contains`.
+bool includesText(String text, String part) => text.contains(part);
+
 /// Mirrors Flutter's `find.textContaining` matching `Text.data` directly on `candidate.widget`.
 bool _matchesTextContains(RenderNode candidate, String part) =>
     switch (candidate.widget) {
-      Text(data: final data, style: _, textDirection: _, overflow: _, textAlign: _, softWrap: _) => contains(data, part),
+      Text(data: final data, style: _, textDirection: _, overflow: _, textAlign: _, softWrap: _) => includesText(data, part),
       _ => false,
     };
 
