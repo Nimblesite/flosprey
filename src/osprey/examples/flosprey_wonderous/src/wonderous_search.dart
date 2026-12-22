@@ -125,7 +125,7 @@ class ArtifactSearch {
   final String query;
   final int start;
   final int end;
-  final double scroll;
+  final ScrollController scroll;
   final bool suggestions;
   final double rangeProgress;
   final bool chinese;
@@ -179,8 +179,11 @@ class ArtifactSearch {
   Widget _grid(List<ArtifactIndexEntry> items, double top) {
     final span = (size.width - 44.0) * .5;
     final height = size.height - top - _panelHeight * rangeProgress;
-    final limit = toFloat((toFloat(listLength(items)) * .5).ceil()) * _resultPitch - height;
-    final offset = limit < 0.0 ? 0.0 : (scroll > limit ? limit : scroll);
+    final overflow = toFloat((toFloat(listLength(items)) * .5).ceil()) * _resultPitch - height;
+    final limit = overflow < 0.0 ? 0.0 : overflow;
+    final asked = scroll.initialScrollOffset;
+    final offset = asked > limit ? limit : asked;
+    scroll.onAttach?.call(ScrollPosition(pixels: offset, maxScrollExtent: limit));
     final first = (offset / _resultPitch).floor();
     return placed(16.0, top, size.width - 32.0, height, ClipRect(child: Stack(children: [
       for (final i in [0, 1, 2, 3, 4, 5, 6]) placed(0.0, toFloat(satAdd(first, i)) * _resultPitch - offset,

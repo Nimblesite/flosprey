@@ -84,6 +84,55 @@ _countNodes(RenderNode node) {
   return foldList(node.children, 1, (acc, child) => satAdd(acc, _countNodes(child)));
 }
 
+/// Each text the frame draws, as `show` writes it.
+_inked(show) {
+  final runs = mapDrawOps(
+    frameOps(),
+    (_x, _y, _w, _h, _r, _c, _d) => '',
+    (_x, _y, _w, _h, _r, _sw, _c, _d) => '',
+    (_x, _y, _w, _h, _r, _e, _c, _d) => '',
+    (_cx, _cy, _r, _c, _d) => '',
+    (run, _x, _y, size, argb, _d) => show(run, size, argb),
+    (_img, _x, _y, _w, _h, _op, _d) => '',
+    (_g, _x, _y, _w, _h, _r, _d) => '',
+    (_l, _d) => '',
+  );
+  return foldList(runs, '', (acc, run) => '$acc$run');
+}
+
+/// A button in a shape: scaled to half, turned a quarter, moved, flattened, clipped, or as it is.
+class Shaped extends StatefulWidget {
+  final String shape;
+  const Shaped(this.shape);
+
+  @override
+  State<Shaped> createState() => _ShapedState();
+}
+
+class _ShapedState extends State<Shaped> {
+  int taps = 0;
+
+  Widget _shaped(Widget button) => switch (widget.shape) {
+    'half' => Transform.scale(scale: 0.5, child: button),
+    'turned' => Transform.rotate(angle: 1.5707963267948966, child: button),
+    'moved' => Transform.translate(offset: const Offset(0.0, 100.0), child: button),
+    'flat' => Transform.scale(scale: 0.0, child: button),
+    'clipped' => SizedBox(width: 100.0, height: 40.0, child: ClipRect(child: Transform.translate(offset: const Offset(0.0, 30.0), child: button))),
+    'rounded' => ClipRRect(borderRadius: BorderRadius.circular(20.0), child: button),
+    'tab' => ClipRRect(borderRadius: const BorderRadius.only(topLeft: Radius.circular(20.0)), child: button),
+    'oval' => ClipOval(child: button),
+    _ => button,
+  };
+
+  @override
+  Widget build(BuildContext _context) {
+    return MaterialApp(home: Column(children: [
+      Text('$taps'),
+      _shaped(GestureDetector(onTap: () { setState(() { taps = satAdd(taps, 1); }); }, child: const SizedBox(width: 100.0, height: 40.0))),
+    ]));
+  }
+}
+
 /// The frame `runApp` last painted: its text runs, and where each box sits.
 _frame() {
   final shapes = mapDrawOps(
@@ -106,6 +155,20 @@ _tapAt(app, x, y) {
   runApp(app);
   setPointer(false, 0.0, 0.0);
   return _frame();
+}
+
+/// The count after a tap at each place in turn: the middle, near a side, above, low in, below and far below the button,
+/// then just inside each corner of its box.
+_shapedTaps(shape) {
+  final app = Shaped(shape);
+  setSurface(const Size(393.0, 852.0));
+  runApp(app);
+  final places = [Offset(196.5, 40.0), Offset(156.5, 40.0), Offset(196.5, 5.0), Offset(196.5, 55.0), Offset(196.5, 75.0), Offset(196.5, 140.0),
+    Offset(149.5, 22.0), Offset(243.5, 22.0), Offset(149.5, 58.0), Offset(243.5, 58.0)];
+  return foldList(places, '[$shape', (acc, at) {
+    final _ = _tapAt(app, at.dx, at.dy);
+    return '$acc ${_inked((run, _size, _argb) => run.text)}';
+  }) + ']';
 }
 
 main() {
@@ -268,5 +331,34 @@ main() {
       ),
     ));
     print('timeline: ${_frame()}');
+    // What a style leaves out comes from the span around it, then from the bar, button or page it is on.
+    const heavy = TextStyle(fontWeight: FontWeight.w700);
+    runApp(MaterialApp(home: Scaffold(
+      appBar: AppBar(title: const Text('title', style: TextStyle(fontSize: 10.0))),
+      body: Column(children: [
+        RichText(text: const TextSpan(
+          style: TextStyle(fontSize: 32.0, color: Colors.white, fontWeight: FontWeight.w700),
+          children: [
+            TextSpan(text: 'all'),
+            TextSpan(text: 'size', style: TextStyle(fontSize: 16.0)),
+            TextSpan(text: 'color', style: TextStyle(color: 0xFFFF0000), children: [
+              TextSpan(text: 'weight', style: TextStyle(weight: 300)),
+            ]),
+          ],
+        )),
+        const Text('default'),
+        ElevatedButton(onPressed: () {}, child: const Text('button', style: TextStyle(fontSize: 9.0))),
+        const Text('small', style: TextStyle(fontSize: 10.0)),
+        const Text('red', style: TextStyle(color: 0xFFFF0000)),
+        Text('copied', style: heavy.copyWith(weight: 300)),
+        Text('kept', style: heavy.copyWith(fontSize: 12.0)),
+        Text('black', style: heavy.copyWith(fontWeight: FontWeight.w900)),
+      ]),
+    )));
+    print('styles: ${_inked((run, size, argb) => '[${run.text} $size/$argb/${run.weight}]')}');
+    // A tap lands where the button is drawn, never where it would have been without its shape, or where it is cut off.
+    // The count is 20.0 tall, so the unshaped button is at (146.5, 20.0), 100.0 by 40.0.
+    final taps = foldList(['plain', 'half', 'turned', 'moved', 'flat', 'clipped', 'rounded', 'tab', 'oval'], '', (acc, shape) => '$acc${_shapedTaps(shape)}');
+    print('shaped: $taps');
   });
 }

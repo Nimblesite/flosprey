@@ -294,24 +294,14 @@ BuildContext _withIconColor(BuildContext ctx, int color) =>
     Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: color);
 
 /// `style` with what it leaves unset taken from the default text style, as Flutter merges an inherited style.
-TextStyle _mergedStyle(TextStyle style, BuildContext ctx) {
-  final inherited = ctx.textStyle ?? defaultTextStyle();
-  return TextStyle(
-    fontSize: style.fontSize,
-    color: style.color,
-    weight: style.weight,
-    fontWeight: style.fontWeight,
-    fontFamily: style.fontFamily ?? inherited.fontFamily,
-    letterSpacing: style.letterSpacing ?? inherited.letterSpacing,
-    height: style.height ?? inherited.height,
-    leadingDistribution: style.leadingDistribution ?? inherited.leadingDistribution,
-    shadows: style.shadows ?? inherited.shadows,
-  );
-}
+TextStyle _mergedStyle(TextStyle? style, BuildContext ctx) =>
+    defaultTextStyle().merge(ctx.textStyle).merge(style);
+
+double _sizeOf(TextStyle s) => s.fontSize ?? 14.0;
 
 /// The metrics of `text` set in `s` with `spacing` after each glyph, from the host's text engine.
 TextMetrics _textMetrics(String text, TextStyle s, double spacing, BuildContext ctx) =>
-    (ctx.measure ?? estimateTextMetrics)(text, s.fontFamily ?? 'Roboto', s.weight, s.fontSize, spacing);
+    (ctx.measure ?? estimateTextMetrics)(text, s.fontFamily ?? 'Roboto', s.weight ?? 400, _sizeOf(s), spacing);
 
 /// One line of `text` set in `s` as the node of `w`, `kind`, in a box at most as large as `constraints` allow.
 RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spacing, BuildContext ctx, BoxConstraints constraints) {
@@ -320,9 +310,9 @@ RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spac
     widget: w,
     kind: kind,
     size: constrainSize(constraints, Size(width: line.width, height: line.height)),
-    color: s.color,
-    fontSize: s.fontSize,
-    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight, letterSpacing: spacing, baseline: line.baseline),
+    color: s.color ?? Colors.black,
+    fontSize: _sizeOf(s),
+    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight ?? 400, letterSpacing: spacing, baseline: line.baseline),
     textShadows: s.shadows ?? const [],
   );
 }
@@ -407,7 +397,7 @@ RenderNode _layoutWrappedText(
     kind: 'Text',
     size: constrainSize(constraints, Size(width: boxW, height: _sumHeight(lineNodes))),
     color: Colors.transparent,
-    fontSize: s.fontSize,
+    fontSize: _sizeOf(s),
     children: placed,
   );
 }
@@ -436,10 +426,7 @@ RenderNode _layoutText(
   BuildContext ctx,
   BoxConstraints constraints,
 ) {
-  final s = switch (style) {
-    Some(value: final own) => _mergedStyle(own, ctx),
-    null => ctx.textStyle ?? defaultTextStyle(),
-  };
+  final s = _mergedStyle(style, ctx);
   final spacing = s.letterSpacing ?? 0.0;
   final wide = _textMetrics(data, s, spacing, ctx).width > constraints.maxWidth;
   if (overflow == TextOverflow.ellipsis && wide) {
@@ -469,23 +456,8 @@ class _PlacedRowAcc {
   const _PlacedRowAcc(this.nodes, this.x);
 }
 
-TextStyle _mergeSpanStyle(TextStyle parent, TextStyle? own) => switch (own) {
-  Some(value: final s) => TextStyle(
-    fontSize: s.fontSize,
-    color: s.color,
-    weight: s.weight,
-    fontWeight: s.fontWeight ?? parent.fontWeight,
-    fontFamily: s.fontFamily ?? parent.fontFamily,
-    letterSpacing: s.letterSpacing ?? parent.letterSpacing,
-    height: s.height ?? parent.height,
-    leadingDistribution: s.leadingDistribution ?? parent.leadingDistribution,
-    shadows: s.shadows ?? parent.shadows,
-  ),
-  null => parent,
-};
-
 List<_StyledPiece> _flattenSpan(TextSpan span, TextStyle inherited, List<_StyledPiece> acc) {
-  final style = _mergeSpanStyle(inherited, span.style);
+  final style = inherited.merge(span.style);
   final withOwn = switch (span.text) {
     Some(value: final t) => length(t) > 0 ? listAppend(acc, _StyledPiece(t, style)) : acc,
     null => acc,
@@ -606,8 +578,10 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
   final inner = _layoutOptional(child, ctx, BoxConstraints(minWidth: box.minWidth, maxWidth: box.maxWidth));
   final size = constrainSize(box, inner.size);
   final maxScroll = _max0(inner.size.height - size.height);
-  final requested = _max0((controller ?? const ScrollController()).initialScrollOffset);
+  final held = controller ?? const ScrollController();
+  final requested = _max0(held.initialScrollOffset);
   final pixels = requested > maxScroll ? maxScroll : requested;
+  held.onAttach?.call(ScrollPosition(pixels: pixels, maxScrollExtent: maxScroll));
   return RenderNode(widget: w, kind: 'SingleChildScrollView', size: size, layer: const _NodeClipRect(),
     children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
 }
@@ -1481,7 +1455,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutRichText(widget, ts, ta, ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
     Image(asset: final path, width: final w, height: final h, opacity: final op, color: final c, colorBlendMode: final bm, fit: final f, repeat: final rep, alignment: final al) =>
-      _layoutImage(widget, ImagePaint(path, c?.value ?? 0, _blendCode(bm ?? BlendMode.srcIn), _fitCode(f ?? BoxFit.fill), _repeatCode(rep), al.x, al.y), w, h, op, constraints),
+      _layoutImage(widget, ImagePaint(path, c?.value ?? 0, _blendCode(bm ?? BlendMode.srcIn), _fitCode(f ?? BoxFit.scaleDown), _repeatCode(rep), al.x, al.y), w, h, op, constraints),
     Opacity(opacity: final op, child: final ch) =>
       _layoutLayer(widget, 'Opacity', _NodeOpacity(_clampRange(op, 0.0, 1.0)), ch, ctx, constraints),
     ClipRect(clipBehavior: final cb, child: final ch) =>
@@ -1810,6 +1784,53 @@ CanvasLayer _transformLayer(
   final m21 = -sy * s;
   final m22 = sy * c;
   return CanvasLayer(4, m11, m12, m21, m22, px + tx - (m11 * px + m21 * py), py + ty - (m12 * px + m22 * py), 0.0, 0.0, 0);
+}
+
+Offset _nowhere() => const Offset(dx: -1000000000.0, dy: -1000000000.0);
+
+bool _covers(Size size, double x, double y, Offset p) =>
+    p.dx >= x && p.dx <= x + size.width && p.dy >= y && p.dy <= y + size.height;
+
+/// Where a pointer at `p` falls among the children of `node`, laid out at `(x, y)`: a clip keeps off what it hides, and
+/// a transform is undone, as in Flutter's `RenderTransform.hitTestChildren`.
+Offset childPointer(RenderNode node, double x, double y, Offset p) => switch (node.layer) {
+  Some(value: final layer) => switch (layer) {
+    _NodeTransform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al) =>
+      _unmapped(_transformLayer(sx, sy, tx, ty, a, al, x, y, node.size), p),
+    _NodeOpacity(opacity: _) => p,
+    _NodeClipRect() => _covers(node.size, x, y, p) ? p : _nowhere(),
+    _NodeClipRRect(borderRadius: final br) => _covers(node.size, x, y, p) && _insideCorner(node.size, br, p.dx - x, p.dy - y) ? p : _nowhere(),
+    _NodeClipOval() => _insideOval(node.size, p.dx - x, p.dy - y) ? p : _nowhere(),
+  },
+  null => p,
+};
+
+/// Whether `(px, py)`, inside a box of `size`, is within the round of the corner it is nearest to.
+bool _insideCorner(Size size, BorderRadius radii, double px, double py) {
+  final left = px * 2.0 < size.width;
+  final asked = py * 2.0 < size.height ? (left ? radii.topLeft : radii.topRight) : (left ? radii.bottomLeft : radii.bottomRight);
+  final most = min(size.width, size.height) * 0.5;
+  final r = asked.x < most ? asked.x : most;
+  final dx = r - (left ? px : size.width - px);
+  final dy = r - (py * 2.0 < size.height ? py : size.height - py);
+  return dx <= 0.0 || dy <= 0.0 || dx * dx + dy * dy <= r * r;
+}
+
+bool _insideOval(Size size, double px, double py) {
+  final rx = size.width * 0.5;
+  final ry = size.height * 0.5;
+  if (rx <= 0.0 || ry <= 0.0) return false;
+  final dx = (px - rx) / rx;
+  final dy = (py - ry) / ry;
+  return dx * dx + dy * dy <= 1.0;
+}
+
+Offset _unmapped(CanvasLayer m, Offset p) {
+  final det = m.a * m.d - m.b * m.c;
+  if (det == 0.0) return _nowhere();
+  final dx = p.dx - m.e;
+  final dy = p.dy - m.f;
+  return Offset(dx: (m.d * dx - m.c * dy) / det, dy: (m.a * dy - m.b * dx) / det);
 }
 
 List<DrawOp> _wrapLayer(RenderNode node, CanvasLayer push, double x, double y, List<DrawOp> acc) =>

@@ -196,16 +196,19 @@ class AppState extends State<WonderousApp> {
     selectedArtifact = 0;
   });
 
-  double _verticalScroll() {
+  ScrollController _verticalScroll() {
     final offset = eventScroll - dragOffset().dy;
-    final scroll = offset < 0.0 ? 0.0 : offset;
-    if (!isDragging()) eventScroll = scroll;
-    return scroll;
+    return ScrollController(initialScrollOffset: offset < 0.0 ? 0.0 : offset, onAttach: _scrolled);
+  }
+
+  /// Keeps the offset the page is drawn at, which stops at both of its ends.
+  void _scrolled(ScrollPosition position) {
+    if (!isDragging()) eventScroll = position.pixels;
   }
 
   Widget _editorialTab(WonderData w, Size size, double topInset) {
     return WonderEditorialScreen(
-      wonder: w, data: editorialFor(w.id, chinese: chinese), size: size, topInset: topInset, scroll: _verticalScroll(), chinese: chinese,
+      wonder: w, data: editorialFor(w.id, chinese: chinese), size: size, topInset: topInset, controller: _verticalScroll(), chinese: chinese,
       backButton: _roundCircle(2), collectibleCard: _hiddenItem(w.id, 0, 128.0),
     ).build();
   }
@@ -256,7 +259,7 @@ class AppState extends State<WonderousApp> {
   });
 
   Widget _museumObjectView(MuseumObject item, Size size) => museumObjectScreen(item, size, museumFullscreen,
-    museumFullscreen ? eventScroll : _verticalScroll(), chinese, _museumObjectBackAction,
+    _verticalScroll(), chinese, _museumObjectBackAction,
     (child) => GestureDetector(onTap: () => setState(() { museumFullscreen = item.hasImage; }), child: child));
   Widget _museumObjectAction(MuseumObject item, Widget child) =>
     GestureDetector(onTap: () => _openMuseumObject(item), child: child);
@@ -304,7 +307,7 @@ class AppState extends State<WonderousApp> {
       eventScroll = 0.0;
     }
     return ArtifactSearch(wonder, size, searchMatches, showSuggestions ? searchDraft : searchQuery,
-      bounds.start, bounds.end, showSuggestions || part != 0 ? eventScroll : _verticalScroll(), showSuggestions,
+      bounds.start, bounds.end, showSuggestions || part != 0 ? ScrollController(initialScrollOffset: eventScroll) : _verticalScroll(), showSuggestions,
       progress, chinese, (child) => GestureDetector(onTap: () => _browseMuseum(false), child: child),
       _searchTerm, _searchControl, _museumObjectAction).build();
   }

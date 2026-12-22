@@ -119,18 +119,18 @@ Widget _museumFact(String label, String value) => Column(
     Text(value, style: TextStyle(fontFamily: 'Raleway', fontSize: 16.0, color: AppColors.offWhite)),
   ]);
 
-Widget museumObjectScreen(MuseumObject item, Size size, bool fullscreen, double scroll, bool chinese,
+Widget museumObjectScreen(MuseumObject item, Size size, bool fullscreen, ScrollController scroll, bool chinese,
     Widget Function(Widget) close, Widget Function(Widget) zoom) => fullscreen
   ? Stack(fit: StackFit.expand, children: [
       museumImage(item, size.width, size.height, BoxFit.contain, chinese: chinese), museumBack(0.0, close, chinese: chinese),
     ])
   : museumDetails(item, size, 0.0, scroll, chinese, close, zoom);
 
-Widget museumDetails(MuseumObject item, Size size, double top, double scroll, bool chinese, Widget Function(Widget) close,
+Widget museumDetails(MuseumObject item, Size size, double top, ScrollController scroll, bool chinese, Widget Function(Widget) close,
     Widget Function(Widget) zoom) => Stack(fit: StackFit.expand, children: [
   Container(color: AppColors.black),
-  placed(24.0, top + 54.0, size.width - 48.0, size.height - top - 54.0, ClipRect(child:
-    Transform.translate(offset: Offset(0.0, -scroll), child: Column(
+  placed(24.0, top + 54.0, size.width - 48.0, size.height - top - 54.0, SingleChildScrollView(
+    controller: scroll, child: Column(mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start, spacing: 18.0, children: [
         zoom(museumImage(item, size.width - 48.0, size.height * .42, BoxFit.contain, chinese: chinese)),
         Text(item.title, style: TextStyle(fontFamily: 'Tenor', fontSize: 30.0, color: AppColors.offWhite)),
@@ -140,6 +140,6 @@ Widget museumDetails(MuseumObject item, Size size, double top, double scroll, bo
         if (item.classification != '') _museumFact(wonderCopy(chinese, 'Classification'), item.classification),
         Text(wonderCopy(chinese, 'The Metropolitan Museum of Art'),
           style: TextStyle(fontFamily: 'Raleway', fontSize: 13.0, color: AppColors.accent2)),
-      ])))),
+      ]))),
   museumBack(top, close, chinese: chinese),
 ]);
