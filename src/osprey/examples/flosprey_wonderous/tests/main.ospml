@@ -144,6 +144,8 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     // 5. Switch to Timeline tab via BottomNavigationBar: wonder events -> All 8 Wonders -> jump to Petra!
     timeline (),
     flutter_tap_tests::Expect ["2575", "2465", "443", "1925", "1979", "1990", "Prehistory", world] ["Wonder Era"] "all upstream Giza milestones",
+    flutter_tap_tests::Scroll -120.0 "1925" "events page holds its place",
+    flutter_tap_tests::Swipe 0.0 120.0,
     flutter_tap_tests::Tap world "switch to world era",
     flutter_tap_tests::Expect ["Global Timeline", "Prehistory"] [] "Giza start year on world timeline",
     flutter_tap_tests::TapAt 128.0 818.0 "seek to Petra on the timeline scrubber",
@@ -151,10 +153,14 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::TapAt 112.0 450.0 "open Petra from portrait track",
     flutter_tap_tests::Asset "assets/images/petra/2.0x/photo-1.jpg" "petra hero photo",
     flutter_tap_tests::Expect ["THE LOST CITY", factsAndHistory] ["REGION", "Claim"] "jumped to petra editorial",
+    flutter_tap_tests::Scroll -40.0 factsAndHistory "editorial page holds its place",
+    flutter_tap_tests::Swipe 0.0 40.0,
     flutter_tap_tests::TapAt 45.0 780.0 "return home from Petra",
     flutter_tap_tests::TapAt 44.0 75.0 "open menu again",
     flutter_tap_tests::Tap collectionAction "open collection again",
     flutter_tap_tests::Expect ["Collection", oneFound] ["This Wonder", "Discovered"] "collection keeps the discovered object",
+    flutter_tap_tests::Scroll -150.0 "Petra" "collection page holds its place",
+    flutter_tap_tests::Swipe 0.0 150.0,
     // Each page stops at its end, so a drag back from far past it moves the page at once.
     flutter_tap_tests::Swipe 0.0 -9000.0,
     flutter_tap_tests::Swipe 0.0 1700.0,
