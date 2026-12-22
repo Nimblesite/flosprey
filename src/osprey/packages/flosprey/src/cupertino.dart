@@ -39,7 +39,7 @@ class CupertinoPage<T> extends Page<T> {
   });
 
   @override
-  Route<T> createRoute(BuildContext context) => MaterialPageRoute<T>(
+  Route<T> createRoute(BuildContext _context) => MaterialPageRoute<T>(
     builder: (_) => child,
     settings: RouteSettings(name: name, arguments: arguments),
   );
