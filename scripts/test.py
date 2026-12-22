@@ -165,7 +165,7 @@ def main() -> int:
     stale = sorted(set(known) - {name for name, _ in checks(compiler, "all")})
     jobs = [(name, job) for name, job in jobs if not args.only or any(word in name for word in args.only)]
     if not jobs:
-        print(f"no check matches {' '.join(args.only)}")
+        print(f"no check matches {' '.join(args.only)}" if args.only else f"group {args.group} has no checks")
         return 1
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         results = [(name, pool.submit(job)) for name, job in jobs]  # type: ignore[arg-type]

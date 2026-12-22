@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import re
 import subprocess
@@ -11,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import coverage
 import test
@@ -86,10 +89,57 @@ class Ledger(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("no check matches no_such_check", result.stdout)
 
+    def test_a_group_with_no_checks_says_so(self):
+        out = io.StringIO()
+        argv = mock.patch.object(sys, "argv", ["test.py", "--compiler", "x", "--group", "suites"])
+        with argv, mock.patch.object(test, "checks", return_value=[]), contextlib.redirect_stdout(out):
+            self.assertEqual(test.main(), 1)
+        self.assertEqual(out.getvalue(), "group suites has no checks\n")
+
+    def test_no_line_quotes_an_error_any_unsupported_feature_would_match(self):
+        quotes = {name: found.group(1) for name, why in test.ledger().items() if (found := test.LEDGER_ERROR.search(why))}
+        self.assertEqual([name for name, quote in quotes.items() if quote.startswith("is not")], [])
+
     def test_the_ledger_names_only_real_checks(self):
         names = {name for name, _ in test.checks(test.ROOT / "missing-compiler")}
         self.assertEqual(set(test.ledger()) - names, set())
         self.assertTrue(test.ledger())
+
+
+class UpstreamSuite(unittest.TestCase):
+    """flutter-upstream-suites.sh, with a compiler that only prints a log and exits 0, on center_test.dart's two cases."""
+
+    PASSES = "PASS: Can be placed in an infinite box\nPASS: Center does not crash at zero area\n"
+
+    def run_suite(self, log: str) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            compiler = Path(tmp) / "osprey"
+            emit = "root=$PWD\nwhile IFS= read -r line; do printf '%s\\n' \"${line/ROOT/$root}\"; done"
+            compiler.write_text(f"#!/usr/bin/env bash\n{emit} <<'LOG'\n{log}LOG\n", encoding="utf-8")
+            compiler.chmod(0o755)
+            found = test.script(["bash", "scripts/tests/flutter-upstream-suites.sh", str(compiler), "--vendored", "widgets/center_test.dart"], "gc")
+        return len(found), "".join(found)
+
+    def test_only_a_run_of_every_case_with_no_new_warning_passes(self):
+        needless = "  9:50  warning: The type `T` on parameter `t` of `<lambda>` is not needed because Osprey already infers it. Remove it.\n"
+        unused = "  30:0  warning: The private function `TestHarness::%s` is never used. Delete it.\n"
+        center = "ROOT/lib/widgets/center_test.dart\n"
+        cases = [
+            ("every case passes", self.PASSES, None),
+            ("one case is missing", self.PASSES.splitlines()[0] + "\n", "1 of 2 cases passed."),
+            ("an exception after a pass", self.PASSES + "Unhandled exception:\nan unfilled member slot was read\n", "an unfilled member slot was read"),
+            ("a case fails", self.PASSES + "FAIL: x -> y\n", "FAIL: x -> y"),
+            ("a false warning osprey#861 names", center + needless + self.PASSES, None),
+            ("a generated function", "ROOT/flutter_test/test_harness.dart\n" + unused % "_HarnessState_empty" + self.PASSES, None),
+            ("the same warning in another file", "ROOT/flutter/widgets.dart\n" + needless + self.PASSES, "flutter/widgets.dart:"),
+            ("a function we wrote", "ROOT/flutter_test/test_harness.dart\n" + unused % "helper" + self.PASSES, "TestHarness::helper"),
+            ("an unused variable", center + "  9:4  warning: The variable `a` is never used. Remove it.\n" + self.PASSES, "`a` is never used"),
+        ]
+        for name, log, said in cases:
+            with self.subTest(name):
+                failed, output = self.run_suite(log)
+                self.assertEqual(failed, 0 if said is None else 1, output)
+                self.assertIn(said or "", output)
 
 
 class CoverageGate(unittest.TestCase):

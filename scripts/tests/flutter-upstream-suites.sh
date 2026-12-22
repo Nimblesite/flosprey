@@ -13,6 +13,7 @@ else
     upstream=$(cd "${3:?Pass the Flutter clone}" && pwd -P)
     revision=${4:?Pass the pinned Flutter revision}
 fi
+check_warnings=$PWD/scripts/tests/suite-warnings.sh
 resolve_packages=$PWD/scripts/tests/flutter-upstream-deps.rb
 pub_archives=$PWD/target/flutter-pub-archives
 timeout_command=$(command -v timeout || command -v gtimeout)
@@ -97,16 +98,20 @@ dart_sources = [${sources%\, }]
 [modules]
 allow_wildcard_imports = true
 EOF
+    # A program that throws stops there and still exits 0 (osprey#864), so every case the suite declares must report a pass.
+    declared=$(grep -cE '^[[:space:]]*(testWidgets|test)\(' "lib/$entry" || :)
     for memory in ${MEMORIES:-gc arc}; do
         code=0
-        "$timeout_command" -k 5 "$suite_timeout" "$compiler" . --memory="$memory" --run > suite.log 2>&1 || code=$?
+        "$timeout_command" -k 5 "$suite_timeout" "$compiler" . --memory="$memory" --run --analyse > suite.log 2>&1 || code=$?
         report=$(grep -E "$summary" suite.log || :)
         passed=0
-        if [[ "$vendored" == 1 ]] && ! grep -q '^FAIL: ' suite.log; then
+        if [[ "$vendored" == 1 ]] && ! grep -qE '^(FAIL: |Unhandled exception:)' suite.log; then
             passed=$(grep -c '^PASS: ' suite.log || :)
+            [[ "$passed" -ge "$declared" ]] || passed=0
         elif [[ "$report" =~ $complete ]]; then
             passed=${BASH_REMATCH[1]}
         fi
+        warnings=$("$check_warnings" suite.log) || passed=0
         if [[ "$code" -eq 0 && "$passed" -gt 0 ]]; then
             printf 'PASS %s %s (%s cases)\n' "$memory" "$entry" "$passed"
         else
@@ -119,7 +124,9 @@ EOF
                 printf 'No widget test results were emitted.\n' >&2
             else
                 # Errors first: the warnings of a program that does not compile say nothing about why it fails.
-                { grep -E ':[0-9]+:[0-9]+: ' suite.log || cat suite.log; } | sed -n '1,5p' >&2
+                { grep -E -A1 ':[0-9]+:[0-9]+: |^FAIL: |^Unhandled exception:' suite.log ||
+                    { [[ -n "$warnings" ]] && printf '%s\n' "$warnings"; } || cat suite.log; } | sed -n '1,5p' >&2
+                printf '%s of %s cases passed.\n' "$(grep -c '^PASS: ' suite.log || :)" "$declared" >&2
             fi
             status=1
         fi
