@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -111,14 +112,36 @@ class UpstreamSuite(unittest.TestCase):
 
     PASSES = "PASS: Can be placed in an infinite box\nPASS: Center does not crash at zero area\n"
 
-    def run_suite(self, log: str) -> tuple[int, str]:
+    def run_suite(self, log: str, root: Path = test.ROOT, suite: str = "widgets/center_test.dart") -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as tmp:
             compiler = Path(tmp) / "osprey"
             emit = "root=$PWD\nwhile IFS= read -r line; do printf '%s\\n' \"${line/ROOT/$root}\"; done"
             compiler.write_text(f"#!/usr/bin/env bash\n{emit} <<'LOG'\n{log}LOG\n", encoding="utf-8")
             compiler.chmod(0o755)
-            found = test.script(["bash", "scripts/tests/flutter-upstream-suites.sh", str(compiler), "--vendored", "widgets/center_test.dart"], "gc")
+            runner = str(root / "scripts/tests/flutter-upstream-suites.sh")
+            found = test.script(["bash", runner, str(compiler), "--vendored", suite], "gc")
         return len(found), "".join(found)
+
+    def test_a_suite_with_no_case_the_runner_can_count_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(test.ROOT / "scripts/tests", root / "scripts/tests")
+            for source in (
+                "flosprey/src/a.dart",
+                "flosprey/src/a.ospml",
+                "material_color_utilities/src/a.dart",
+                "flosprey_test/src/a.dart",
+                "flosprey_test/tests/material/a.dart",
+                "flosprey_test/tests/widgets/odd_test.dart",
+            ):
+                path = root / "src/osprey/packages" / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("void main() { }\n", encoding="utf-8")
+            failed, output = self.run_suite("PASS: helper\n", root, "widgets/odd_test.dart")
+            self.assertEqual(failed, 1, output)
+            self.assertIn("1 of 0 cases passed.", output)
+            path.write_text("void main() {\n  test('helper', () {});\n}\n", encoding="utf-8")
+            self.assertEqual(self.run_suite("PASS: helper\n", root, "widgets/odd_test.dart"), (0, ""))
 
     def test_only_a_run_of_every_case_with_no_new_warning_passes(self):
         needless = "  9:50  warning: The type `T` on parameter `t` of `<lambda>` is not needed because Osprey already infers it. Remove it.\n"
@@ -140,6 +163,17 @@ class UpstreamSuite(unittest.TestCase):
                 failed, output = self.run_suite(log)
                 self.assertEqual(failed, 0 if said is None else 1, output)
                 self.assertIn(said or "", output)
+
+
+class HostLogic(unittest.TestCase):
+    def test_pointers_and_tints_on_this_machine(self):
+        native = test.ROOT / "src/osprey/hosts/ferroui/native"
+        flags = ["-std=gnu17", "-Wall", "-Wextra", "-Werror", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = f"{tmp}/host-test"
+            for command in (["cc", *flags, "-I", str(native), "scripts/tests/host-test.c", "-o", binary], [binary]):
+                run = subprocess.run(command, cwd=test.ROOT, capture_output=True, text=True, check=False)
+                self.assertEqual(run.returncode, 0, run.stderr)
 
 
 class CoverageGate(unittest.TestCase):
@@ -202,6 +236,17 @@ class CiContract(unittest.TestCase):
         self.assertIn("scripts/fidelity/run.sh", jobs["test-fidelity"])
         self.assertNotIn("_stock-flutter-", jobs["test-fidelity"])
         self.assertIn("enable-cache: false", jobs["analyze"])
+
+    def test_macos_runs_every_suite_but_waits_for_few_runners(self):
+        """Each macOS job waits for its own runner, up to 35 minutes, so a run asks for at most four."""
+        jobs = workflow_jobs(WORKFLOW.read_text(encoding="utf-8"))
+        macos = {name for name, block in jobs.items() if "macos-latest" in re.sub(r"(?m)#.*$", "", block)}
+        self.assertEqual(macos, {"build", "test-suites", "test-fidelity-reference", "test-fidelity"})
+        self.assertRegex(jobs["test-suites"], r"runner\.os == 'macOS'\n        run: python3 scripts/test\.py .*--group upstream")
+        self.assertIn("--group upstream", jobs["test-upstream"])
+        reference = jobs["test-fidelity-reference"]
+        self.assertIn("needs.build.outputs.reference == 'true' && 'ubuntu-latest' || 'macos-latest'", reference)
+        self.assertRegex(reference, r"frames\.outputs\.cache-hit != 'true'\n        run: .*make _stock-flutter-fidelity")
 
 
 class EditorGate(unittest.TestCase):

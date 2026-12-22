@@ -1068,7 +1068,16 @@ class SafeArea extends Widget {
 /// Initial scroll position in logical pixels for a newly built viewport.
 class ScrollController {
   final double initialScrollOffset;
-  const ScrollController({this.initialScrollOffset = 0.0});
+  /// Told where the view stands each time it is laid out.
+  final void Function(ScrollPosition)? onAttach;
+  const ScrollController({this.initialScrollOffset = 0.0, this.onAttach});
+}
+
+/// Where a scroll view stands: `pixels` from its start, at most `maxScrollExtent`.
+class ScrollPosition {
+  final double pixels;
+  final double maxScrollExtent;
+  const ScrollPosition({required this.pixels, required this.maxScrollExtent});
 }
 
 /// A box in which a single widget can be scrolled.

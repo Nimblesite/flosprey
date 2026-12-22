@@ -107,7 +107,7 @@ EOF
         passed=0
         if [[ "$vendored" == 1 ]] && ! grep -qE '^(FAIL: |Unhandled exception:)' suite.log; then
             passed=$(grep -c '^PASS: ' suite.log || :)
-            [[ "$passed" -ge "$declared" ]] || passed=0
+            [[ "$declared" -gt 0 && "$passed" -ge "$declared" ]] || passed=0
         elif [[ "$report" =~ $complete ]]; then
             passed=${BASH_REMATCH[1]}
         fi

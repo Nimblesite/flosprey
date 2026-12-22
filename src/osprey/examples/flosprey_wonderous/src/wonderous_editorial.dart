@@ -48,7 +48,7 @@ class WonderEditorialScreen {
   final EditorialData data;
   final Size size;
   final double topInset;
-  final double scroll;
+  final ScrollController controller;
   final bool chinese;
   final Widget backButton;
   final Widget collectibleCard;
@@ -57,11 +57,13 @@ class WonderEditorialScreen {
     required this.data,
     required this.size,
     required this.topInset,
-    required this.scroll,
+    required this.controller,
     this.chinese = false,
     required this.backButton,
     required this.collectibleCard,
   });
+
+  double get scroll => controller.initialScrollOffset;
 
   double _illustrationHeight() => size.height < 525.0 ? 150.0 : (size.height < 700.0 ? 250.0 : 280.0);
 
@@ -320,7 +322,7 @@ class WonderEditorialScreen {
     Container(color: wonder.bgColor),
     _topIllustration(),
     SingleChildScrollView(
-      controller: ScrollController(initialScrollOffset: scroll),
+      controller: controller,
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(height: _illustrationHeight()), _titleText(), _heroAppBar(), _scrollingContent(),
       ]),

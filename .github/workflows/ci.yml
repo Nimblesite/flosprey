@@ -31,6 +31,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A cold FerroUI C ABI cache compiles FerroUI and Skia, over 15 min, once per pin in scripts/ferroui-capi-version.
     timeout-minutes: 40
+    outputs:
+      reference: ${{ steps.reference.outputs.cache-hit }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,6 +53,16 @@ jobs:
         with:
           path: ~/.cache/osprey/ferroui-capi
           key: ferroui-capi-${{ runner.os }}-${{ hashFiles('scripts/ferroui-capi-version', 'scripts/fetch-ferroui-capi.sh') }}
+      # The stock Flutter frames change only with these files, so a macOS runner draws them once per change.
+      - name: Look for drawn Stock Flutter reference frames
+        id: reference
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          lookup-only: true
+          path: &reference-path |
+            target/fidelity/*.flutter.png
+            target/fidelity/fonts
+          key: &reference-key fidelity-reference-3.47.4-${{ hashFiles('scripts/stock-flutter/fidelity.sh', 'scripts/stock-flutter/fidelity-project/**', 'scripts/fidelity/fixtures.txt', 'scripts/fidelity/frame/fixtures/**', 'src/osprey/examples/flosprey_wonderous/assets/**') }}
       - name: Fetch and verify compiler and registry packages
         run: make _setup
       - name: Warm deslop binary cache on Linux
@@ -117,6 +129,10 @@ jobs:
         run: command -v gtimeout >/dev/null || brew install coreutils
       - name: Run golden suites (with coverage on Linux) and Bookstore under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group suites --workers 4 ${{ runner.os == 'Linux' && '--coverage-dir target/coverage' || '' }}
+      # In this job on macOS, where each job waits for its own runner, up to 35 minutes.
+      - name: Run vendored upstream Material and Widgets suites on macOS under GC and ARC
+        if: always() && runner.os == 'macOS'
+        run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group upstream --workers 4
       - name: Upload coverage reports
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -127,20 +143,13 @@ jobs:
           if-no-files-found: error
 
   test-upstream:
-    name: "Phase 2: Upstream Suites (${{ matrix.os }})"
+    name: "Phase 2: Upstream Suites (ubuntu-latest)"
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - *checkout
       - *toolchain-restore
-      - name: timeout on macOS
-        if: runner.os == 'macOS'
-        run: command -v gtimeout >/dev/null || brew install coreutils
       - name: Run vendored upstream Material and Widgets suites under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group upstream --workers 4
 
@@ -192,12 +201,20 @@ jobs:
   test-fidelity-reference:
     name: "Phase 2: ⚠️ Fidelity Reference (Stock Flutter macOS, NOT Osprey)"
     needs: build
-    runs-on: macos-latest
+    # Drawn frames need no macOS runner: this job then only hands them to the gate.
+    runs-on: ${{ needs.build.outputs.reference == 'true' && 'ubuntu-latest' || 'macos-latest' }}
     timeout-minutes: 15
     steps:
       - *checkout
+      - name: Restore drawn frames
+        id: frames
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *reference-path
+          key: *reference-key
       - name: Cache Stock Flutter SDK and pub cache on macOS
         id: flutter-cache
+        if: steps.frames.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -207,7 +224,7 @@ jobs:
           restore-keys: |
             flutter-sdk-${{ runner.os }}-3.47.4-
       - name: Clone Stock Flutter SDK on cache miss
-        if: steps.flutter-cache.outputs.cache-hit != 'true'
+        if: steps.frames.outputs.cache-hit != 'true' && steps.flutter-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: flutter/flutter
@@ -216,6 +233,7 @@ jobs:
           filter: blob:none
           persist-credentials: false
       - name: Draw Stock Flutter reference frames (CoreText unhinted outlines)
+        if: steps.frames.outputs.cache-hit != 'true'
         run: FLUTTER="$GITHUB_WORKSPACE/target/flutter-sdk/bin/flutter" make _stock-flutter-fidelity
       - name: Upload Stock Flutter reference frames and Material fonts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -285,10 +303,7 @@ jobs:
         run: |
           git fetch --quiet --depth=1 origin main
           if git show FETCH_HEAD:scripts/coverage-thresholds.json > target/main-thresholds.json 2>/dev/null; then
-            # Compare the same floors under their new names while main still has the old keys.
-            sed -E 's/"flutter(_(calculator|counter|stopwatch|todo|wonderous))?":/"flosprey\1":/' \
-              target/main-thresholds.json > target/main-flosprey-thresholds.json
-            python3 scripts/coverage.py --baseline target/main-flosprey-thresholds.json
+            python3 scripts/coverage.py --baseline target/main-thresholds.json
           else
             rm -f target/main-thresholds.json
             python3 scripts/coverage.py

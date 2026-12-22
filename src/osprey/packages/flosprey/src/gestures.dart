@@ -5,6 +5,7 @@
 // osprey: module=Gestures
 
 import 'foundation.dart';
+import 'painting.dart';
 import 'widgets.dart';
 import 'rendering.dart';
 
@@ -92,24 +93,27 @@ const int _noHit = -1;
 /// Tap the top-most widget under `(px, py)` in the laid-out tree. `false`
 /// when the pointer lands on nothing that takes a tap.
 bool tapRenderTree(RenderNode root, double px, double py) {
-  final target = _scanNode(root, 0.0, 0.0, px, py, const _HitScan(0, _noHit)).hit;
-  final _ = _fireNode(root, 0.0, 0.0, px, target, 0);
+  final point = Offset(dx: px, dy: py);
+  final target = _scanNode(root, 0.0, 0.0, point, const _HitScan(0, _noHit)).hit;
+  final _ = _fireNode(root, 0.0, 0.0, point, target, 0);
   return target != _noHit;
 }
 
-_HitScan _scanNode(RenderNode node, double originX, double originY, double px, double py, _HitScan scan) {
+_HitScan _scanNode(RenderNode node, double originX, double originY, Offset p, _HitScan scan) {
   final x = originX + node.offset.dx;
   final y = originY + node.offset.dy;
-  final inside = px >= x && px <= x + node.size.width && py >= y && py <= y + node.size.height;
-  final hit = inside && _tapWidgetAt(node.widget, px - x, node.size.width, false) ? scan.next : scan.hit;
-  return foldList(node.children, _HitScan(satAdd(scan.next, 1), hit), (acc, child) => _scanNode(child, x, y, px, py, acc));
+  final inside = p.dx >= x && p.dx <= x + node.size.width && p.dy >= y && p.dy <= y + node.size.height;
+  final hit = inside && _tapWidgetAt(node.widget, p.dx - x, node.size.width, false) ? scan.next : scan.hit;
+  final within = childPointer(node, x, y, p);
+  return foldList(node.children, _HitScan(satAdd(scan.next, 1), hit), (acc, child) => _scanNode(child, x, y, within, acc));
 }
 
 /// Visit the tree in the order `_scanNode` numbered it and tap node `target`.
 /// Answers the number of the node after this subtree.
-int _fireNode(RenderNode node, double originX, double originY, double px, int target, int index) {
+int _fireNode(RenderNode node, double originX, double originY, Offset p, int target, int index) {
   final x = originX + node.offset.dx;
   final y = originY + node.offset.dy;
-  final _ = index == target ? _tapWidgetAt(node.widget, px - x, node.size.width, true) : false;
-  return foldList(node.children, satAdd(index, 1), (next, child) => _fireNode(child, x, y, px, target, next));
+  final _ = index == target ? _tapWidgetAt(node.widget, p.dx - x, node.size.width, true) : false;
+  final within = childPointer(node, x, y, p);
+  return foldList(node.children, satAdd(index, 1), (next, child) => _fireNode(child, x, y, within, target, next));
 }

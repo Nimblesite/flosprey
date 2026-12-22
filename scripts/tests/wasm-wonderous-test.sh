@@ -15,6 +15,28 @@ trap 'rm -rf "$out"' EXIT
 "$compiler" build "$repo/src/website" \
     --target=wasm32 --memory=arc --quiet --warnings-as-errors -o "$out/flavors.wasm"
 
+cp "$repo/src/website/wasm/wonderous-host.js" "$out/host.mjs"
+node --input-type=module - "$out/host.mjs" <<'EOF'
+// The site's pointer handling, on a canvas that only keeps its listeners: what each event sends to the app.
+import assert from "node:assert";
+globalThis.document = { querySelectorAll: () => [] };
+const { listenToPointer } = await import(process.argv[2]);
+
+function sent(...events) {
+  const listeners = {}, calls = [];
+  const canvas = { addEventListener: (name, run) => { listeners[name] = run; }, setPointerCapture() {} };
+  listenToPointer(canvas, (e) => e, (...call) => calls.push(call));
+  for (const [name, x, y] of events) listeners[`pointer${name}`]({ x, y, pointerId: 1 });
+  return calls;
+}
+const drag = (dx, dy, moving) => [false, 0, 0, dx, dy, moving];
+assert.deepEqual(sent(["down", 10, 10], ["move", 15, 10], ["up", 16, 11]), [[true, 16, 11, 0, 0, false]]);
+assert.deepEqual(sent(["down", 10, 10], ["move", 10, 28], ["up", 10, 40]), [drag(0, 18, true), drag(0, 30, false)]);
+assert.deepEqual(sent(["down", 0, 0], ["move", 0, -40], ["cancel"], ["move", 9, 9], ["up", 9, 9]), [drag(0, -40, true), drag(0, -40, false)]);
+assert.deepEqual(sent(["down", 0, 0], ["cancel"], ["up", 0, 0]), []);
+assert.deepEqual(sent(["move", 50, 0], ["up", 50, 0], ["cancel"]), []);
+EOF
+
 node - "$out/wonderous.wasm" "$out/flavors.wasm" <<'EOF'
 const fs = require("fs");
 const assert = require("assert");

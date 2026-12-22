@@ -191,11 +191,8 @@ enum TextLeadingDistribution {
   even,
 }
 
-/// The weight a style draws in: its `fontWeight`'s, else `weight`.
-int _weightOf(FontWeight? fontWeight, int weight) => switch (fontWeight) {
-  Some(value: final w) => w.value,
-  null => weight,
-};
+/// The weight a style draws in: its `weight`, else its `fontWeight`'s, else `inherited`.
+int? _weightOf(int? weight, FontWeight? fontWeight, int? inherited) => weight ?? fontWeight?.value ?? inherited;
 
 /// A single shadow cast behind text or shapes, matching `dart:ui`'s `Shadow`.
 class Shadow {
@@ -239,11 +236,11 @@ enum BlendMode {
   modulate,
 }
 
-/// Text styling attributes.
+/// Text styling attributes. One left out is inherited, as in Flutter.
 class TextStyle {
-  final double fontSize;
-  final int color;
-  final int weight;
+  final double? fontSize;
+  final int? color;
+  final int? weight;
   final FontWeight? fontWeight;
   final String? fontFamily;
   final double? letterSpacing;
@@ -251,16 +248,16 @@ class TextStyle {
   final TextLeadingDistribution? leadingDistribution;
   final List<Shadow>? shadows;
   const TextStyle({
-    this.fontSize = 14.0,
-    this.color = 0xFF000000,
-    int weight = 400,
+    this.fontSize,
+    this.color,
+    int? weight,
     this.fontWeight,
     this.fontFamily,
     this.letterSpacing,
     this.height,
     this.leadingDistribution,
     this.shadows,
-  }) : weight = _weightOf(fontWeight, weight);
+  }) : weight = _weightOf(weight, fontWeight, null);
 
   /// This style with selected fields overridden.
   TextStyle copyWith({
@@ -276,7 +273,7 @@ class TextStyle {
   }) => TextStyle(
     fontSize: fontSize ?? this.fontSize,
     color: color ?? this.color,
-    weight: weight ?? this.weight,
+    weight: _weightOf(weight, fontWeight, this.weight),
     fontWeight: fontWeight ?? this.fontWeight,
     fontFamily: fontFamily ?? this.fontFamily,
     letterSpacing: letterSpacing ?? this.letterSpacing,
@@ -284,6 +281,22 @@ class TextStyle {
     leadingDistribution: leadingDistribution ?? this.leadingDistribution,
     shadows: shadows ?? this.shadows,
   );
+
+  /// This style with what `other` sets, matching Flutter's `TextStyle.merge`.
+  TextStyle merge(TextStyle? other) => switch (other) {
+    Some(value: final s) => TextStyle(
+      fontSize: s.fontSize ?? fontSize,
+      color: s.color ?? color,
+      weight: s.weight ?? weight,
+      fontWeight: s.fontWeight ?? fontWeight,
+      fontFamily: s.fontFamily ?? fontFamily,
+      letterSpacing: s.letterSpacing ?? letterSpacing,
+      height: s.height ?? height,
+      leadingDistribution: s.leadingDistribution ?? leadingDistribution,
+      shadows: s.shadows ?? shadows,
+    ),
+    null => this,
+  };
 }
 
 /// One line of text as a text engine shapes it: its advance `width` with letter spacing, and the
@@ -318,7 +331,7 @@ class TextLine {
 TextLine layoutTextLine(TextMetrics metrics, TextStyle style) {
   final natural = metrics.ascent + metrics.descent;
   final height = switch (style.height) {
-    Some(value: final multiple) => style.fontSize * multiple,
+    Some(value: final multiple) => (style.fontSize ?? 14.0) * multiple,
     null => natural,
   };
   final ascent = style.leadingDistribution == TextLeadingDistribution.even
