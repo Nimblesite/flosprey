@@ -76,6 +76,8 @@ node_24
 uv_tool
 make _setup
 wasi_sdk
+# The cloud machine sets no locale, and the brand check in `make _lint` cuts text by character.
+session_env LC_ALL C.UTF-8
 session_env OSPREY_WASI_SYSROOT "$HOME/.cache/flosprey-wasi/share/wasi-sysroot"
 session_env OSPREY_WASM_CC "$HOME/.cache/flosprey-wasi/bin/clang"
 session_env OSPREY_WASM_LD "$HOME/.cache/flosprey-wasi/bin/wasm-ld"
