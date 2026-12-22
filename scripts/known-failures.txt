@@ -1,65 +1,62 @@
-# Checks that fail on the released compiler, each with the issue that tracks it. scripts/test.py fails when a listed
-# check passes, so delete its line the moment it does: this list only shrinks.
-upstream widgets/center_test.dart [gc]            # FLUTTER-DIRECT-PORT: osprey#755 (animation.dart:347), osprey#754 (animations.dart:678)
-upstream widgets/center_test.dart [arc]           # FLUTTER-DIRECT-PORT: osprey#755, osprey#754
-upstream material/divider_test.dart [gc]          # FLAVOR-DART-RUNTIME-TYPE: osprey#755 `this as Animation<double>`
-upstream material/divider_test.dart [arc]         # FLAVOR-DART-RUNTIME-TYPE: osprey#755
-check src/osprey/packages/dart_ui                 # FLUTTER-DIRECT-PORT: osprey#758, osprey#754, osprey#726 (Flutter's verbatim dart:ui)
-check src/osprey/packages/flosprey                 # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
-check src/osprey/packages/flosprey/tests           # osprey#687, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, unused-parameter, unused-variable]
-check src/osprey/packages/go_router               # osprey#689, osprey#692, osprey#687, osprey#708, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
-check src/osprey/packages/window_size             # osprey#689, osprey#692, osprey#744, osprey#716, osprey#746, osprey#745, osprey#715 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
-check src/osprey/packages/material_color_utilities # osprey#716, osprey#692, osprey#708, osprey#744, osprey#746, osprey#745, osprey#715 [warnings: redundant-annotation, repeated-literal, undocumented-export, unexampled-export, unused-parameter, unused-variable]
-check src/osprey/packages/url_launcher            # FLAVOR-DART-FLUTTER-PORT-MATRIX, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export]
-check src/osprey/packages/flosprey_test            # FLAVOR-DART-STATIC-TYPES, osprey#689, osprey#692, osprey#744, osprey#716 [warnings: repeated-literal, undocumented-export, unexampled-export, unused-private]
-check src/osprey/packages/flosprey_test/tests      # FLAVOR-DART-FLUTTER-PORT-MATRIX: relative imports, field assignment
+# Checks that fail on the released compiler, each with what stops it. scripts/test.py fails when a listed check passes,
+# so delete its line the moment it does: this list only shrinks. It also fails when a check stops failing with the error
+# its line quotes. `port:` is work in this repository; `osprey#` is a compiler issue.
+check src/osprey/packages/dart_ui                      # osprey#754, osprey#758: Flutter's verbatim dart:ui [error: `+=` on a field or index is not supported yet]
+check src/osprey/packages/flosprey                     # osprey#716, osprey#861, and port: missing docs and `# Examples` [warnings: redundant-annotation, undocumented-export, unexampled-export]
+check src/osprey/packages/flosprey/tests               # osprey#861: for-in without an annotation [warnings: redundant-annotation]
+check src/osprey/packages/flosprey_test                # osprey#716, osprey#861, and port: missing docs and `# Examples` [warnings: redundant-annotation, undocumented-export, unexampled-export, unused-private]
+check src/osprey/packages/flosprey_test/tests          # port and osprey#863: the upstream suites below, compiled together [error: is not supported yet]
+check src/osprey/packages/go_router                    # osprey#716, and port: missing `# Examples` [warnings: undocumented-export, unexampled-export]
+check src/osprey/packages/material_color_utilities     # osprey#716, osprey#861, and port: missing docs and `# Examples` [warnings: redundant-annotation, undocumented-export, unexampled-export]
+check src/osprey/packages/url_launcher                 # osprey#716, and port: missing `# Examples` [warnings: undocumented-export, unexampled-export]
+check src/osprey/packages/window_size                  # osprey#716, and port: missing `# Examples` [warnings: undocumented-export, unexampled-export]
 
-# Upstream Flutter suites the released compiler cannot yet lower: each names the Dart flavor gap it stops at.
-upstream material/app_bar_test.dart [arc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/app_bar_test.dart [gc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/app_test.dart [arc]              # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/app_test.dart [gc]               # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/bottom_navigation_bar_test.dart [arc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/bottom_navigation_bar_test.dart [gc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/card_test.dart [arc]             # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/card_test.dart [gc]              # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/checkbox_test.dart [arc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/checkbox_test.dart [gc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/chip_test.dart [arc]             # FLAVOR-DART-RUNTIME-TYPE: `runtimeType` of a value whose class may be generic
-upstream material/chip_test.dart [gc]              # FLAVOR-DART-RUNTIME-TYPE: `runtimeType` of a value whose class may be generic
-upstream material/dialog_test.dart [arc]           # FLAVOR-DART-RUNTIME-TYPE: `is FlutterError`
-upstream material/dialog_test.dart [gc]            # FLAVOR-DART-RUNTIME-TYPE: `is FlutterError`
-upstream material/drawer_test.dart [arc]           # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/drawer_test.dart [gc]            # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/elevated_button_test.dart [arc]  # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/elevated_button_test.dart [gc]   # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/floating_action_button_test.dart [arc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/floating_action_button_test.dart [gc] # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/icon_button_test.dart [arc]      # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/icon_button_test.dart [gc]       # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/list_tile_test.dart [arc]        # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/list_tile_test.dart [gc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/navigation_rail_test.dart [arc]  # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/navigation_rail_test.dart [gc]   # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/outlined_button_test.dart [arc]  # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/outlined_button_test.dart [gc]   # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/progress_indicator_test.dart [arc] # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
-upstream material/progress_indicator_test.dart [gc] # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
-upstream material/scaffold_test.dart [arc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: pattern variable declarations
-upstream material/scaffold_test.dart [gc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: pattern variable declarations
-upstream material/switch_test.dart [arc]           # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/switch_test.dart [gc]            # FLAVOR-DART-FLUTTER-TEST-WIDGETS: `=` on a field or index
-upstream material/text_button_test.dart [arc]      # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/text_button_test.dart [gc]       # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream material/text_field_test.dart [arc]       # FLAVOR-DART-RUNTIME-TYPE: `is RenderEditable`
-upstream material/text_field_test.dart [gc]        # FLAVOR-DART-RUNTIME-TYPE: `is RenderEditable`
-upstream widgets/container_test.dart [arc]         # FLAVOR-DART-FLUTTER-TEST-WIDGETS: assignment expressions
-upstream widgets/container_test.dart [gc]          # FLAVOR-DART-FLUTTER-TEST-WIDGETS: assignment expressions
-upstream widgets/flex_test.dart [arc]              # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
-upstream widgets/flex_test.dart [gc]               # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
-upstream widgets/icon_test.dart [arc]              # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream widgets/icon_test.dart [gc]               # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream widgets/sized_box_test.dart [arc]         # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
-upstream widgets/sized_box_test.dart [gc]          # FLAVOR-DART-NULLABLE: `String? == String` in flutter_test/finders.dart
-upstream widgets/text_test.dart [arc]              # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
-upstream widgets/text_test.dart [gc]               # FLAVOR-DART-RUNTIME-TYPE: `is SemanticsFlags`
+# Unmodified upstream Flutter suites, with the first error each stops at.
+upstream material/app_bar_test.dart [arc]             # port: `WidgetController.hitTestWarningShouldBeFatal` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/app_bar_test.dart [gc]              # port: `WidgetController.hitTestWarningShouldBeFatal` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/app_test.dart [arc]                 # osprey#860: a mutable field of a `State` subclass [error: `StateMarkerState` has no setter or mutable field `marker`]
+upstream material/app_test.dart [gc]                  # osprey#860: a mutable field of a `State` subclass [error: `StateMarkerState` has no setter or mutable field `marker`]
+upstream material/bottom_navigation_bar_test.dart [arc] # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/bottom_navigation_bar_test.dart [gc] # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/card_test.dart [arc]                # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/card_test.dart [gc]                 # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/checkbox_test.dart [arc]            # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/checkbox_test.dart [gc]             # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/chip_test.dart [arc]                # port: `Element.renderObject` and chip render objects are not ported [error: `runtimeType` of a value whose class may be generic]
+upstream material/chip_test.dart [gc]                 # port: `Element.renderObject` and chip render objects are not ported [error: `runtimeType` of a value whose class may be generic]
+upstream material/dialog_test.dart [arc]              # port: `FlutterError` is not ported (osprey#862) [error: `is FlutterError`]
+upstream material/dialog_test.dart [gc]               # port: `FlutterError` is not ported (osprey#862) [error: `is FlutterError`]
+upstream material/drawer_test.dart [arc]              # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/drawer_test.dart [gc]               # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/elevated_button_test.dart [arc]     # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/elevated_button_test.dart [gc]      # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/floating_action_button_test.dart [arc] # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/floating_action_button_test.dart [gc] # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/icon_button_test.dart [arc]         # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/icon_button_test.dart [gc]          # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/list_tile_test.dart [arc]           # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/list_tile_test.dart [gc]            # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/navigation_rail_test.dart [arc]     # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/navigation_rail_test.dart [gc]      # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/outlined_button_test.dart [arc]     # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/outlined_button_test.dart [gc]      # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/progress_indicator_test.dart [arc]  # port and osprey#860: `ValueNotifier.value` cannot be set [error: `ValueNotifier` has no setter or mutable field `value`]
+upstream material/progress_indicator_test.dart [gc]   # port and osprey#860: `ValueNotifier.value` cannot be set [error: `ValueNotifier` has no setter or mutable field `value`]
+upstream material/scaffold_test.dart [arc]            # osprey#863: list-pattern declaration [error: pattern variable declarations is not supported yet]
+upstream material/scaffold_test.dart [gc]             # osprey#863: list-pattern declaration [error: pattern variable declarations is not supported yet]
+upstream material/switch_test.dart [arc]              # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/switch_test.dart [gc]               # port: `FocusManager` is not ported (osprey#862) [error: `=` on a field or index is not supported yet]
+upstream material/text_button_test.dart [arc]         # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/text_button_test.dart [gc]          # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream material/text_field_test.dart [arc]          # port: `RenderEditable` is not ported (osprey#862) [error: `is RenderEditable`]
+upstream material/text_field_test.dart [gc]           # port: `RenderEditable` is not ported (osprey#862) [error: `is RenderEditable`]
+upstream widgets/container_test.dart [arc]            # osprey#863: `return saveCount++` [error: assignment expressions is not supported yet]
+upstream widgets/container_test.dart [gc]             # osprey#863: `return saveCount++` [error: assignment expressions is not supported yet]
+upstream widgets/flex_test.dart [arc]                 # port: `tester.renderObject`, `takeException` and render object classes are not ported [error: `renderObject` is not defined here]
+upstream widgets/flex_test.dart [gc]                  # port: `tester.renderObject`, `takeException` and render object classes are not ported [error: `renderObject` is not defined here]
+upstream widgets/icon_test.dart [arc]                 # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream widgets/icon_test.dart [gc]                  # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream widgets/sized_box_test.dart [arc]            # osprey#859: a sealed subclass loses its own fields [error: `flutter::Widgets::Widget` is not a record, so it has no field `width`]
+upstream widgets/sized_box_test.dart [gc]             # osprey#859: a sealed subclass loses its own fields [error: `flutter::Widgets::Widget` is not a record, so it has no field `width`]
+upstream widgets/text_test.dart [arc]                 # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]
+upstream widgets/text_test.dart [gc]                  # port: Flutter's semantics classes are not ported (osprey#862 words it as a compiler gap) [error: `is SemanticsFlags`]

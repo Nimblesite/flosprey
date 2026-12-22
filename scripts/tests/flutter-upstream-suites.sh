@@ -22,9 +22,10 @@ mkdir -p target
 project=$(mktemp -d "$PWD/target/flutter-upstream-suites.XXXXXXXX")
 trap 'rm -rf "$project"' EXIT
 tests=$project/lib
-mkdir -p "$project/.dart_tool" "$project/flutter" "$project/flutter_test" "$tests"
+mkdir -p "$project/.dart_tool" "$project/flutter" "$project/flutter_test" "$project/material_color_utilities" "$tests"
 if [[ "$vendored" == 1 ]]; then
-    cp "$packages"/flosprey/src/*.dart "$project/flutter/"
+    cp "$packages"/flosprey/src/*.{dart,ospml} "$project/flutter/"
+    cp "$packages"/material_color_utilities/src/*.dart "$project/material_color_utilities/"
     cp "$packages"/flosprey_test/src/*.dart "$project/flutter_test/"
     cp -R "$packages/flosprey_test/tests/"{material,widgets} "$tests/"
 else
@@ -78,7 +79,7 @@ for path in "${suites[@]}"; do
         continue
     fi
     if [[ "$vendored" == 1 ]]; then
-        package_sources=$(find flutter flutter_test -type f -name '*.dart')
+        package_sources=$(find flutter flutter_test material_color_utilities -type f -name '*.dart')
     elif ! package_sources=$(printf '%s\n' "$relative_sources" |
         ruby "$resolve_packages" "$upstream" "$revision" "$pub_archives"); then
         printf 'FAIL %s (pinned package resolution)\n' "$entry" >&2
@@ -98,7 +99,7 @@ allow_wildcard_imports = true
 EOF
     for memory in ${MEMORIES:-gc arc}; do
         code=0
-        "$timeout_command" -k 5 "$suite_timeout" "$compiler" . --memory="$memory" --run --warnings-as-errors > suite.log 2>&1 || code=$?
+        "$timeout_command" -k 5 "$suite_timeout" "$compiler" . --memory="$memory" --run > suite.log 2>&1 || code=$?
         report=$(grep -E "$summary" suite.log || :)
         passed=0
         if [[ "$vendored" == 1 ]] && ! grep -q '^FAIL: ' suite.log; then
@@ -117,7 +118,8 @@ EOF
             elif [[ ! -s suite.log ]]; then
                 printf 'No widget test results were emitted.\n' >&2
             else
-                sed -n '1,5p' suite.log >&2
+                # Errors first: the warnings of a program that does not compile say nothing about why it fails.
+                { grep -E ':[0-9]+:[0-9]+: ' suite.log || cat suite.log; } | sed -n '1,5p' >&2
             fi
             status=1
         fi

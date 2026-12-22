@@ -1327,7 +1327,7 @@ class Card extends Widget {
   /// Creates a Material Design card.
   ///
   /// The unnamed constructor keeps [variant] as a parameter: an initializer list on a
-  /// sealed subclass in a library still leaves `variant` empty on Osprey 0.49.0 (osprey#722).
+  /// sealed subclass in a library still leaves `variant` empty on Osprey 0.51.2 (osprey#858).
   const Card({
     this.color,
     this.shadowColor,

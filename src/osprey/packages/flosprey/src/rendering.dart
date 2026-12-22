@@ -336,7 +336,7 @@ String _fitted(String text, int count, double Function(String) width, double roo
 /// style, in a box as wide as the constraints allow.
 RenderNode _ellipsized(Widget w, String data, TextStyle s, BuildContext ctx, BoxConstraints constraints) {
   final spacing = s.letterSpacing ?? 0.0;
-  final width = (String text) => _textMetrics(text, s, spacing, ctx).width;
+  final width = (text) => _textMetrics(text, s, spacing, ctx).width;
   final kept = _fitted(data, length(data), width, constraints.maxWidth - width('…'));
   final line = _textRun(w, 'Text', kept, s, spacing, ctx, constraints);
   final dots = _textRun(SizedBox(), 'Ellipsis', '…', s, spacing, ctx, constraints);
@@ -395,7 +395,7 @@ RenderNode _layoutWrappedText(
   BuildContext ctx,
   BoxConstraints constraints,
 ) {
-  final width = (String t) => _textMetrics(t, s, spacing, ctx).width;
+  final width = (t) => _textMetrics(t, s, spacing, ctx).width;
   final lines = foldList(_wordsOf(data), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth));
   final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, constraints));
   final boxW = align == TextAlign.center || align == TextAlign.right || align == TextAlign.end
@@ -531,7 +531,7 @@ double _runBaseline(RenderNode r) => switch (r.text) {
 };
 
 RenderNode _layoutSpanLine(Widget w, List<_StyledPiece> line, BuildContext ctx, BoxConstraints loose) {
-  final List<RenderNode> runs = mapList(line, (p) => _textRun(w, 'RichTextSpan', p.text, p.style, p.style.letterSpacing ?? 0.0, ctx, loose));
+  final runs = mapList(line, (p) => _textRun(w, 'RichTextSpan', p.text, p.style, p.style.letterSpacing ?? 0.0, ctx, loose));
   final lineW = _sumWidth(runs);
   final maxBase = foldList(runs, 0.0, (double m, RenderNode r) => _runBaseline(r) > m ? _runBaseline(r) : m);
   final maxDesc = foldList(runs, 0.0, (double m, RenderNode r) => (r.size.height - _runBaseline(r)) > m ? (r.size.height - _runBaseline(r)) : m);
@@ -545,7 +545,7 @@ RenderNode _layoutRichText(Widget w, TextSpan root, TextAlign textAlign, BuildCo
   final pieces = _flattenSpan(root, defaultTextStyle(), []);
   final lines = _splitSpanLines(pieces);
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final List<RenderNode> lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
+  final lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
   final maxW = _maxWidth(lineNodes);
   final boxW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : maxW;
   final placed = _stackLines(lineNodes, textAlign, boxW, 0.0, 0, []);

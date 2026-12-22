@@ -164,10 +164,7 @@ bool _matchesIcon(RenderNode candidate, IconData expected) =>
       _ => false,
     };
 
-bool _matchesString(String? value, String expected) => switch (value) {
-  Success(value: final text) => text == expected,
-  Error(message: _) => false,
-};
+bool _matchesString(String? value, String expected) => value != null && value == expected;
 
 /// Mirrors Flutter's `_TooltipWidgetFinder` matching tooltip widgets on `candidate.widget`.
 bool _matchesTooltip(RenderNode candidate, String expected) =>
@@ -234,13 +231,15 @@ List<int> _selectDescendants(List<_Entry> entries, Finder ancestor, Finder desce
   return mapList(matches, (entry) => entry.nodeIndex);
 }
 
+bool _isAncestorOf(_Entry entry, _Entry below) => _containsInt(below.ancestors, entry.nodeIndex);
+
 List<int> _selectAncestors(List<_Entry> entries, Finder descendant, Finder ancestor) {
   final descIndices = _select(entries, descendant);
   final ancIndices = _select(entries, ancestor);
   final descEntries = filterList(entries, (entry) => _containsInt(descIndices, entry.nodeIndex));
   final matches = filterList(entries, (entry) {
     final isAnc = _containsInt(ancIndices, entry.nodeIndex);
-    final aboveDesc = foldList(descEntries, false, (found, d) => found || _containsInt(d.ancestors, entry.nodeIndex));
+    final aboveDesc = foldList(descEntries, false, (found, below) => found || _isAncestorOf(entry, below));
     return isAnc && aboveDesc;
   });
   return mapList(matches, (entry) => entry.nodeIndex);

@@ -3,35 +3,35 @@
   "projects": {
     "flosprey": {
       "path": "src/osprey/packages/flosprey/src",
-      "threshold": 60.0
+      "threshold": 67.0
     },
     "flosprey_calculator": {
       "path": "src/osprey/examples/flosprey_calculator/src",
-      "threshold": 61.6
+      "threshold": 70.7
     },
     "flosprey_counter": {
       "path": "src/osprey/examples/flosprey_counter/src",
-      "threshold": 75.7
+      "threshold": 80.0
     },
     "flosprey_stopwatch": {
       "path": "src/osprey/examples/flosprey_stopwatch/src",
-      "threshold": 69.5
+      "threshold": 77.0
     },
     "flosprey_todo": {
       "path": "src/osprey/examples/flosprey_todo/src",
-      "threshold": 60.2
+      "threshold": 65.5
     },
     "flosprey_wonderous": {
       "path": "src/osprey/examples/flosprey_wonderous/src",
-      "threshold": 72.0
+      "threshold": 83.0
     },
     "go_router": {
       "path": "src/osprey/packages/go_router/src",
-      "threshold": 98.0
+      "threshold": 99.0
     },
     "material_color_utilities": {
       "path": "src/osprey/packages/material_color_utilities/src",
-      "threshold": 80.0
+      "threshold": 81.0
     },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",

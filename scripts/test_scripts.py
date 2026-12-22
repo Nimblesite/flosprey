@@ -6,6 +6,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +63,28 @@ class Ledger(unittest.TestCase):
                 failed, line = test.verdict(name, problems, known)
                 self.assertEqual(failed, bad)
                 self.assertTrue(line.startswith(word), line)
+
+    def test_a_known_failure_must_still_stop_at_the_error_its_line_quotes(self):
+        known = {"upstream a_test.dart [gc]": "not ported [error: `is SemanticsFlags`]"}
+        cases = [
+            (["a.dart:7:1: Dart flavor: `is SemanticsFlags` is not supported yet"], False, "KNOWN"),
+            (["b.dart:1:0: unknown import target `material_color_utilities::HctLib`"], True, "STALE"),
+            ([], True, "FIXED"),
+        ]
+        for problems, bad, word in cases:
+            with self.subTest(problems=problems):
+                got_bad, line = test.verdict("upstream a_test.dart [gc]", problems, known)
+                self.assertEqual((got_bad, line.split()[0]), (bad, word))
+
+    def test_every_upstream_line_quotes_its_error(self):
+        lines = {name: why for name, why in test.ledger().items() if name.startswith("upstream ")}
+        self.assertEqual([name for name, why in lines.items() if not test.LEDGER_ERROR.search(why)], [])
+
+    def test_a_filter_that_matches_no_check_fails(self):
+        run = [sys.executable, str(test.ROOT / "scripts/test.py"), "--compiler", "/bin/false", "--only", "no_such_check"]
+        result = subprocess.run(run, capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("no check matches no_such_check", result.stdout)
 
     def test_the_ledger_names_only_real_checks(self):
         names = {name for name, _ in test.checks(test.ROOT / "missing-compiler")}
