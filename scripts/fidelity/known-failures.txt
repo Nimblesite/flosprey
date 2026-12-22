@@ -2,4 +2,4 @@
 # fixture passes, so delete its line the moment it does: this list only shrinks.
 booklist  # FerroUI#2428: headless text is unhinted outlines at contrast 0, gamma 1, ~14% lighter than Skia's text (99.26%)
 ellipsis  # FerroUI#2428 (99.12%)
-wondertype  # cause not shown (98.55%): one glyph has no match in the reference, and FerroUI#2428 lightens the rest
+wondertype  # 98.55%, partly explained: text drawn lighter (FerroUI#2428) is about 29% of the missing pixels; other glyph edges and the emboldened Tenor 600 line are not explained
