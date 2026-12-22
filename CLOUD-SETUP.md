@@ -17,3 +17,7 @@ Do this once. Afterwards `flosprey` is in the environment list on your phone, th
 
 **Start working:** pick the flosprey repo and the `flosprey` environment, or open
 https://claude.ai/code?repositories=Nimblesite/flosprey&environment=flosprey
+
+## Google Antigravity Cloud (Remote Agents)
+
+No manual setup script is needed. [`.agents/environment.json`](.agents/environment.json) runs `bash .devcontainer/setup.sh` automatically on every new Remote Agents session from [antigravity.google.com](https://antigravity.google.com), the Antigravity App (**Remote**), Antigravity Mobile (Android/iOS), or `agy --remote-agent`. Connect `Nimblesite/flosprey` under **Remote > GitHub Repositories** and start working.
