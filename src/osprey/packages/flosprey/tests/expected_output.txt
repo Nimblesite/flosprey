@@ -28,3 +28,26 @@ layers: [layer#1@0.0,0.0][layer#4@-1.5,-0.0][img@assets/tex.png:4285040464/1/1:0
 timeline: [box@0.0,0.0+360.0,50.0][box@10.0,10.0+78.0,30.0][1632 CE][Foundation Laid][box@0.0,58.0+360.0,40.0][Main Dome Finished]
 styles: [title 10.0/4280097568/400][all 32.0/4294967295/700][size 16.0/4294967295/700][color 32.0/4294901760/700][weight 32.0/4294901760/300][default 14.0/4280097568/400][button 9.0/4284960932/500][small 10.0/4280097568/400][red 14.0/4294901760/400][copied 14.0/4280097568/300][kept 12.0/4280097568/700][black 14.0/4280097568/900]
 shaped: [plain 1 2 2 3 3 3 4 5 6 7][half 8 8 8 8 8 8 8 8 8 8][turned 9 9 10 11 12 12 12 12 12 12][moved 12 12 12 12 12 13 13 13 13 13][flat 13 13 13 13 13 13 13 13 13 13][clipped 13 13 13 14 14 14 14 14 15 16][rounded 17 18 18 19 19 19 19 19 19 19][tab 20 21 21 22 22 22 22 23 24 25][oval 26 27 27 28 28 28 28 28 28 28]
+start: [][0.0+50.0 ][0.0+50.0 50.0+50.0 100.0+50.0 ][0.0+50.0 65.0+50.0 130.0+50.0 ]
+center: [][125.0+50.0 ][75.0+50.0 125.0+50.0 175.0+50.0 ][60.0+50.0 125.0+50.0 190.0+50.0 ]
+end: [][250.0+50.0 ][150.0+50.0 200.0+50.0 250.0+50.0 ][120.0+50.0 185.0+50.0 250.0+50.0 ]
+spaceBetween: [][0.0+50.0 ][0.0+50.0 125.0+50.0 250.0+50.0 ][0.0+50.0 125.0+50.0 250.0+50.0 ]
+spaceAround: [][125.0+50.0 ][25.0+50.0 125.0+50.0 225.0+50.0 ][20.0+50.0 125.0+50.0 230.0+50.0 ]
+spaceEvenly: [][125.0+50.0 ][37.5+50.0 125.0+50.0 212.5+50.0 ][30.0+50.0 125.0+50.0 220.0+50.0 ]
+spacing 75.0: 0.0+50.0 125.0+50.0 250.0+50.0 | 0.0+50.0 125.0+50.0 250.0+50.0 
+spacing 75.0000000000001: 0.0+50.0 125.0000000000001+50.0 250.00000000000023+50.0 | 0.0+50.0 125.0000000000001+50.0 250.00000000000023+50.0 
+spacing 75.25: 0.0+50.0 125.25+50.0 250.5+50.0 A RenderFlex overflowed by 0.5 pixels on the bottom.| 0.0+50.0 125.25+50.0 250.5+50.0 A RenderFlex overflowed by 0.5 pixels on the right.
+spacing 79.0: 0.0+50.0 129.0+50.0 258.0+50.0 A RenderFlex overflowed by 8.0 pixels on the bottom.| 0.0+50.0 129.0+50.0 258.0+50.0 A RenderFlex overflowed by 8.0 pixels on the right.
+spacing 100.0: 0.0+50.0 150.0+50.0 300.0+50.0 A RenderFlex overflowed by 50 pixels on the bottom.| 0.0+50.0 150.0+50.0 300.0+50.0 A RenderFlex overflowed by 50 pixels on the right.
+flex: 0.0+50.0 50.0+40.0 90.0+50.0 140.0+50.0 
+unbounded: true true
+unbounded: true true
+unbounded: true true
+unbounded: false false
+unbounded: false false
+unbounded: false false
+unbounded: false false
+unbounded: false false
+0.0+50.0 RenderFlex children have non-zero flex but incoming height constraints are unbounded.
+When a column is in a parent that does not provide a finite height constraint, for example if it is in a vertical scrollable, it will try to shrink-wrap its children along the vertical axis. Setting a flex on a child (e.g. using Expanded) indicates that the child is to expand to fill the remaining space in the vertical direction.
+See also: https://flutter.dev/unbounded-constraints

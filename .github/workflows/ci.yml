@@ -281,8 +281,9 @@ jobs:
           path: target/fidelity
       - name: Score FerroUI C ABI frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
         run: FIDELITY_FONTS="$PWD/target/fidelity/fonts" scripts/fidelity/run.sh
-      - name: Upload fidelity frames and difference images on failure
-        if: failure()
+      # Always: a fixture known to fail passes this job, and its frames are what shows why it fails.
+      - name: Upload fidelity frames and difference images
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fidelity-frames

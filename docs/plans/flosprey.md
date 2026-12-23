@@ -22,7 +22,7 @@ The Rust host and its ProGPU patches are gone: Osprey draws through FerroUI's C 
 | `flutter create` counter after 2 taps (`demo-2`) | 99.53% | 0.45 device pixels |
 | Material 3 `Card` variants (`cards`) | 99.57% | 0.46 device pixels |
 | Material 3 `FilledButton` & tonal (`buttons`) | 99.55% | 0.70 device pixels |
-| Wonderous typography (`wondertype`) | ❌ 98.55% | a glyph unmatched |
+| Wonderous typography (`wondertype`) | ❌ 98.55% | every line within 1 device px; lighter text ([FerroUI#2428](https://github.com/wieslawsoltes/FerroUI/issues/2428)) is about 29% of the missing pixels, the rest is unexplained |
 | Canvas layers & transforms (`layers`) | 100.00% | no text |
 | Asset images, tint, repeat, flip & oval clip (`images`) | 99.92% | no text |
 

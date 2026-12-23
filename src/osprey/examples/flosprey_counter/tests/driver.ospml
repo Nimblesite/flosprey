@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
+type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Scroll float string string | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
 
 type Probe =
     probeKind : int
@@ -147,6 +147,27 @@ dragAt (st, x, y, dx, dy, moving) = App::AppState_scope (\() =>
 
 swipe (st, dx, dy) = dragAt (dragAt (st, 0.0, 0.0, dx, dy, true), 0.0, 0.0, dx, dy, false)
 
+offsetOf (ops, label) = match findText (ops, label)
+    NoHit => Error(message = "${label} is not painted")
+    At _ y => Success(value = y)
+
+// Swipe the page and draw it twice: `label` moves by `dy`, then stays. A Stack lays a page out more than once a frame,
+// and each layout tells the app where the page stands, so one that got another room would move the page here.
+scroll (st, dy, label, step) =
+    before = runFrame (st.snap, false, 0.0, 0.0)
+    moved = swipe (RunState(snap = before.snap, fails = st.fails), 0.0, dy)
+    first = runFrame (moved.snap, false, 0.0, 0.0)
+    second = runFrame (first.snap, false, 0.0, 0.0)
+    from = offsetOf (before.ops, label) ?: -1.0
+    at = offsetOf (first.ops, label) ?: -1.0
+    later = offsetOf (second.ops, label) ?: -1.0
+    fails = match from >= 0.0 && round (at - from) == round dy && at == later
+        true => st.fails
+        false =>
+            _ = print "FAIL [${step}]: '${label}' went from ${from} to ${at}, then ${later}"
+            satAdd (st.fails, 1)
+    RunState(snap = second.snap, fails = fails)
+
 keyboard (st, text, key) = App::AppState_scope (\() =>
     _ = App::AppState_restore st.snap
     handle Errors::DartThrow
@@ -174,6 +195,7 @@ runStep (st, step) = match step
     Fab name => tapFab (st, name)
     TapAt x y name => tapHit (st, At x y, name)
     Swipe dx dy => swipe (st, dx, dy)
+    Scroll dy label name => scroll (st, dy, label, name)
     DragAt x y dx dy moving => dragAt (st, x, y, dx, dy, moving)
     TypeText text => keyboard (st, text, "")
     Key name => keyboard (st, "", name)

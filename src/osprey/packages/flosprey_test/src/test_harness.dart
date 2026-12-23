@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Per-matcher recorded paint stroke expectation.
@@ -27,7 +28,7 @@ double _findPaintStroke(List<_PaintStrokeEntry> entries, int id) {
 
 /// Stateful algebraic-effect harness for verbatim Flutter `testWidgets`
 /// ([FLAVOR-DART-FLUTTER-TEST]).
-class _HarnessState extends ChangeNotifier {
+class HarnessState extends ChangeNotifier {
   // Written out, not laid out: a field initializer runs before this state's
   // own handler exists, and layout calls widget callbacks that may reach it.
   MountedApp current = const MountedApp(
@@ -45,11 +46,23 @@ class _HarnessState extends ChangeNotifier {
   List<_PaintStrokeEntry> paintStrokes = [];
   bool failed = false;
   String firstMsg = '';
+  String layoutError = '';
 
   MountedApp harnessGetMounted() => current;
 
   void harnessSetMounted(MountedApp next) {
+    // Flutter reports an overflow when it starts, not again on each frame it lasts.
+    if (layoutError == '' && firstLayoutError(current.root) == '') {
+      layoutError = firstLayoutError(next.root);
+    }
     current = next;
+  }
+
+  /// The first layout error since the last call, which it clears, or `''`.
+  String harnessTakeLayoutError() {
+    final error = layoutError;
+    layoutError = '';
+    return error;
   }
 
   Size harnessGetViewport() => viewport;
@@ -98,10 +111,15 @@ void expectEquals<T>(T actual, T expected) {
   }
 }
 
-/// Run `callback` inside a fresh `_HarnessState` effect handler and report PASS/FAIL.
+/// Run `callback` inside a fresh `HarnessState` effect handler and report PASS/FAIL.
 void runTestCase(String description, void Function() callback) {
-  final _ = _HarnessState_run(() {
+  final _ = HarnessState_run(() {
     callback();
+    // As in Flutter, an error the test did not take fails it.
+    final untaken = harnessTakeLayoutError();
+    if (untaken != '') {
+      harnessFail(untaken);
+    }
     if (harnessDidFail()) {
       print('FAIL: $description -> ${harnessFailureMsg()}');
     } else {

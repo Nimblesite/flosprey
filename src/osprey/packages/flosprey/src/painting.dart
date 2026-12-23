@@ -353,6 +353,8 @@ enum MainAxisAlignment {
   center,
   end,
   spaceBetween,
+  spaceAround,
+  spaceEvenly,
 }
 
 /// Cross-axis flex distribution, matching Flutter's `CrossAxisAlignment`.
@@ -599,6 +601,8 @@ String mainAxisName(MainAxisAlignment alignment) {
     MainAxisAlignment.center => 'center',
     MainAxisAlignment.end => 'end',
     MainAxisAlignment.spaceBetween => 'spaceBetween',
+    MainAxisAlignment.spaceAround => 'spaceAround',
+    MainAxisAlignment.spaceEvenly => 'spaceEvenly',
   };
 }
 

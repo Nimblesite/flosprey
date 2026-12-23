@@ -10,11 +10,9 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'finders.dart';
-import 'matchers.dart';
 import 'test_harness.dart';
 
 export 'finders.dart';
-export 'matchers.dart' hide findsNothing, findsOneWidget, findsWidgets, findsNWidgets;
 export 'test_harness.dart';
 
 /// Verbatim Flutter `package:flutter_test/flutter_test.dart` entry point
@@ -62,7 +60,8 @@ class TestFlutterView {
   };
 }
 
-/// Register a teardown callback for the current test (verbatim Flutter `addTearDown`).
+/// Accepts Flutter's `addTearDown`, but never runs [callback]: Osprey rejects a call to a stored closure whose effects
+/// it cannot track. Each test starts with a fresh view, so resetting `tester.view` needs no teardown.
 void addTearDown(void Function() callback) {
   final _ = callback;
 }
@@ -97,6 +96,14 @@ class WidgetTester {
       placed.absY + placed.node.size.height / 2.0,
     );
   }
+
+  /// The first error since the last call, or `null`, as Flutter's `WidgetTester.takeException`.
+  FlutterError? takeException() {
+    final message = harnessTakeLayoutError();
+    return message == '' ? null : FlutterError(message);
+  }
+
+  RenderBox renderObject(Finder finder) => this._requireMatch(finder, true).node;
 
   RenderBox firstRenderObject(Finder finder) => this._requireMatch(finder, false).node;
 
@@ -189,6 +196,18 @@ Matcher<T?> _isNotNullMatcher<T>() => Matcher<T?>(
 );
 Matcher get isNotNull => _isNotNullMatcher();
 
+/// Matches a reported framework error: Flutter's `FlutterError` is an `AssertionError`.
+Matcher<FlutterError?> get isAssertionError => Matcher<FlutterError?>(
+  description: 'an AssertionError',
+  matches: (actual, _, __) => actual != null,
+);
+
+/// Matches a string that contains [part], ported from `package:matcher/lib/src/core_matchers.dart`.
+Matcher<String> contains(String part) => Matcher<String>(
+  description: 'contains $part',
+  matches: (actual, _, __) => includesText(actual, part),
+);
+
 /// Matches `true`, ported from `package:matcher/lib/src/core_matchers.dart`.
 Matcher<bool> get isTrue => Matcher<bool>(
   description: 'true',
@@ -231,6 +250,12 @@ Matcher<Finder> get findsWidgets => Matcher<Finder>(
 Matcher<Finder> findsNWidgets(int n) => Matcher<Finder>(
   description: 'findsNWidgets($n)',
   matches: (finder, app, _) => length(findPlacedNodes(app.root, finder)) == n,
+);
+
+/// Matches a `Finder` that finds at least [n] widgets.
+Matcher<Finder> findsAtLeastNWidgets(int n) => Matcher<Finder>(
+  description: 'findsAtLeastNWidgets($n)',
+  matches: (finder, app, _) => length(findPlacedNodes(app.root, finder)) >= n,
 );
 
 /// Matches a function that throws via Dart `DartThrow` algebraic effect.

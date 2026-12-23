@@ -218,6 +218,8 @@ class RenderNode {
   final double opacity;
   final bool enabled;
   final bool checked;
+  /// What Flutter would report about this node's layout, empty when nothing went wrong.
+  final String error;
   final List<RenderNode> children;
   const RenderNode({
     required this.widget,
@@ -239,6 +241,7 @@ class RenderNode {
     this.opacity = 1.0,
     this.enabled = false,
     this.checked = false,
+    this.error = '',
     this.children = const [],
   });
 }
@@ -266,6 +269,7 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     opacity: node.opacity,
     enabled: node.enabled,
     checked: node.checked,
+    error: node.error,
     children: node.children,
   );
 }
@@ -814,8 +818,8 @@ FlexProps _packed(bool vertical) => FlexProps(
 );
 
 int _childFlexFactor(Widget item) => switch (item) {
-  Expanded(flex: final f, child: _) => f > 0 ? f : 1,
-  Flexible(flex: final f, fit: _, child: _) => f > 0 ? f : 1,
+  Expanded(flex: final f, child: _) => f,
+  Flexible(flex: final f, fit: _, child: _) => f,
   _ => 0,
 };
 
@@ -848,7 +852,9 @@ List<RenderNode> _layoutFlexChildren(
 ) {
   final base = _flexChildBox(flex, constraints);
   final totalFlex = foldList(children, 0, (sum, item) => satAdd(sum, _childFlexFactor(item)));
-  if (totalFlex == 0) {
+  final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
+  // No room to share out: endless room leaves flexible children at their own size, as in Flutter.
+  if (totalFlex == 0 || limit >= _unbounded) {
     return _layoutChildrenList(children, ctx, base, flex.vertical, flex.spacing, 0.0, 0, []);
   }
   final fixed = foldList(children, 0.0, (sum, item) {
@@ -858,7 +864,6 @@ List<RenderNode> _layoutFlexChildren(
     final laid = layoutWidget(item, ctx, base);
     return sum + (flex.vertical ? laid.size.height : laid.size.width);
   });
-  final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
   final free = _max0(limit - fixed - gaps);
   return _placeFlexChildren(children, flex, ctx, base, free, totalFlex, 0.0, 0, []);
 }
@@ -910,16 +915,58 @@ RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps f
   final used = (flex.vertical ? _sumHeight(laid) : _sumWidth(laid)) + gaps;
   final thick = flex.vertical ? _maxWidth(laid) : _maxHeight(laid);
   final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
-  final extent = flex.mainAxisSize == MainAxisSize.max && limit < 100000.0 ? limit : used;
+  final extent = flex.mainAxisSize == MainAxisSize.max && limit < _unbounded ? limit : used;
   final size = constrainSize(constraints, flex.vertical ? Size(width: thick, height: extent) : Size(width: extent, height: thick));
   final free = (flex.vertical ? size.height : size.width) - used;
   return RenderNode(
     widget: w,
     kind: kind,
     size: size,
+    error: _flexError(children, flex, limit, size.width > 0.0 && size.height > 0.0 ? 0.0 - free : 0.0),
     children: _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height),
   );
 }
+
+/// A main-axis limit this long or longer stands for Flutter's `double.infinity`.
+const double _unbounded = 100000.0;
+
+/// Flutter's `precisionErrorTolerance`: an overflow no larger is rounding.
+const double _precisionErrorTolerance = 1e-10;
+
+/// What `RenderFlex` reports: a child told to fill endless room, or children `overflow` pixels too long (an empty flex
+/// paints nothing, so its overflow is never reported).
+String _flexError(List<Widget> children, FlexProps flex, double limit, double overflow) {
+  final fills = foldList(children, false, (found, item) => found || _fillsRoom(item, flex));
+  return limit >= _unbounded && fills
+      ? _unboundedFlexMessage(flex.vertical)
+      : (overflow > _precisionErrorTolerance ? 'A RenderFlex overflowed by ${_formatPixels(overflow)} pixels on the ${flex.vertical ? 'bottom' : 'right'}.' : '');
+}
+
+/// Whether `item` needs a bounded main axis in `flex`.
+bool _fillsRoom(Widget item, FlexProps flex) =>
+    _childFlexFactor(item) > 0 && (flex.mainAxisSize == MainAxisSize.max || _childFlexTight(item));
+
+/// The opening of the error `RenderFlex` throws in unbounded constraints, from
+/// `packages/flutter/lib/src/rendering/flex.dart`.
+String _unboundedFlexMessage(bool vertical) {
+  final identity = vertical ? 'column' : 'row';
+  final axis = vertical ? 'vertical' : 'horizontal';
+  final dimension = vertical ? 'height' : 'width';
+  return 'RenderFlex children have non-zero flex but incoming $dimension constraints are unbounded.\n'
+      'When a $identity is in a parent that does not provide a finite $dimension constraint, for example '
+      'if it is in a $axis scrollable, it will try to shrink-wrap its children along the $axis '
+      'axis. Setting a flex on a child (e.g. using Expanded) indicates that the child is to '
+      'expand to fill the remaining space in the $axis direction.\n'
+      'See also: https://flutter.dev/unbounded-constraints';
+}
+
+/// Pixels as `DebugOverflowIndicatorMixin` words them, but without the zeros it pads values up to 1.0 with.
+String _formatPixels(double value) => value > 10.0
+    ? '${value.round()}'
+    : (value > 1.0 ? '${toFloat((value * 10.0).round()) / 10.0}' : '${toFloat((value * 1000.0).round()) / 1000.0}');
+
+/// The first layout error under `node`, parents before children, or `''`.
+String firstLayoutError(RenderNode node) => foldList(node.children, node.error, (found, child) => found == '' ? firstLayoutError(child) : found);
 
 bool _isPositioned(Widget w) => switch (w) {
   Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: _) => true,
@@ -982,17 +1029,31 @@ RenderNode _placePositioned(
 /// Moves laid-out flex children to where the alignments put them: `free` is the room left along the
 /// main axis and `cross` the flex's extent across it.
 List<RenderNode> _alignFlex(List<RenderNode> laid, FlexProps flex, double free, double cross) {
-  final count = listLength(laid);
-  final lead = flex.mainAxisAlignment == MainAxisAlignment.center
-      ? free * 0.5
-      : (flex.mainAxisAlignment == MainAxisAlignment.end ? free : 0.0);
-  final gap = flex.mainAxisAlignment == MainAxisAlignment.spaceBetween && count > 1 ? free / toFloat(satSub(count, 1)) : 0.0;
+  final gap = _spaceBetween(flex.mainAxisAlignment, free, toFloat(listLength(laid)));
+  final lead = _leadingSpace(flex.mainAxisAlignment, free, gap);
   return foldList(laid, <RenderNode>[], (placed, node) {
     final along = lead + gap * toFloat(listLength(placed));
     final across = _crossOffset(flex, cross, node);
     return listAppend(placed, _shiftNode(node, flex.vertical ? Offset(dx: across, dy: along) : Offset(dx: along, dy: across)));
   });
 }
+
+/// The room added between `count` children, as Flutter's `MainAxisAlignment._distributeSpace` shares `free` out.
+double _spaceBetween(MainAxisAlignment alignment, double free, double count) => switch (alignment) {
+  MainAxisAlignment.spaceBetween => count > 1.0 ? free / (count - 1.0) : 0.0,
+  MainAxisAlignment.spaceAround => count > 0.0 ? free / count : 0.0,
+  MainAxisAlignment.spaceEvenly => free / (count + 1.0),
+  _ => 0.0,
+};
+
+/// The room before the first child.
+double _leadingSpace(MainAxisAlignment alignment, double free, double gap) => switch (alignment) {
+  MainAxisAlignment.center => free / 2.0,
+  MainAxisAlignment.end => free,
+  MainAxisAlignment.spaceAround => gap / 2.0,
+  MainAxisAlignment.spaceEvenly => gap,
+  _ => 0.0,
+};
 
 /// How far across the flex a child starts.
 double _crossOffset(FlexProps flex, double cross, RenderNode node) {
