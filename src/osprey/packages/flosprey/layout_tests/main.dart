@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 
 /// Layouts of the Flutter widgets in a box 300.0 square ([FLAVOR-DART-FLUTTER]).
 ///
@@ -19,8 +20,8 @@ import 'package:flutter/material.dart';
 /// 71 agreed. Two hinge on whether the hidden children of an `IndexedStack` and an `Offstage` are listed; this suite
 /// lists what is painted. Six did not agree: five were wrong in the port and are fixed there, and the sixth put a grid
 /// in unbounded height, where the Flutter SDK throws, so the case was changed. The lines added since (`spans`,
-/// `direction of`, the icon theme of a theme, `shrink wrap`, `built`, the tall fitted child, `layout 23 sized`) have had
-/// the first reading only.
+/// `direction of`, the icon theme of a theme, `shrink wrap`, `built`, the tall fitted child, `layout 23 sized`, `nav`,
+/// `drawer`, `flip`, `rects`) have had the first reading only.
 
 /// What a widget is told by the context it is built in.
 class Ambient extends StatelessWidget {
@@ -53,6 +54,14 @@ class Strict extends StatelessWidget {
   }
 }
 
+/// The colour an icon in its place would have.
+class Tint extends StatelessWidget {
+  const Tint();
+
+  @override
+  Widget build(BuildContext context) => Text('${IconTheme.of(context).color} ', softWrap: false);
+}
+
 /// What `Strict` says under `around`.
 _strict(Widget Function(Widget) around) => _texts(runAppWithSize(around(const Strict()), const Size(640.0, 480.0)).root);
 
@@ -69,6 +78,26 @@ _kindBoxes(String kind, RenderNode node, double left, double top) {
   final y = top + node.offset.dy;
   return foldList(node.children, node.kind == kind ? '$x,$y+${node.size.width}x${node.size.height} ' : '', (acc, c) => '$acc${_kindBoxes(kind, c, x, y)}');
 }
+
+/// Where the middles of the `kind` nodes under `node` are, across the screen.
+_middles(String kind, RenderNode node, double left) {
+  final x = left + node.offset.dx;
+  return foldList(node.children, node.kind == kind ? '${x + node.size.width / 2.0} ' : '', (acc, c) => '$acc${_middles(kind, c, x)}');
+}
+
+/// A scaffold 300.0 square with a bottom bar of three items, the second of them current, each showing `icon`.
+RenderNode _bar(Widget icon, void Function(int)? onTap) {
+  final item = (String label) => BottomNavigationBarItem(icon: icon, label: label);
+  return runAppWithSize(Scaffold(bottomNavigationBar: BottomNavigationBar(currentIndex: 1, onTap: onTap, selectedItemColor: 0xFF010203, unselectedItemColor: 0xFF040506,
+      items: [item('Home;'), item('Find;'), item('Me;')])), const Size(300.0, 300.0)).root;
+}
+
+/// Taps `node` at `x`, `y`; the callback of what takes the tap prints first.
+_tap(RenderNode node, double x, double y) {
+  print('tap $x,$y: ${tapRenderTree(node, x, y) ? 'taken' : 'not taken'}');
+}
+
+_sides(Rect rect) => '${rect.left},${rect.top},${rect.right},${rect.bottom}';
 
 /// How `app`, drawn 300.0 square, scales what it transforms, across by down, and where that puts its top left corner.
 _fittedLayers(Widget app) {
@@ -265,5 +294,26 @@ main() {
         Text('$index ${MediaQuery.of(context).size.width} ${Directionality.of(context)} ${Theme.of(context).colorScheme.primary} ${IconTheme.of(context).color};', softWrap: false))), const Size(640.0, 480.0)).root)}');
     print('icon sizes: ${_placedKind('Icon', Center(child: const Icon(Icons.add)))}| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add))))}'
         '| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add, size: 10.0))))}');
+    // A bottom bar lies at the foot of its scaffold, `kBottomNavigationBarHeight` (56.0) tall, and its items share its
+    // width out evenly (`_BottomNavigationTile` is an `Expanded`), each icon in the middle of its own share. The icon of
+    // the current item has the selected colour and the others the unselected one. A tap answers the index of the item it
+    // lands in; above the bar, or on a bar with no `onTap`, nothing takes it.
+    final icons = _bar(const Icon(Icons.add), (index) => print('item $index'));
+    print('nav: ${_kindBoxes('BottomNavigationBar', icons, 0.0, 0.0)}| ${_middles('Icon', icons, 0.0)}| ${_texts(_bar(const Tint(), null))}');
+    _tap(icons, 10.0, 290.0);
+    _tap(icons, 99.0, 290.0);
+    _tap(icons, 101.0, 245.0);
+    _tap(icons, 299.0, 299.0);
+    _tap(icons, 150.0, 200.0);
+    _tap(_bar(const Icon(Icons.add), null), 150.0, 290.0);
+    // A drawer is 304.0 wide where there is room, and fills the height (`BoxConstraints.expand(width: _kWidth)`).
+    final drawer = (Size screen) => _kindBoxes('Drawer', runAppWithSize(const Align(alignment: Alignment.topLeft, child: Drawer()), screen).root, 0.0, 0.0);
+    print('drawer: ${drawer(const Size(640.0, 480.0))}| ${drawer(const Size(200.0, 300.0))}');
+    // A flip mirrors its child about its middle, so the corner that was at the origin lands on the far side.
+    print('flip: ${_fittedLayers(Transform.flip(flipX: true, child: const Placeholder()))}| ${_fittedLayers(Transform.flip(flipY: true, child: const Placeholder()))}| ${_fittedLayers(Transform.flip(flipX: true, flipY: true, child: const Placeholder()))}');
+    // Insets grow a rectangle outwards on each side by that side's inset, or shrink it inwards.
+    const insets = EdgeInsets.fromLTRB(1.0, 2.0, 3.0, 4.0);
+    final around = Rect.fromCenter(center: const Offset(50.0, 40.0), width: 20.0, height: 10.0);
+    print('rects: ${_sides(around)} middle ${around.center.dx},${around.center.dy} empty ${around.isEmpty} | ${_sides(insets.inflateRect(around))} | ${_sides(insets.deflateRect(around))} | empty ${const EdgeInsets.all(5.0).deflateRect(around).isEmpty}');
   });
 }
