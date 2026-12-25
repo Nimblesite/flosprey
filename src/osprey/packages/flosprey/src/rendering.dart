@@ -1130,16 +1130,23 @@ RenderNode _layoutStack(Widget w, Alignment alignment, StackFit fit, List<Widget
   final stackW = fit == StackFit.expand ? constraints.maxWidth : _maxWidth(nonPos);
   final stackH = fit == StackFit.expand ? constraints.maxHeight : _maxHeight(nonPos);
   final stackSize = constrainSize(constraints, Size(width: stackW, height: stackH));
-  final placed = mapList(children, (c) => _placeStackChild(c, alignment, stackSize, childBox, ctx));
-  return RenderNode(widget: w, kind: 'Stack', size: stackSize, children: placed);
+  // The children that sized the stack keep that layout: laying them out again would double the work at every level.
+  final placed = foldList(children, const _StackPlaced([], 0), (_StackPlaced acc, Widget c) => switch (c) {
+    Positioned(left: final l, top: final t, right: final r, bottom: final b, width: final pw, height: final ph, child: final ch) =>
+      _StackPlaced(listAppend(acc.nodes, _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, ctx)), acc.sized),
+    _ => switch (listGet(nonPos, acc.sized)) {
+      Success(value: final laid) => _StackPlaced(listAppend(acc.nodes, _alignInBox(laid, alignment, stackSize)), satAdd(acc.sized, 1)),
+      Error(message: _) => acc,
+    },
+  });
+  return RenderNode(widget: w, kind: 'Stack', size: stackSize, children: placed.nodes);
 }
 
-RenderNode _placeStackChild(Widget c, Alignment alignment, Size stackSize, BoxConstraints nonPosBox, BuildContext ctx) {
-  return switch (c) {
-    Positioned(left: final l, top: final t, right: final r, bottom: final b, width: final pw, height: final ph, child: final ch) =>
-      _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, ctx),
-    _ => _alignInBox(layoutWidget(c, ctx, nonPosBox), alignment, stackSize),
-  };
+/// The children of a stack placed so far, and how many of them were laid out to size it.
+class _StackPlaced {
+  final List<RenderNode> nodes;
+  final int sized;
+  const _StackPlaced(this.nodes, this.sized);
 }
 
 RenderNode _alignInBox(RenderNode node, Alignment alignment, Size box) {

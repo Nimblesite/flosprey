@@ -238,6 +238,11 @@ _spanLines(RenderNode node) => foldList(node.children, node.kind == 'RichTextLin
 
 _richBoxes(RenderNode node) => foldList(node.children, node.kind == 'RichText' ? '${node.size.width}x${node.size.height}' : '', (acc, c) => '$acc${_richBoxes(c)}');
 
+/// Stacks `depth` deep around a 5.0 wide box, each with a child placed 1.0 from its left as well.
+Widget _stacks(int depth) => depth == 0
+    ? const SizedBox(width: 5.0, height: 5.0)
+    : Stack(alignment: Alignment.center, children: [_stacks(satSub(depth, 1)), const Positioned(left: 1.0, top: 0.0, child: Text('.'))]);
+
 /// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
 Widget _nested(int depth, bool vertical) => SizedBox(
   width: 10.0 + toFloat(depth),
@@ -493,5 +498,8 @@ main() {
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
     }
+    // So does a stack, whose children are laid out to size it and then placed.
+    final stacked = runAppWithSize(_stacks(40), const Size(800.0, 600.0)).root;
+    print('stacked 40: ${_inkedBoxes(stacked, 0.0)}');
   });
 }
