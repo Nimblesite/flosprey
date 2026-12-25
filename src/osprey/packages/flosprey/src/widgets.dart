@@ -1261,16 +1261,17 @@ class GestureDetector extends Widget {
 /// A scrollable list of widgets arranged linearly, matching Flutter's `ListView`.
 class ListView extends Widget {
   final List<Widget> children;
-  const ListView({this.children = const []});
+  /// Whether the list is only as tall as its children, where it would otherwise fill the height it is given.
+  final bool shrinkWrap;
+  const ListView({this.children = const [], this.shrinkWrap = false});
   /// Creates a scrollable linear array of `itemCount` widgets built on demand.
   factory ListView.builder({
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
+    bool shrinkWrap = false,
   }) {
     final ctx = Element(fallbackTheme(), Size(width: 800.0, height: 600.0));
-    return ListView(
-      children: [for (var i = 0; i < itemCount; i++) itemBuilder(ctx, i)],
-    );
+    return ListView(children: [for (var i = 0; i < itemCount; i++) itemBuilder(ctx, i)], shrinkWrap: shrinkWrap);
   }
 }
 
@@ -1920,10 +1921,11 @@ class GridView extends Widget {
   final double crossAxisSpacing;
   final double childAspectRatio;
   final List<Widget> children;
-  const GridView._({required this.crossAxisCount, this.mainAxisSpacing = 0.0, this.crossAxisSpacing = 0.0, this.childAspectRatio = 1.0, this.children = const []});
-  /// Creates a grid with `crossAxisCount` tiles across it.
-  factory GridView.count({required int crossAxisCount, double mainAxisSpacing = 0.0, double crossAxisSpacing = 0.0, double childAspectRatio = 1.0, List<Widget> children = const []}) =>
-      GridView._(crossAxisCount: crossAxisCount, mainAxisSpacing: mainAxisSpacing, crossAxisSpacing: crossAxisSpacing, childAspectRatio: childAspectRatio, children: children);
+  final bool shrinkWrap;
+  const GridView._({required this.crossAxisCount, this.mainAxisSpacing = 0.0, this.crossAxisSpacing = 0.0, this.childAspectRatio = 1.0, this.children = const [], this.shrinkWrap = false});
+  /// Creates a grid with `crossAxisCount` tiles across it; `shrinkWrap` makes it only as tall as its tiles.
+  factory GridView.count({required int crossAxisCount, double mainAxisSpacing = 0.0, double crossAxisSpacing = 0.0, double childAspectRatio = 1.0, List<Widget> children = const [], bool shrinkWrap = false}) =>
+      GridView._(crossAxisCount: crossAxisCount, mainAxisSpacing: mainAxisSpacing, crossAxisSpacing: crossAxisSpacing, childAspectRatio: childAspectRatio, children: children, shrinkWrap: shrinkWrap);
 }
 
 /// Is invisible during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `ignoring`, a

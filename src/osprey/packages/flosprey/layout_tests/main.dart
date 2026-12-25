@@ -216,6 +216,14 @@ main() {
     print('grid: ${pk(GridView.count(crossAxisCount: 2, children: tiles))}'
         '| ${pk(GridView.count(crossAxisCount: 3, mainAxisSpacing: 6.0, crossAxisSpacing: 30.0, childAspectRatio: 2.0, children: tiles))}'
         '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 4, children: tiles)))}| ${_placedKind('GridView', Column(children: [Expanded(child: GridView.count(crossAxisCount: 4, children: tiles))]))}');
+    // A shrink-wrapped viewport is only as tall as its content (`RenderShrinkWrappingViewport`), within what it is
+    // given: under a `Column`'s unbounded height, centred in loose room, filling tight room, and cut off at the room's
+    // height when the content is taller. A list stretches its children across and is as tall as they are.
+    print('shrink wrap: ${_placedKind('GridView', Column(children: [GridView.count(crossAxisCount: 4, shrinkWrap: true, children: tiles)]))}'
+        '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 4, shrinkWrap: true, children: tiles)))}| ${_placedKind('GridView', GridView.count(crossAxisCount: 4, shrinkWrap: true, children: tiles))}'
+        '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 1, shrinkWrap: true, children: tiles)))}'
+        '| ${_placedKind('ListView', Center(child: ListView(shrinkWrap: true, children: const [dot, dot])))}| ${_placedKind('ListView', Center(child: ListView(children: const [dot, dot])))}'
+        '| ${pk(Center(child: ListView(shrinkWrap: true, children: const [dot, dot])))}');
     print('unconstrained: ${pk(UnconstrainedBox(child: dot))}| ${pk(UnconstrainedBox(alignment: Alignment.bottomLeft, child: wideChild))}| ${_placedKind('UnconstrainedBox', Center(child: const UnconstrainedBox(child: dot)))}');
     print('fill: ${pk(Stack(children: [Positioned.fill(child: const Placeholder()), Positioned.fill(left: 10.0, bottom: 20.0, child: const Placeholder())]))}'
         '| ${pk(AnimatedOpacity(opacity: 0.25, duration: const Duration(milliseconds: 200), child: dot))}');

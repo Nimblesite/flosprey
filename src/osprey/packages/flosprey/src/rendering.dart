@@ -756,11 +756,15 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
 
 /// A list's viewport: as large as it is allowed to be, its children one under the other and each as wide as it is,
 /// clipped to it, as `RenderViewport` and `RenderSliverList` lay a `ListView` out.
-RenderNode _layoutListView(Widget w, List<Widget> children, BuildContext ctx, BoxConstraints box) {
+/// How tall a vertical viewport is before `box` constrains it: all the height it is given, or its content's where it
+/// shrink-wraps (`RenderShrinkWrappingViewport`) or is given no bound (the Flutter SDK throws there; see the plan).
+double _viewportHeight(BoxConstraints box, bool shrink, double content) => shrink || box.maxHeight >= _unbounded ? content : box.maxHeight;
+
+RenderNode _layoutListView(Widget w, List<Widget> children, bool shrink, BuildContext ctx, BoxConstraints box) {
   final wide = box.maxWidth < _unbounded;
   final column = FlexProps(vertical: true, mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, crossAxisAlignment: wide ? CrossAxisAlignment.stretch : CrossAxisAlignment.start);
   final inner = _layoutFlex(w, 'ListView', children, column, ctx, BoxConstraints(minWidth: box.minWidth, maxWidth: box.maxWidth));
-  final size = constrainSize(box, Size(width: wide ? box.maxWidth : inner.size.width, height: box.maxHeight < _unbounded ? box.maxHeight : inner.size.height));
+  final size = constrainSize(box, Size(width: wide ? box.maxWidth : inner.size.width, height: _viewportHeight(box, shrink, inner.size.height)));
   return RenderNode(widget: w, kind: 'ListView', size: size, layer: const _NodeClipRect(), children: inner.children);
 }
 
@@ -1820,7 +1824,8 @@ class _GridProps {
   final double down;
   final double across;
   final double ratio;
-  const _GridProps(this.count, this.down, this.across, this.ratio);
+  final bool shrink;
+  const _GridProps(this.count, this.down, this.across, this.ratio, this.shrink);
 }
 
 /// The tiles placed so far, and the column and row of the next.
@@ -1846,7 +1851,7 @@ RenderNode _layoutGrid(Widget w, List<Widget> tiles, _GridProps grid, BuildConte
   });
   final rows = placed.column > 0 ? satAdd(placed.row, 1) : placed.row;
   final tall = rows > 0 ? toFloat(rows) * tileH + toFloat(satSub(rows, 1)) * grid.down : 0.0;
-  final size = constrainSize(box, Size(width: width, height: box.maxHeight < _unbounded ? box.maxHeight : tall));
+  final size = constrainSize(box, Size(width: width, height: _viewportHeight(box, grid.shrink, tall)));
   return RenderNode(widget: w, kind: 'GridView', size: size, layer: const _NodeClipRect(), children: placed.nodes);
 }
 
@@ -2027,8 +2032,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutLayer(widget, 'AnimatedOpacity', _NodeOpacity(_clampRange(op, 0.0, 1.0)), ch, ctx, constraints),
     FittedBox(fit: final fit, alignment: final al, child: final ch) => _layoutFitted(widget, fit, al, _layoutOptional(ch, ctx, const BoxConstraints()), constraints),
     UnconstrainedBox(alignment: final al, child: final ch) => _layoutUnconstrained(widget, al, _layoutOptional(ch, ctx, const BoxConstraints()), constraints),
-    GridView(crossAxisCount: final n, mainAxisSpacing: final down, crossAxisSpacing: final across, childAspectRatio: final ratio, children: final tiles) =>
-      _layoutGrid(widget, tiles, _GridProps(n, down, across, ratio), ctx, constraints),
+    GridView(crossAxisCount: final n, mainAxisSpacing: final down, crossAxisSpacing: final across, childAspectRatio: final ratio, children: final tiles, shrinkWrap: final shrink) =>
+      _layoutGrid(widget, tiles, _GridProps(n, down, across, ratio, shrink), ctx, constraints),
     IgnorePointer(ignoring: _, child: final ch) => _wrapChild(widget, 'IgnorePointer', _layoutOptional(ch, ctx, constraints)),
     AbsorbPointer(absorbing: _, child: final ch) => _wrapChild(widget, 'AbsorbPointer', _layoutOptional(ch, ctx, constraints)),
     Visibility(child: final ch, replacement: final other, visible: final shown) => _wrapChild(widget, 'Visibility', layoutWidget(shown ? ch : other, ctx, constraints)),
@@ -2054,7 +2059,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
     ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, ch, ctx, _ContainerBox(constraints, constraints)),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
-    ListView(children: final cs) => _layoutListView(widget, cs, ctx, constraints),
+    ListView(children: final cs, shrinkWrap: final shrink) => _layoutListView(widget, cs, shrink, ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
