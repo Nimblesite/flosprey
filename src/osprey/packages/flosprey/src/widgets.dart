@@ -1267,11 +1267,12 @@ class ListView extends Widget {
   /// context. The Flutter SDK builds only the items near the viewport.
   final int itemCount;
   final Widget Function(BuildContext, int)? itemBuilder;
-  const ListView({this.children = const [], this.shrinkWrap = false}) : itemCount = 0, itemBuilder = null;
-  const ListView._({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
+  /// `itemCount` and `itemBuilder` are for `ListView.builder` alone. They are here because the older compiler that the
+  /// playground runs in the browser lets a factory store a function it was handed only through this constructor.
+  const ListView({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
   /// Creates a scrollable linear array of `itemCount` widgets, all of them built when the list is laid out.
   factory ListView.builder({required int itemCount, required Widget Function(BuildContext, int) itemBuilder, bool shrinkWrap = false}) =>
-      ListView._(shrinkWrap: shrinkWrap, itemCount: itemCount, itemBuilder: itemBuilder);
+      ListView(shrinkWrap: shrinkWrap, itemCount: itemCount, itemBuilder: itemBuilder);
 }
 
 /// A flexible space that can be used to adjust spacing in a `Row` or `Column`,

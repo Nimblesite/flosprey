@@ -18,7 +18,7 @@ Modeled on the Flutter SDK's layered architecture with `RootBinding`, `Stateless
 | `src/material.dart` | Material | `RootBinding`, `runApp`, `layoutRootMeasured`, barrel re-exports matching `package:flutter/material.dart` |
 | `src/text_engine.ospml` | Text Engine | Host text measurement effect bridge (`TextMeasure`, `withEstimatedText`) |
 | `tests/main.dart` | E2E Suite | Widget layout, tap dispatch, ellipsis, Material 3 seeded schemes, `FilledButton.tonal`, `Card` variants, and `TabController` tests |
-| `layout_tests/main.dart` | Layout Suite | Sizes and positions of rows, columns, stacks, wraps, grids, lists, fitted and constrained boxes, and what a widget reads from its context; each expected value is worked out by hand from the named Flutter render object, not printed by Flutter |
+| `layout_tests/main.dart` | Layout Suite | Sizes and positions of rows, columns, stacks, wraps, grids, lists, fitted and constrained boxes, and what a widget reads from its context; each expected value is worked out by hand from the named render object of the Flutter SDK, not printed by the SDK |
 | `theme_tests/main.dart` | Theme Suite | The colour text is drawn in under light, dark and seeded themes, with and without a `MaterialApp`, and inside a list built on demand |
 | `inherited_tests/main.dart` | Inherited Suite | `InheritedWidget` lookup: none without a scope, the nearest scope wins, two kinds are told apart by exact type, a scope is seen through the widgets between, and not from beside it |
 
