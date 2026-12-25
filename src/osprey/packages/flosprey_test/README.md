@@ -6,16 +6,22 @@ pipeline rather than maintaining a parallel widget implementation.
 
 ## API
 
-- `finders.dart`: text, substring, kind, tooltip, icon, point, first/last, and
-  descendant finders. `PlacedNode` preserves absolute screen coordinates.
-- `matchers.dart`: count matchers and checked boolean, number, string, size, and
-  offset assertions. Every assertion returns `Result<String, String>`.
-- `widget_tester.dart`: immutable `WidgetTester<S, A>` sessions with app/widget
-  pumping, surface resizing, coordinate-based taps, geometry queries, and canvas
-  operation inspection.
+Tests import `package:flutter_test/flutter_test.dart`, as in the Flutter SDK.
 
-## Run the upstream tests
+- `finders.dart`: `find` with `text`, `textContaining`, `byType`, `byIcon`, `byTooltip`, `descendant`, `ancestor`,
+  `widgetWithText` and `widgetWithIcon`; `first`, `last` and `at` on any finder.
+- `flutter_test.dart`: `testWidgets`, `WidgetTester`, `expect` and the matchers. The tester has `pumpWidget`, `pump`,
+  `pumpAndSettle`, `tap`, `widget`, `getRect`, `getSize`, `renderObject`, `firstRenderObject`, `takeException` and `view`.
+- `test_harness.dart`: the state behind one test. A layout error that the test does not take with `takeException` fails it.
 
-Run `make _lint` to verify the vendored files against the pinned Flutter revision. Run `make _test ONLY=upstream` to build and execute the tests with Osprey. Each original test keeps its own setup, widget tree, actions, and assertions.
+`addTearDown` accepts a callback but **never runs it**: Osprey cannot track the effects of a stored closure. Each test
+starts with a fresh view, so resetting `tester.view` needs no teardown; any other cleanup must go in the test itself.
 
-The import currently contains 17 Material suites and six widget suites. Stock Flutter passes all 14 divider cases, all 138 dialog cases, and the focused TextField editing-completion case. Osprey still stops at the first `as BoxDecoration` cast before executing those assertions. [Porting plan](../../../../docs/plans/flosprey.md) · [Source and license](NOTICE.md)
+## Tests
+
+- `harness/` tests the tester, including the cases that must fail.
+- `tests/` holds 26 unmodified Flutter suites: 20 Material and 6 widget. `make _test ONLY=upstream` runs them under GC and
+  ARC, and `make _lint` checks each file against the pinned Flutter revision. Those that fail on the released compiler are
+  in [`scripts/known-failures.txt`](../../../../scripts/known-failures.txt), each with its reason.
+
+[Porting plan](../../../../docs/plans/flosprey.md) · [Source and licence](NOTICE.md)

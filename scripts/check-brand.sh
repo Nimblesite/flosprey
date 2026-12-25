@@ -18,6 +18,7 @@ found() { [ -z "$2" ] || { printf '%s\n%s\n' "$1" "$2" >&2; fail=1; }; }
 match() { git grep -nIE "$1" -- "${@:2}" "${ours[@]}" || true; }
 
 found "Possessive or plural mark; write 'the Flutter SDK's':" "$(match "Flutter['’]s|Flutters\b" "${prose[@]}")"
+found "No 'official' with the mark; write 'sample apps from the Flutter SDK':" "$(match "official[[:space:]]+Flutter" "${prose[@]}" ':!docs/audits/flutter-brand.md' | grep -ivE 'not( an)? official[[:space:]]+Flutter' || true)"
 found "The mark in a product or app name:" "$(match "Osprey Flutter|Google['’]?s? Flutter" .)$(match "['\"@]Flutter [A-Za-z]|TITLE=\"Flutter" "${apps[@]}")"
 found "Use Flosprey for the project, repository and package names:" "$(match '@osprey/flutter|[Nn]imblesite/osprey-flutter|<(title|h1)>[^<]*Flutter' README.md 'src/website/*.html' 'src/osprey/packages/*/osprey.toml')"
 found "Flutter logo or Dash:" "$(match "flutter\.dev/[^\" ]*logo|/branding/flutter|FlutterLogo|dash-?mascot" "${prose[@]}" "${apps[@]}")"
