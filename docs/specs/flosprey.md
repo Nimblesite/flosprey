@@ -79,3 +79,5 @@ Two checks run in `scripts/lint.sh` and fail the build. The same scripts sit in 
 
 `scripts/proof-guard.test.sh` and `scripts/hollow-assertions.test.sh` plant each fake in a small repository and require the check to refuse it. This repository has no proof files. The first one added also needs the Lean auditor, `proof-guard/Audit.lean`, from osprey-native.
 
+A green guard does not make a sentence true. Three things still need a reader: a sentence that names a tied proof file is taken at its word; in a document that `allow.txt` counts by lines, an edit to a counted line goes unnoticed; and `scripts/hollow-assertions.sh` reads one line at a time, so it misses an assertion that compares two constants the test itself typed.
+
