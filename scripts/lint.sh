@@ -36,6 +36,12 @@ bash scripts/check-brand.sh
 bash scripts/tests/check-brand-test.sh
 (cd scripts && python3 -m unittest -q test_scripts)
 
+echo "==> No untied proof, unbacked claim or hollow assertion [PROOF-GUARD]"
+scripts/proof-guard.sh
+scripts/hollow-assertions.sh
+scripts/proof-guard.test.sh
+scripts/hollow-assertions.test.sh
+
 echo "==> Shell, Python, Ruby, workflows"
 tool shellcheck-py==0.12.0.1 shellcheck "${shell[@]}"
 tool ruff==0.17.7 ruff check "${python[@]}"

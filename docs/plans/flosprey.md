@@ -190,3 +190,5 @@ The runner takes tests and helpers directly from the pinned Flutter Git tree. Wi
 - [ ] CI builds only `counter`'s live host (`make _host`): Osprey 0.46.2 refused every app's `flutter_ferroui::frame` export (an unhandled `TabController_Store`) and only a local build caught it. Check: CI links every example app and live fixture's host archive for one target.
 - [x] The editor showed false errors in three fidelity fixtures (`dot shorthand without a declared enum context`, [osprey#760](https://github.com/Nimblesite/osprey/issues/760)) and five quarantined stock Flutter files under `scripts/stock-flutter/` ([osprey#766](https://github.com/Nimblesite/osprey/issues/766)). Fixed on Osprey v0.49.0: `scripts/editor-known-failures.txt` is empty and `scripts/check-editor.sh` passes with zero known failures.
 - [x] Lower `.deslop.toml` below 5% (now 2.5%).
+- [x] Fail lint on an untied proof, an unbacked claim and an assertion that cannot fail ([PROOF-GUARD]).
+- [ ] Run Overwatch, the overfitting detector, over the changed files in CI once it has passed its own acceptance gates ([PROOF-GUARD]).
