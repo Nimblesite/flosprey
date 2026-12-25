@@ -184,6 +184,18 @@ _flexSpots(RenderNode node, bool vertical) => node.kind == 'Flex'
     ? foldList(node.children, '', (acc, c) => '$acc${vertical ? c.offset.dy : c.offset.dx}+${vertical ? c.size.height : c.size.width} ')
     : foldList(node.children, '', (acc, c) => '$acc${_flexSpots(c, vertical)}');
 
+/// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
+Widget _nested(int depth, bool vertical) => SizedBox(
+  width: 10.0 + toFloat(depth),
+  height: 10.0 + toFloat(depth),
+  child: depth == 0
+      ? null
+      : Flex(direction: vertical ? Axis.vertical : Axis.horizontal, children: [
+          _nested(satSub(depth, 1), !vertical),
+          Expanded(child: const SizedBox(width: 5.0, height: 5.0)),
+        ]),
+);
+
 main() {
   withEstimatedText(() {
     final app = CounterApp(count: 3);
@@ -392,5 +404,9 @@ main() {
       }
     }
     print(_flexed(MainAxisAlignment.start, 0.0, true, [Column(children: [Expanded(child: box)])]));
+    // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
+    for (final depth in [1, 4, 40]) {
+      print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
+    }
   });
 }

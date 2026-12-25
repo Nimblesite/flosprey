@@ -843,6 +843,16 @@ BoxConstraints _allocatedFlexBox(FlexProps flex, BoxConstraints base, double sha
       : BoxConstraints(minWidth: minMain, maxWidth: share, minHeight: base.minHeight, maxHeight: base.maxHeight);
 }
 
+/// What the children of one flex share: the box of a fixed child, the room the flexible ones divide by `totalFlex`,
+/// and the fixed children as already laid out, in order.
+class _FlexShare {
+  final BoxConstraints base;
+  final double free;
+  final int totalFlex;
+  final List<RenderNode> fixed;
+  const _FlexShare(this.base, this.free, this.totalFlex, this.fixed);
+}
+
 List<RenderNode> _layoutFlexChildren(
   List<Widget> children,
   FlexProps flex,
@@ -857,52 +867,38 @@ List<RenderNode> _layoutFlexChildren(
   if (totalFlex == 0 || limit >= _unbounded) {
     return _layoutChildrenList(children, ctx, base, flex.vertical, flex.spacing, 0.0, 0, []);
   }
-  final fixed = foldList(children, 0.0, (sum, item) {
-    if (_childFlexFactor(item) > 0) {
-      return sum;
-    }
-    final laid = layoutWidget(item, ctx, base);
-    return sum + (flex.vertical ? laid.size.height : laid.size.width);
-  });
-  final free = _max0(limit - fixed - gaps);
-  return _placeFlexChildren(children, flex, ctx, base, free, totalFlex, 0.0, 0, []);
+  // As `RenderFlex` does, lay each fixed child out once, then give the flexible ones what is left.
+  final fixed = foldList(children, <RenderNode>[], (laid, item) => _childFlexFactor(item) > 0 ? laid : listAppend(laid, layoutWidget(item, ctx, base)));
+  final free = _max0(limit - (flex.vertical ? _sumHeight(fixed) : _sumWidth(fixed)) - gaps);
+  return _placeFlexChildren(children, flex, ctx, _FlexShare(base: base, free: free, totalFlex: totalFlex, fixed: fixed), 0.0, []);
 }
 
-List<RenderNode> _placeFlexChildren(
-  List<Widget> items,
-  FlexProps flex,
-  BuildContext ctx,
-  BoxConstraints base,
-  double free,
-  int totalFlex,
-  double cursor,
-  int index,
-  List<RenderNode> acc,
-) {
-  return switch (listGet(items, index)) {
+/// The children of a flex in order, each fixed child as `share` holds it and each flexible one laid out in its part of
+/// the free room, placed one after another from `cursor`.
+List<RenderNode> _placeFlexChildren(List<Widget> items, FlexProps flex, BuildContext ctx, _FlexShare share, double cursor, List<RenderNode> acc) {
+  return switch (listGet(items, listLength(acc))) {
     Error(message: _) => acc,
-    Success(value: final item) => _placeOneFlex(items, item, flex, ctx, base, free, totalFlex, cursor, index, acc),
+    Success(value: final item) => _placeOneFlex(items, flex, ctx, share, cursor, acc, _flexChild(items, item, flex, ctx, share, listLength(acc))),
   };
 }
 
-List<RenderNode> _placeOneFlex(
-  List<Widget> items,
-  Widget item,
-  FlexProps flex,
-  BuildContext ctx,
-  BoxConstraints base,
-  double free,
-  int totalFlex,
-  double cursor,
-  int index,
-  List<RenderNode> acc,
-) {
+/// The node of `item`, the child at `index` of `items`.
+RenderNode _flexChild(List<Widget> items, Widget item, FlexProps flex, BuildContext ctx, _FlexShare share, int index) {
   final f = _childFlexFactor(item);
-  final box = f > 0 ? _allocatedFlexBox(flex, base, free * toFloat(f) / toFloat(totalFlex), _childFlexTight(item)) : base;
-  final laid = layoutWidget(item, ctx, box);
+  if (f > 0) {
+    return layoutWidget(item, ctx, _allocatedFlexBox(flex, share.base, share.free * toFloat(f) / toFloat(share.totalFlex), _childFlexTight(item)));
+  }
+  final fixedBefore = foldList(listTake(items, index), 0, (count, earlier) => _childFlexFactor(earlier) > 0 ? count : satAdd(count, 1));
+  return switch (listGet(share.fixed, fixedBefore)) {
+    Success(value: final laid) => laid,
+    Error(message: _) => layoutWidget(item, ctx, share.base),
+  };
+}
+
+List<RenderNode> _placeOneFlex(List<Widget> items, FlexProps flex, BuildContext ctx, _FlexShare share, double cursor, List<RenderNode> acc, RenderNode laid) {
   final placed = flex.vertical ? _shiftNode(laid, Offset(dx: 0.0, dy: cursor)) : _shiftNode(laid, Offset(dx: cursor, dy: 0.0));
   final nextCursor = (flex.vertical ? cursor + laid.size.height : cursor + laid.size.width) + flex.spacing;
-  return _placeFlexChildren(items, flex, ctx, base, free, totalFlex, nextCursor, satAdd(index, 1), listAppend(acc, placed));
+  return _placeFlexChildren(items, flex, ctx, share, nextCursor, listAppend(acc, placed));
 }
 
 /// Lays a flex out as Flutter's `RenderFlex` does: children at their own size along the main axis,
