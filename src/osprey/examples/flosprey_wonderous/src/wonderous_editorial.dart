@@ -215,7 +215,7 @@ class WonderEditorialScreen {
 
   Widget _bodyText(String text, {bool dropCap = false}) {
     final bodyStyle = wonderStyle(16.0, AppColors.body, height: 1.625);
-    if (chinese || !dropCap || length(text) < 2) return Text(text, style: bodyStyle, softWrap: true);
+    if (chinese || !dropCap || text.length < 2) return Text(text, style: bodyStyle, softWrap: true);
     return _dropCapBody(text.substring(0, 1), text.substring(1), bodyStyle);
   }
 

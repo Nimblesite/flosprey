@@ -346,10 +346,31 @@ RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spac
   );
 }
 
-/// The longest start of `text`, of at most `count` characters, no wider than `room`: Flutter's paragraph
+/// The bytes of `text` from `start` up to `end`. Text is measured and cut in bytes of UTF-8 here, with Osprey's own
+/// `length` and `substring`: Dart's count UTF-16 units, so the two are never mixed.
+String _bytes(String text, int start, int end) => switch (substring(text, start, end)) {
+  Success(value: final part) => part,
+  Error(message: _) => '',
+};
+
+/// Whether a character of `text` starts at byte `at`, or the text ends there.
+bool _isBoundary(String text, int at) => at <= 0 || at >= length(text) || switch (codePointAt(text, at)) {
+  Success(value: _) => true,
+  Error(message: _) => false,
+};
+
+/// Where the character that ends at byte `end` of `text` starts.
+int _charBefore(String text, int end) => _isBoundary(text, satSub(end, 1)) ? satSub(end, 1) : _charBefore(text, satSub(end, 1));
+
+/// Where the character that starts at byte `start` of `text` ends.
+int _charAfter(String text, int start) => _isBoundary(text, satAdd(start, 1)) ? satAdd(start, 1) : _charAfter(text, satAdd(start, 1));
+
+/// The longest start of `text`, of at most `end` bytes, no wider than `room`: Flutter's paragraph
 /// takes characters off the end of an overflowing line until the rest and the ellipsis fit.
-String _fitted(String text, int count, double Function(String) width, double room) =>
-    count <= 0 || width(text.substring(0, count)) <= room ? text.substring(0, count) : _fitted(text, satSub(count, 1), width, room);
+String _fitted(String text, int end, double Function(String) width, double room) {
+  final start = _bytes(text, 0, end);
+  return end <= 0 || width(start) <= room ? start : _fitted(text, _charBefore(text, end), width, room);
+}
 
 /// A line too long for `constraints`, cut for `TextOverflow.ellipsis`: what fits, then `…` in the same style. A
 /// `Text` is as wide as the constraints allow, and a line of one as wide as what it holds.
@@ -393,12 +414,12 @@ List<String> _wrapWord(List<String> lines, String word, double Function(String) 
 /// `lines` and then `word`, which is broken wherever it stops fitting in `maxWidth` when it is too long for a line of
 /// its own, as Flutter's paragraph breaks it.
 List<String> _breakWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
-  if (length(word) <= 1 || width(word) <= maxWidth) {
+  if (_charAfter(word, 0) >= length(word) || width(word) <= maxWidth) {
     return listAppend(lines, word);
   }
   final fits = length(_fitted(word, length(word), width, maxWidth));
-  final cut = fits > 0 ? fits : 1;
-  return _breakWord(listAppend(lines, word.substring(0, cut)), word.substring(cut, length(word)), width, maxWidth);
+  final cut = fits > 0 ? fits : _charAfter(word, 0);
+  return _breakWord(listAppend(lines, _bytes(word, 0, cut)), _bytes(word, cut, length(word)), width, maxWidth);
 }
 
 /// `align` with `start` and `end`, and no alignment at all, as the side `direction` makes them.
@@ -449,9 +470,9 @@ class _SetLine {
 String _restFrom(_Paragraph paragraph, int index) {
   final start = foldList(listTake(paragraph.lines, index), 0, (at, String line) {
     final end = satAdd(at, length(line));
-    return end < length(paragraph.text) && paragraph.text.substring(end, satAdd(end, 1)) == ' ' ? satAdd(end, 1) : end;
+    return _bytes(paragraph.text, end, satAdd(end, 1)) == ' ' ? satAdd(end, 1) : end;
   });
-  return paragraph.text.substring(start, length(paragraph.text));
+  return _bytes(paragraph.text, start, length(paragraph.text));
 }
 
 /// The first `limit` lines of `paragraphs`. When `cut` says that more follow and an ellipsis is wanted, the last one
