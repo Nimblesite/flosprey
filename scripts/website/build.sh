@@ -68,7 +68,7 @@ const dartList = [
   "flavors/ui.dart", "flavors/tally.dart",
   "packages/flosprey/src/foundation.dart", "packages/flosprey/src/gestures.dart", "packages/flosprey/src/painting.dart",
   ...mcu.map((f) => `packages/material_color_utilities/src/${f}`),
-  "packages/flosprey/src/widgets.dart", "packages/flosprey/src/rendering.dart", "packages/flosprey/src/material.dart",
+  "packages/flosprey/src/widgets.dart", "packages/flosprey/src/theme_text.dart", "packages/flosprey/src/rendering.dart", "packages/flosprey/src/material.dart",
 ];
 
 const manifest = [
@@ -100,7 +100,7 @@ const files = [
   ["hosts/wasm/request.ospml", read("src/osprey/hosts/wasm/request.ospml")],
   ["hosts/ferroui/shapes.ospml", read("src/osprey/hosts/ferroui/shapes.ospml")],
   ["examples/flosprey_display_list.ospml", read("src/osprey/examples/flosprey_display_list.ospml")],
-  ...["foundation.dart", "gestures.dart", "painting.dart", "widgets.dart", "rendering.dart", "material.dart"]
+  ...["foundation.dart", "gestures.dart", "painting.dart", "widgets.dart", "theme_text.dart", "rendering.dart", "material.dart"]
     .map((f) => [`packages/flosprey/src/${f}`, read(`src/osprey/packages/flosprey/src/${f}`)]),
   ...mcu.map((f) => [`packages/material_color_utilities/src/${f}`, read(`src/osprey/packages/material_color_utilities/src/${f}`)]),
 ];

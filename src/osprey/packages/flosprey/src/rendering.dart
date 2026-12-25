@@ -7,6 +7,7 @@
 import 'foundation.dart';
 import 'painting.dart';
 import 'widgets.dart';
+import 'theme_text.dart';
 
 export 'widgets.dart' show RenderView;
 
@@ -1958,7 +1959,7 @@ RenderNode _wrapMaterial(Widget w, MaterialProps mp, BuildContext ctx, BoxConstr
 }
 
 /// Resolves `ThemeData.colorSchemeSeed` through `ColorScheme.fromSeed` when given.
-ThemeData _resolveTheme(ThemeData theme) => switch (theme.colorSchemeSeed) {
+ThemeData _resolveTheme(ThemeData theme) => onSurfaceText(switch (theme.colorSchemeSeed) {
   Some(value: final seed) => ThemeData(
     colorScheme: ColorScheme.fromSeed(seedColor: seed.value),
     textTheme: theme.textTheme,
@@ -1966,7 +1967,7 @@ ThemeData _resolveTheme(ThemeData theme) => switch (theme.colorSchemeSeed) {
     defaultFontSize: theme.defaultFontSize,
   ),
   null => theme,
-};
+});
 
 /// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
 BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
