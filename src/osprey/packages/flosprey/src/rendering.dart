@@ -895,6 +895,26 @@ BoxConstraints _tightened(BoxConstraints? bounds, double? width, double? height)
   );
 }
 
+/// A container's padding with the widths of its decoration's border added, as `Container` pads by `decoration.padding`.
+EdgeInsets _paddedByBorder(EdgeInsets? padding, BoxDecoration? decoration) => switch ((decoration ?? const BoxDecoration()).border) {
+  null => padding ?? EdgeInsets.all(0.0),
+  Some(value: final border) => _plusBorder(padding ?? EdgeInsets.all(0.0), border),
+};
+
+EdgeInsets _plusBorder(EdgeInsets padding, Border border) => EdgeInsets.fromLTRB(
+  padding.left + border.left.width,
+  padding.top + border.top.width,
+  padding.right + border.right.width,
+  padding.bottom + border.bottom.width,
+);
+
+/// A container with no child and no tight size of its own holds a box that takes all the room it is given, and none
+/// where there is no limit, as `Container.build` gives it one.
+Widget? _containerChild(Widget? child, BoxConstraints own) {
+  final tight = own.minWidth >= own.maxWidth && own.minHeight >= own.maxHeight;
+  return _isPresent(child) || tight ? child : LimitedBox(maxWidth: 0.0, maxHeight: 0.0, child: ConstrainedBox(constraints: BoxConstraints.expand()));
+}
+
 /// What `layout` makes in the room `margin` leaves, inside a `Padding` of that margin as `Container` builds one.
 RenderNode _withMargin(EdgeInsets? margin, BoxConstraints constraints, RenderNode Function(BoxConstraints) layout) => switch (margin) {
   null => layout(constraints),
@@ -1212,7 +1232,7 @@ RenderNode _layoutStack(Widget w, Alignment alignment, StackFit fit, List<Widget
   // The children that sized the stack keep that layout: laying them out again would double the work at every level.
   final placed = foldList(children, const _StackPlaced([], 0), (_StackPlaced acc, Widget c) => switch (c) {
     Positioned(left: final l, top: final t, right: final r, bottom: final b, width: final pw, height: final ph, child: final ch) =>
-      _StackPlaced(listAppend(acc.nodes, _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, ctx)), acc.sized),
+      _StackPlaced(listAppend(acc.nodes, _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, alignment, ctx)), acc.sized),
     _ => switch (listGet(nonPos, acc.sized)) {
       Success(value: final laid) => _StackPlaced(listAppend(acc.nodes, _alignInBox(laid, alignment, stackSize)), satAdd(acc.sized, 1)),
       Error(message: _) => acc,
@@ -1244,6 +1264,7 @@ RenderNode _placePositioned(
   double? height,
   Widget child,
   Size stackSize,
+  Alignment alignment,
   BuildContext ctx,
 ) {
   final tightW = width ?? (_isPresent(left) && _isPresent(right) ? _max0(stackSize.width - (left ?? 0.0) - (right ?? 0.0)) : null);
@@ -1255,8 +1276,9 @@ RenderNode _placePositioned(
     maxHeight: tightH ?? stackSize.height,
   );
   final laid = layoutWidget(child, ctx, box);
-  final x = left ?? (_isPresent(right) ? stackSize.width - (right ?? 0.0) - laid.size.width : 0.0);
-  final y = top ?? (_isPresent(bottom) ? stackSize.height - (bottom ?? 0.0) - laid.size.height : 0.0);
+  // A side with neither edge given is placed by the stack's alignment, as `RenderStack.layoutPositionedChild` does.
+  final x = left ?? (_isPresent(right) ? stackSize.width - (right ?? 0.0) - laid.size.width : (stackSize.width - laid.size.width) * (alignment.x + 1.0) * 0.5);
+  final y = top ?? (_isPresent(bottom) ? stackSize.height - (bottom ?? 0.0) - laid.size.height : (stackSize.height - laid.size.height) * (alignment.y + 1.0) * 0.5);
   return _shiftNode(_wrapChild(w, 'Positioned', laid), Offset(dx: x, dy: y));
 }
 
@@ -1907,7 +1929,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, _enforced(c, constraints))),
     Expanded(flex: _, child: final ch) => _wrapChild(widget, 'Expanded', layoutWidget(ch, ctx, constraints)),
     Container(color: final c, padding: final p, margin: final m, width: final w, height: final h, decoration: final d, alignment: final a, constraints: final bounds, child: final ch) =>
-      _withMargin(m, constraints, (BoxConstraints inside) => _layoutContainer(widget, 'Container', c, p, d, a, ch, ctx, _ContainerBox(inside, _enforced(_tightened(bounds, w, h), inside)))),
+      _withMargin(m, constraints, (BoxConstraints inside) => _layoutContainer(widget, 'Container', c, _paddedByBorder(p, d), d, a, _containerChild(ch, _tightened(bounds, w, h)), ctx, _ContainerBox(inside, _enforced(_tightened(bounds, w, h), inside)))),
     DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, d, null, ch, ctx, _ContainerBox(constraints, constraints)),
     Directionality(textDirection: final direction, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, _withDirection(ctx, direction), constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),

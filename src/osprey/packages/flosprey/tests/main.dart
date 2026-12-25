@@ -595,6 +595,29 @@ main() {
         '| ${pk(Center(heightFactor: 1.0, child: dot))}'
         '| ${_placedKind('Align', Center(child: Align(alignment: Alignment.bottomRight, widthFactor: 1.5, child: dot)))}${pk(Center(child: Align(alignment: Alignment.bottomRight, widthFactor: 1.5, child: dot)))}'
         '| ${_placedKind('Center', Row(children: const [Center(heightFactor: 2.0, child: dot), Center(widthFactor: 3.0)]))}');
+    print('layout 23: ${pk(Stack(fit: StackFit.expand, children: const [Placeholder()]))}| ${pk(Stack(alignment: Alignment.bottomRight, children: const [dot, Positioned(top: 5.0, child: dot)]))}');
+    print('layout 24: ${pk(Stack(alignment: Alignment.center, children: const [Positioned(left: 7.0, child: dot), Positioned(bottom: 3.0, child: dot)]))}');
+    print('layout 25: ${pk(Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [dot, dot]))}');
+    print('layout 26: ${pk(Row(children: const [Flexible(fit: FlexFit.tight, child: dot), dot]))}');
+    print('layout 27: ${pk(Row(mainAxisAlignment: MainAxisAlignment.spaceAround, spacing: 10.0, children: const [dot, dot]))}');
+    print('layout 28: ${pk(Center(child: Container(decoration: BoxDecoration(border: Border.all(width: 3.0)), child: dot)))}| ${_placedKind('Container', Center(child: Container(decoration: BoxDecoration(border: Border.all(width: 3.0)), child: dot)))}');
+    print('layout 29: ${_placedKind('Container', Row(children: [Container(alignment: Alignment.center, child: dot)]))}| ${_placedKind('Container', Container(color: 0xFF000000))}| ${_placedKind('Container', Center(child: Container(color: 0xFF000000)))}| ${_placedKind('Container', Center(child: Container()))}');
+    print('layout 30: ${pk(Padding(padding: const EdgeInsets.all(200.0), child: const Placeholder()))}| ${_placedKind('Padding', Center(child: Padding(padding: const EdgeInsets.all(7.0), child: dot)))}');
+    print('layout 31: ${pk(Column(children: [Expanded(child: Row(children: const [Expanded(child: Placeholder())])), dot]))}');
+    print('layout 32: ${pk(Row(children: [Column(children: const [dot, dot]), Column(mainAxisSize: MainAxisSize.min, children: const [dot])]))}');
+    print('layout 33: ${_placedKind('Text', Row(children: const [Text('one two three four five six seven eight nine ten eleven twelve')]))}| ${_placedKind('Text', Row(children: const [Expanded(child: Text('one two three four five six seven eight nine ten eleven twelve'))]))}');
+    print('layout 34: ${_placedKind('Text', Center(child: const Text('ab')))}| ${_placedKind('Text', Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [Text('ab', textAlign: TextAlign.center)]))}| ${_placedKind('Text', const Text('ab'))}');
+    print('layout 35: ${pk(Column(children: const [SizedBox(height: 250.0, child: Placeholder()), SizedBox(height: 100.0, child: Placeholder())]))}');
+    print('layout 36: ${pk(SingleChildScrollView(child: const SizedBox(height: 900.0, child: Placeholder())))}| ${_placedKind('SingleChildScrollView', Center(child: SingleChildScrollView(child: dot)))}');
+    print('layout 37: ${pk(Center(child: SizedBox.shrink(child: const Placeholder())))}| ${pk(Center(child: SizedBox.fromSize(size: const Size(12.0, 34.0), child: const Placeholder())))}| ${pk(Center(child: const SizedBox(height: 30.0, width: double.infinity, child: Placeholder())))}');
+    print('layout 38: ${pk(Column(children: const [Flexible(child: SizedBox(height: 500.0, child: Placeholder())), dot]))}');
+    print('layout 39: ${pk(Row(children: const [Expanded(child: SizedBox(height: 20.0, child: Placeholder())), Expanded(flex: 0, child: dot)]))}');
+    // A container with no child takes all the room it is given, on each side it has no size for, and none without a limit.
+    print('empty container: ${_placedKind('Container', Center(child: Container(width: 50.0, color: 0xFF000000)))}'
+        '| ${_placedKind('Container', Center(child: Container(width: 50.0, height: 60.0)))}'
+        '| ${_placedKind('Container', Row(children: [Container(color: 0xFF000000)]))}'
+        '| ${_placedKind('Container', Center(child: Container(padding: const EdgeInsets.all(10.0), margin: const EdgeInsets.all(5.0))))}'
+        '| ${_placedKind('Container', Center(child: Container(constraints: const BoxConstraints(maxWidth: 80.0, maxHeight: 90.0))))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
