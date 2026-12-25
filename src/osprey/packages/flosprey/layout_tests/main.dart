@@ -21,7 +21,7 @@ import 'package:flutter/gestures.dart';
 /// lists what is painted. Six did not agree: five were wrong in the port and are fixed there, and the sixth put a grid
 /// in unbounded height, where the Flutter SDK throws, so the case was changed. The lines added since (`spans`,
 /// `direction of`, the icon theme of a theme, `shrink wrap`, `built`, the tall fitted child, `layout 23 sized`, `nav`,
-/// `drawer`, `flip`, `rects`) have had the first reading only.
+/// `drawer`, `flip`, `rects`, `cut spans`, `cut text`, `broken words`) have had the first reading only.
 
 /// What a widget is told by the context it is built in.
 class Ambient extends StatelessWidget {
@@ -69,6 +69,13 @@ _strict(Widget Function(Widget) around) => _texts(runAppWithSize(around(const St
 _ambient(Widget Function(Widget) around) => _texts(runAppWithSize(around(const Ambient()), const Size(640.0, 480.0)).root);
 
 _texts(RenderNode node) => foldList(node.children, switch (node.text) { Some(value: final run) => run.text, null => '' }, (acc, c) => '$acc${_texts(c)}');
+
+/// The runs of text under `node`, each closed by a stroke.
+_runs(RenderNode node) => foldList(node.children, switch (node.text) { Some(value: final run) => '${run.text}/', null => '' }, (acc, c) => '$acc${_runs(c)}');
+
+/// The runs of `text`, 10.0 high, in a box `width` wide.
+_set(String text, double width, bool softWrap, int? maxLines, TextOverflow overflow) => _runs(runAppWithSize(Center(child: SizedBox(width: width, height: 100.0,
+    child: Text(text, style: const TextStyle(fontSize: 10.0), softWrap: softWrap, maxLines: maxLines, overflow: overflow))), const Size(300.0, 300.0)).root);
 
 /// Where on screen `kind` nodes under `node` are and how large, for `child` in the middle of a 300.0 square.
 _placedKind(String kind, Widget child) => _kindBoxes(kind, runAppWithSize(Center(child: SizedBox(width: 300.0, height: 300.0, child: child)), const Size(300.0, 300.0)).root, 0.0, 0.0);
@@ -259,6 +266,11 @@ main() {
     final spans = (text, softWrap, width) => _texts(runAppWithSize(Center(child: SizedBox(width: width, height: 100.0,
         child: RichText(text: TextSpan(text: text, style: const TextStyle(fontSize: 10.0)), softWrap: softWrap, overflow: TextOverflow.ellipsis))), const Size(300.0, 300.0)).root);
     print('spans: ${spans('abcd', false, 25.0)} | ${spans('abcd', true, 25.0)} | ${spans('abcdefghijkl', false, 40.0)} | ${spans('abcdefghijkl', true, 40.0)}');
+    // A line is cut between characters, never inside one. The estimate gives each byte of UTF-8 6.0 at this size, so `’`
+    // and `…` are 18.0 wide and an emoji 24.0: what does not leave room for the whole character goes with it.
+    print('cut spans: ${spans('ab’cd', false, 40.0)} | ${spans('ab’cdef', false, 50.0)} | ${spans('ab😀cdef', false, 50.0)} | ${spans('ab😀cdef', false, 56.0)} | ${spans('😀bc', false, 20.0)}');
+    print('cut text: ${_set('ab’cdefgh', 40.0, false, null, TextOverflow.ellipsis)} | ${_set('ab’cdefgh', 50.0, false, null, TextOverflow.ellipsis)} | ${_set('it’s a long tale', 40.0, true, 2, TextOverflow.ellipsis)}');
+    print('broken words: ${_set('a😀😀b', 20.0, true, null, TextOverflow.clip)} | ${_set('’’’’', 30.0, true, null, TextOverflow.clip)} | ${_set('’’’’', 40.0, true, null, TextOverflow.clip)}');
     // A shrink-wrapped viewport is only as tall as its content (`RenderShrinkWrappingViewport`), within what it is
     // given: under a `Column`'s unbounded height, centred in loose room, filling tight room, and cut off at the room's
     // height when the content is taller. A list stretches its children across and is as tall as they are.
