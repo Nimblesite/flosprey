@@ -245,6 +245,10 @@ main() {
         ' | ${_ambient((Widget child) => Theme(data: const ThemeData(iconTheme: IconThemeData(size: 30.0)), child: child))}');
     print('ambient seeded icons: ${_ambient((Widget child) => Theme(data: ThemeData(colorSchemeSeed: Color(Colors.red), iconTheme: const IconThemeData(color: 0xFF112233)), child: child))}');
     print('ambient dark: ${_ambient((Widget child) => Theme(data: ThemeData.dark(), child: child))} | ${_ambient((Widget child) => MaterialApp(theme: ThemeData.dark(), home: child))}');
+    // A list built on demand calls its builder with the list's own context: each item sees the app's media, direction,
+    // theme and icon theme, and is handed its index.
+    print('built: ${_texts(runAppWithSize(MaterialApp(theme: ThemeData.dark(), home: ListView.builder(itemCount: 2, itemBuilder: (context, index) =>
+        Text('$index ${MediaQuery.of(context).size.width} ${Directionality.of(context)} ${Theme.of(context).colorScheme.primary} ${IconTheme.of(context).color};', softWrap: false))), const Size(640.0, 480.0)).root)}');
     print('icon sizes: ${_placedKind('Icon', Center(child: const Icon(Icons.add)))}| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add))))}'
         '| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add, size: 10.0))))}');
   });

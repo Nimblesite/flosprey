@@ -51,6 +51,14 @@ _built() {
   return _inks();
 }
 
+/// What a list item built on demand under a `MaterialApp` of `theme` draws a text in that theme's `titleLarge` in: the
+/// builder is called with the list's own context, so `Theme.of` gives the app's theme, not the fallback.
+_builtUnder(ThemeData theme) {
+  setSurface(const Size(393.0, 852.0));
+  runApp(MaterialApp(theme: theme, home: ListView.builder(itemCount: 1, itemBuilder: (context, _index) => Text('item', style: Theme.of(context).textTheme.titleLarge))));
+  return _inks();
+}
+
 main() {
   withEstimatedText(() {
     final red = ColorScheme.fromSeed(seedColor: Colors.red, brightness: Brightness.dark);
@@ -66,5 +74,6 @@ main() {
     print('no colour: onSurface ${red.onSurface}: ${_drawn(ThemeData(colorScheme: red, textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 14.0))))}');
     // With no `MaterialApp`, `Theme.of` gives the light fallback theme, whose text is its `onSurface`.
     print('no app: onSurface ${ColorScheme.light().onSurface}: ${_bare()}${_built()}');
+    print('built dark: onSurface ${ColorScheme.dark().onSurface}: ${_builtUnder(ThemeData.dark())}| built seeded: onSurface ${red.onSurface}: ${_builtUnder(ThemeData(colorScheme: red))}');
   });
 }

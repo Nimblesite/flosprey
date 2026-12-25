@@ -82,4 +82,5 @@ ambient app: TextDirection.ltr icons 24.0 3707764736 media 640.0x480.0 primary 4
 ambient theme icons: no direction icons 30.0 4279312947 media 640.0x480.0 primary 4284960932 | no direction icons 30.0 4278190080 media 640.0x480.0 primary 4284960932
 ambient seeded icons: no direction icons 24.0 4279312947 media 640.0x480.0 primary 4287646274
 ambient dark: no direction icons 24.0 4294967295 media 640.0x480.0 primary 4291869951 | TextDirection.ltr icons 24.0 4294967295 media 640.0x480.0 primary 4291869951
+built: 0 640.0 TextDirection.ltr 4291869951 4294967295;1 640.0 TextDirection.ltr 4291869951 4294967295;
 icon sizes: 138.0,138.0+24.0x24.0 | 130.0,130.0+40.0x40.0 | 145.0,145.0+10.0x10.0 

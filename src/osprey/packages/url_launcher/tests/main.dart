@@ -86,6 +86,8 @@ main() {
     // The inherited router hands its router down to whatever is built under it.
     print('inherited: ${_texts(runAppWithSize(InheritedGoRouter(goRouter: inner, child: const Carried()), const Size(400.0, 100.0)).root)}'
         ' | ${_texts(runAppWithSize(const Carried(), const Size(400.0, 100.0)).root)}');
+    // An item a list builds on demand finds the router around the list.
+    print('built: ${_texts(runAppWithSize(InheritedGoRouter(goRouter: inner, child: ListView.builder(itemCount: 1, itemBuilder: (context, _index) => Text('router ${GoRouter.of(context).currentLocation()}'))), const Size(400.0, 100.0)).root)}');
     // With no router around it, following a route fails loudly.
     print('no router: ${_tapped(Link(uri: Uri.parse(_newBooks), builder: _child))}');
   });

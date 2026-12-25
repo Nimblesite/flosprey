@@ -1263,16 +1263,14 @@ class ListView extends Widget {
   final List<Widget> children;
   /// Whether the list is only as tall as its children, where it would otherwise fill the height it is given.
   final bool shrinkWrap;
-  const ListView({this.children = const [], this.shrinkWrap = false});
+  /// A list built on demand: how many items, and the builder layout calls for each with the list's own context.
+  final int itemCount;
+  final Widget Function(BuildContext, int)? itemBuilder;
+  const ListView({this.children = const [], this.shrinkWrap = false}) : itemCount = 0, itemBuilder = null;
+  const ListView._({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
   /// Creates a scrollable linear array of `itemCount` widgets built on demand.
-  factory ListView.builder({
-    required int itemCount,
-    required Widget Function(BuildContext, int) itemBuilder,
-    bool shrinkWrap = false,
-  }) {
-    final ctx = Element(fallbackTheme(), Size(width: 800.0, height: 600.0));
-    return ListView(children: [for (var i = 0; i < itemCount; i++) itemBuilder(ctx, i)], shrinkWrap: shrinkWrap);
-  }
+  factory ListView.builder({required int itemCount, required Widget Function(BuildContext, int) itemBuilder, bool shrinkWrap = false}) =>
+      ListView._(shrinkWrap: shrinkWrap, itemCount: itemCount, itemBuilder: itemBuilder);
 }
 
 /// A flexible space that can be used to adjust spacing in a `Row` or `Column`,

@@ -756,6 +756,14 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
 
 /// A list's viewport: as large as it is allowed to be, its children one under the other and each as wide as it is,
 /// clipped to it, as `RenderViewport` and `RenderSliverList` lay a `ListView` out.
+/// A list's children: those it was given, or for a list built on demand what `itemBuilder` builds for each index with the
+/// list's own context, so an item sees the theme, media and inherited widgets around the list
+/// (`SliverChildBuilderDelegate`, `packages/flutter/lib/src/widgets/scroll_delegate.dart`).
+List<Widget> _listChildren(BuildContext ctx, List<Widget> children, int itemCount, Widget Function(BuildContext, int)? itemBuilder) => switch (itemBuilder) {
+  Some(value: final build) => [for (var i = 0; i < itemCount; i++) build(ctx, i)],
+  null => children,
+};
+
 /// How tall a vertical viewport is before `box` constrains it: all the height it is given, or its content's where it
 /// shrink-wraps (`RenderShrinkWrappingViewport`) or is given no bound (the Flutter SDK throws there; see the plan).
 double _viewportHeight(BoxConstraints box, bool shrink, double content) => shrink || box.maxHeight >= _unbounded ? content : box.maxHeight;
@@ -2059,7 +2067,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
     ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, ch, ctx, _ContainerBox(constraints, constraints)),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
-    ListView(children: final cs, shrinkWrap: final shrink) => _layoutListView(widget, cs, shrink, ctx, constraints),
+    ListView(children: final cs, shrinkWrap: final shrink, itemCount: final n, itemBuilder: final build) => _layoutListView(widget, _listChildren(ctx, cs, n, build), shrink, ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
