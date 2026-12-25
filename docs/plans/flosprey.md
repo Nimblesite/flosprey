@@ -83,7 +83,8 @@ Apps run on the vendored, unedited `packages/flutter/lib`: the Flutter SDK's own
 
 ## Material widgets and ported Material widget test suites
 
-- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: (`url_launcher` and `window_size` have their suites, at 100% of their lines); `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`) Check: each line is deleted because its check passes under GC and ARC.
+- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: (`window_size` has its suite; `url_launcher`'s only proves what `Link` hands its builder); `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`) Check: each line is deleted because its check passes under GC and ARC.
+- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Following a `Link` goes nowhere: `GoRouter.of(context)` returns a new empty router and `go` returns a value that is dropped. It needs the app's router to be found from the context (`InheritedWidget`) and to hold its location. Check: `url_launcher/tests` follows a link and prints the router's new location, and `url_launcher` leaves the coverage exemptions.
 - [ ] [PORT-PUBLISH] Publish `@osprey/flosprey` and the packages built on it once the registry accepts `dart_sources`, and every export has a doc comment and an example. Check: `osprey <package> --check` is clean and the publish workflow ships it.
 - [ ] [FLAVOR-DART-FLUTTER-TEST-WIDGETS] Execute the original Flutter Material suites under GC and ARC. The 206 local checks were removed in 7e280530d. The upstream divider suite passes all 14 cases on stock Flutter.
 

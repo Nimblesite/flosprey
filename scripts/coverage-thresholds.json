@@ -37,10 +37,6 @@
       "path": "src/osprey/packages/material_color_utilities/src",
       "threshold": 81.0
     },
-    "url_launcher": {
-      "path": "src/osprey/packages/url_launcher/src",
-      "threshold": 100.0
-    },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",
       "threshold": 100.0
@@ -50,6 +46,10 @@
     "dart_ui": {
       "path": "src/osprey/packages/dart_ui/lib",
       "reason": "FLUTTER-DIRECT-PORT: Flutter's verbatim dart:ui does not compile yet (osprey#758)"
+    },
+    "url_launcher": {
+      "path": "src/osprey/packages/url_launcher/src",
+      "reason": "FLAVOR-DART-FLUTTER-PORT-MATRIX: Link's follow callback goes nowhere, because GoRouter.of returns a new empty router; its suite only proves what the builder is handed"
     }
   }
 }
