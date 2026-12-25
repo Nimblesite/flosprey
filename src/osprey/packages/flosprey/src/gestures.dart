@@ -34,6 +34,7 @@ bool tapWidget(Widget widget, bool fire) {
     ListTile(leading: _, title: _, subtitle: _, trailing: _, selected: _, enabled: final en, dense: _, onTap: final f) =>
       en ? _tap(f, fire) : false,
     GestureDetector(onTap: final f, child: _) => _tap(f, fire),
+    InkWell(onTap: final f, borderRadius: _, child: _) => _tap(f, fire),
     // It is hit itself, and has nothing to do: that is how it keeps the pointer from what lies behind.
     AbsorbPointer(absorbing: final absorbing, child: _) => absorbing,
     _ => false,

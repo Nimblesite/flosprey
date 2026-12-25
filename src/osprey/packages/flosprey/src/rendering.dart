@@ -1742,18 +1742,108 @@ Size _ofWidth(double width, double ratio) => Size(width: width, height: width / 
 
 Size _ofHeight(double height, double ratio) => Size(width: height * ratio, height: height);
 
-/// The size `RenderAspectRatio` takes: the widest `ratio` of width to height that the constraints allow, and when they
-/// are tight, their own size whatever its ratio.
-Size _aspectSize(double ratio, BoxConstraints c) {
-  if (c.minWidth >= c.maxWidth && c.minHeight >= c.maxHeight) {
-    return Size(width: c.minWidth, height: c.minHeight);
-  }
-  final widest = c.maxWidth < _unbounded ? _ofWidth(c.maxWidth, ratio) : _ofHeight(c.maxHeight, ratio);
-  final narrowed = widest.width > c.maxWidth ? _ofWidth(c.maxWidth, ratio) : widest;
+/// `start` kept to its `ratio` of width to height while it is brought within `c`, as
+/// `BoxConstraints.constrainSizeAndAttemptToPreserveAspectRatio` does.
+Size _keptRatio(Size start, double ratio, BoxConstraints c) {
+  final narrowed = start.width > c.maxWidth ? _ofWidth(c.maxWidth, ratio) : start;
   final lowered = narrowed.height > c.maxHeight ? _ofHeight(c.maxHeight, ratio) : narrowed;
   final widened = lowered.width < c.minWidth ? _ofWidth(c.minWidth, ratio) : lowered;
   final raised = widened.height < c.minHeight ? _ofHeight(c.minHeight, ratio) : widened;
   return constrainSize(c, raised);
+}
+
+bool _isTight(BoxConstraints c) => c.minWidth >= c.maxWidth && c.minHeight >= c.maxHeight;
+
+/// The size `RenderAspectRatio` takes: the widest `ratio` of width to height that the constraints allow, and when they
+/// are tight, their own size whatever its ratio.
+Size _aspectSize(double ratio, BoxConstraints c) => _isTight(c)
+    ? Size(width: c.minWidth, height: c.minHeight)
+    : _keptRatio(c.maxWidth < _unbounded ? _ofWidth(c.maxWidth, ratio) : _ofHeight(c.maxHeight, ratio), ratio, c);
+
+/// The size `RenderFittedBox` takes around a child of size `child`: the child's, brought within the constraints at
+/// its own ratio, and for `BoxFit.scaleDown` never larger than the child.
+Size _fittedSize(BoxFit fit, Size child, BoxConstraints c) {
+  if (child.width <= 0.0 || child.height <= 0.0) {
+    return constrainSize(c, const Size(width: 0.0, height: 0.0));
+  }
+  final ratio = child.width / child.height;
+  final loose = BoxConstraints.loose(Size(width: c.maxWidth, height: c.maxHeight));
+  return fit == BoxFit.scaleDown
+      ? constrainSize(c, _keptRatio(child, ratio, loose))
+      : (_isTight(c) ? Size(width: c.minWidth, height: c.minHeight) : _keptRatio(child, ratio, c));
+}
+
+/// How much `applyBoxFit` scales a child of size `child` to fit a box of size `box`, across and down.
+Offset _fitScale(BoxFit fit, Size child, Size box) {
+  final across = box.width / child.width;
+  final down = box.height / child.height;
+  final least = across < down ? across : down;
+  final most = across > down ? across : down;
+  return switch (fit) {
+    BoxFit.fill => Offset(dx: across, dy: down),
+    BoxFit.contain => Offset(dx: least, dy: least),
+    BoxFit.cover => Offset(dx: most, dy: most),
+    BoxFit.fitWidth => Offset(dx: across, dy: across),
+    BoxFit.fitHeight => Offset(dx: down, dy: down),
+    BoxFit.none => const Offset(dx: 1.0, dy: 1.0),
+    BoxFit.scaleDown => least < 1.0 ? Offset(dx: least, dy: least) : const Offset(dx: 1.0, dy: 1.0),
+  };
+}
+
+/// A fitted box: its child at its own size, drawn scaled by `fit` and placed by `alignment`.
+RenderNode _layoutFitted(Widget w, BoxFit fit, Alignment alignment, RenderNode child, BoxConstraints constraints) {
+  final size = _fittedSize(fit, child.size, constraints);
+  if (child.size.width <= 0.0 || child.size.height <= 0.0) {
+    return RenderNode(widget: w, kind: 'FittedBox', size: size, children: [child]);
+  }
+  final scale = _fitScale(fit, child.size, size);
+  final dx = (size.width - child.size.width * scale.dx) * (alignment.x + 1.0) * 0.5;
+  final dy = (size.height - child.size.height * scale.dy) * (alignment.y + 1.0) * 0.5;
+  return RenderNode(widget: w, kind: 'FittedBox', size: size, layer: _NodeTransform(scale.dx, scale.dy, dx, dy, 0.0, const Alignment(-1.0, -1.0)), children: [child]);
+}
+
+/// A child at the size it wants, placed by `alignment` in a box as near that size as the constraints allow.
+RenderNode _layoutUnconstrained(Widget w, Alignment alignment, RenderNode child, BoxConstraints constraints) {
+  final size = constrainSize(constraints, child.size);
+  final dx = (size.width - child.size.width) * (alignment.x + 1.0) * 0.5;
+  final dy = (size.height - child.size.height) * (alignment.y + 1.0) * 0.5;
+  return RenderNode(widget: w, kind: 'UnconstrainedBox', size: size, children: [_shiftNode(child, Offset(dx: dx, dy: dy))]);
+}
+
+/// How a grid is cut up: tiles across, the spacing down and across it, and each tile's ratio of width to height.
+class _GridProps {
+  final int count;
+  final double down;
+  final double across;
+  final double ratio;
+  const _GridProps(this.count, this.down, this.across, this.ratio);
+}
+
+/// The tiles placed so far, and the column and row of the next.
+class _GridPlaced {
+  final List<RenderNode> nodes;
+  final int column;
+  final int row;
+  const _GridPlaced(this.nodes, this.column, this.row);
+}
+
+/// A grid's viewport, as large as it is allowed to be, with its tiles in rows of `count`, each the same size, as
+/// `SliverGridDelegateWithFixedCrossAxisCount` cuts the width up.
+RenderNode _layoutGrid(Widget w, List<Widget> tiles, _GridProps grid, BuildContext ctx, BoxConstraints box) {
+  final count = grid.count < 1 ? 1 : grid.count;
+  final width = box.maxWidth < _unbounded ? box.maxWidth : box.minWidth;
+  final tileW = _max0(width - grid.across * toFloat(satSub(count, 1))) / toFloat(count);
+  final tileH = tileW / grid.ratio;
+  final placed = foldList(tiles, const _GridPlaced([], 0, 0), (_GridPlaced acc, Widget tile) {
+    final at = Offset(dx: toFloat(acc.column) * (tileW + grid.across), dy: toFloat(acc.row) * (tileH + grid.down));
+    final node = _shiftNode(layoutWidget(tile, ctx, BoxConstraints.tightFor(width: tileW, height: tileH)), at);
+    final wraps = satAdd(acc.column, 1) >= count;
+    return _GridPlaced(listAppend(acc.nodes, node), wraps ? 0 : satAdd(acc.column, 1), wraps ? satAdd(acc.row, 1) : acc.row);
+  });
+  final rows = placed.column > 0 ? satAdd(placed.row, 1) : placed.row;
+  final tall = rows > 0 ? toFloat(rows) * tileH + toFloat(satSub(rows, 1)) * grid.down : 0.0;
+  final size = constrainSize(box, Size(width: width, height: box.maxHeight < _unbounded ? box.maxHeight : tall));
+  return RenderNode(widget: w, kind: 'GridView', size: size, layer: const _NodeClipRect(), children: placed.nodes);
 }
 
 RenderNode _layoutAspectRatio(Widget w, Size size, Widget? child, BuildContext ctx) =>
@@ -1921,6 +2011,16 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _placeholderNode(widget, c, _limited(constraints, fw, fh)),
     LimitedBox(maxWidth: final mw, maxHeight: final mh, child: final ch) => _wrapChild(widget, 'LimitedBox', _layoutOptional(ch, ctx, _limited(constraints, mw, mh))),
     AspectRatio(aspectRatio: final ratio, child: final ch) => _layoutAspectRatio(widget, _aspectSize(ratio, constraints), ch, ctx),
+    InkWell(onTap: _, borderRadius: _, child: final ch) => _wrapChild(widget, 'InkWell', _layoutOptional(ch, ctx, constraints)),
+    Tooltip(message: _, child: final ch) => _wrapChild(widget, 'Tooltip', _layoutOptional(ch, ctx, constraints)),
+    LayoutBuilder(builder: final b) => _wrapChild(widget, 'LayoutBuilder', layoutWidget(b(ctx, constraints), ctx, constraints)),
+    DefaultTextStyle(style: final st, child: final ch) => _wrapChild(widget, 'DefaultTextStyle', layoutWidget(ch, _withTextStyle(ctx, st), constraints)),
+    AnimatedOpacity(opacity: final op, duration: _, child: final ch) =>
+      _layoutLayer(widget, 'AnimatedOpacity', _NodeOpacity(_clampRange(op, 0.0, 1.0)), ch, ctx, constraints),
+    FittedBox(fit: final fit, alignment: final al, child: final ch) => _layoutFitted(widget, fit, al, _layoutOptional(ch, ctx, const BoxConstraints()), constraints),
+    UnconstrainedBox(alignment: final al, child: final ch) => _layoutUnconstrained(widget, al, _layoutOptional(ch, ctx, const BoxConstraints()), constraints),
+    GridView(crossAxisCount: final n, mainAxisSpacing: final down, crossAxisSpacing: final across, childAspectRatio: final ratio, children: final tiles) =>
+      _layoutGrid(widget, tiles, _GridProps(n, down, across, ratio), ctx, constraints),
     IgnorePointer(ignoring: _, child: final ch) => _wrapChild(widget, 'IgnorePointer', _layoutOptional(ch, ctx, constraints)),
     AbsorbPointer(absorbing: _, child: final ch) => _wrapChild(widget, 'AbsorbPointer', _layoutOptional(ch, ctx, constraints)),
     Visibility(child: final ch, replacement: final other, visible: final shown) => _wrapChild(widget, 'Visibility', layoutWidget(shown ? ch : other, ctx, constraints)),

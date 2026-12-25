@@ -121,6 +121,8 @@ class _ShapedState extends State<Shaped> {
     'rounded' => ClipRRect(borderRadius: BorderRadius.circular(20.0), child: button),
     'tab' => ClipRRect(borderRadius: const BorderRadius.only(topLeft: Radius.circular(20.0)), child: button),
     'oval' => ClipOval(child: button),
+    'ink' => InkWell(onTap: () { setState(() { taps = satAdd(taps, 1); }); }, child: const SizedBox(width: 100.0, height: 40.0)),
+    'tooltip' => Tooltip(message: 'Count', child: button),
     'ignored' => IgnorePointer(child: button),
     'heeded' => IgnorePointer(ignoring: false, child: button),
     'absorbed' => AbsorbPointer(child: button),
@@ -259,6 +261,24 @@ _kindBoxes(String kind, RenderNode node, double left, double top) {
   final x = left + node.offset.dx;
   final y = top + node.offset.dy;
   return foldList(node.children, node.kind == kind ? '$x,$y+${node.size.width}x${node.size.height} ' : '', (acc, c) => '$acc${_kindBoxes(kind, c, x, y)}');
+}
+
+/// How `app`, drawn 300.0 square, scales what it transforms, across by down, and where that puts its top left corner.
+_fittedLayers(Widget app) {
+  setSurface(const Size(300.0, 300.0));
+  runApp(app);
+  final layers = mapDrawOps(
+    frameOps(),
+    (_x, _y, _w, _h, _r, _c, _d) => '',
+    (_x, _y, _w, _h, _r, _sw, _c, _d) => '',
+    (_x, _y, _w, _h, _r, _e, _c, _d) => '',
+    (_cx, _cy, _r, _c, _d) => '',
+    (_run, _x, _y, _sz, _c, _d) => '',
+    (_img, _x, _y, _w, _h, _op, _d) => '',
+    (_g, _x, _y, _w, _h, _r, _d) => '',
+    (l, _d) => l.kind == 4 ? '${l.a}x${l.d}@${l.e},${l.f} ' : '',
+  );
+  return foldList(layers, '', (acc, layer) => '$acc$layer');
 }
 
 /// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
@@ -530,7 +550,7 @@ main() {
         '| ${_placedKind('Placeholder', Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 3.0), child: mark)))}'
         '| ${_placedKind('Placeholder', Center(child: SizedBox(width: 100.0, height: 100.0, child: ConstrainedBox(constraints: BoxConstraints.tightFor(width: 500.0, height: 7.0), child: mark))))}');
     // A pointer passes through what ignores it to what lies behind, and stops at what absorbs it.
-    print('pointers: ${foldList(['ignored', 'heeded', 'absorbed', 'heard', 'hidden', 'shown', 'under glass', 'under a lid', 'under an open lid'], '', (acc, shape) => '$acc${_shapedTaps(shape)}')}');
+    print('pointers: ${foldList(['ink', 'tooltip', 'ignored', 'heeded', 'absorbed', 'heard', 'hidden', 'shown', 'under glass', 'under a lid', 'under an open lid'], '', (acc, shape) => '$acc${_shapedTaps(shape)}')}');
     const tile = SizedBox(width: 100.0, height: 40.0, child: Placeholder());
     const small = SizedBox(width: 60.0, height: 20.0, child: Placeholder());
     final tiles = const [tile, small, tile, tile, small];
@@ -618,6 +638,31 @@ main() {
         '| ${_placedKind('Container', Row(children: [Container(color: 0xFF000000)]))}'
         '| ${_placedKind('Container', Center(child: Container(padding: const EdgeInsets.all(10.0), margin: const EdgeInsets.all(5.0))))}'
         '| ${_placedKind('Container', Center(child: Container(constraints: const BoxConstraints(maxWidth: 80.0, maxHeight: 90.0))))}');
+    // A fitted box draws its child scaled: the child keeps its own size, and the layer says how it is scaled and moved.
+    const wideChild = SizedBox(width: 600.0, height: 150.0, child: Placeholder());
+    final fitted = (BoxFit fit, Widget child) => _fittedLayers(Center(child: SizedBox(width: 300.0, height: 300.0, child: FittedBox(fit: fit, child: child))));
+    for (final fit in [BoxFit.fill, BoxFit.contain, BoxFit.cover, BoxFit.fitWidth, BoxFit.fitHeight, BoxFit.none, BoxFit.scaleDown]) {
+      print('fitted $fit: ${fitted(fit, wideChild)}| small ${fitted(fit, dot)}');
+    }
+    print('fitted sizes: ${_placedKind('FittedBox', Center(child: const FittedBox(child: wideChild)))}| ${_placedKind('FittedBox', Center(child: const FittedBox(child: dot)))}'
+        '| ${_placedKind('FittedBox', Center(child: const FittedBox(fit: BoxFit.scaleDown, child: wideChild)))}| ${_placedKind('FittedBox', Center(child: const FittedBox()))}'
+        '| ${_placedKind('FittedBox', Row(children: const [FittedBox(child: wideChild)]))}');
+    // A layout builder is told the constraints it builds in, and a default text style styles the text under it.
+    final told = (Widget Function(Widget) around) => pk(around(LayoutBuilder(builder: (BuildContext _c, BoxConstraints given) =>
+        SizedBox(width: given.maxWidth / 2.0, height: given.maxHeight < 1000.0 ? given.maxHeight / 3.0 : 7.0, child: const Placeholder()))));
+    print('layout builder: ${told((Widget child) => Center(child: child))}| ${told((Widget child) => Padding(padding: const EdgeInsets.all(50.0), child: Align(alignment: Alignment.topLeft, child: child)))}'
+        '| ${told((Widget child) => Column(children: [child]))}');
+    print('default style: ${_placedKind('Text', Center(child: const DefaultTextStyle(style: TextStyle(fontSize: 28.0), child: Text('ab'))))}'
+        '| ${_placedKind('Text', Center(child: const DefaultTextStyle(style: TextStyle(fontSize: 28.0), child: Text('ab', style: TextStyle(fontSize: 14.0)))))}'
+        '| ${_placedKind('Text', Center(child: const DefaultTextStyle(style: TextStyle(fontSize: 28.0), child: DefaultTextStyle(style: TextStyle(fontSize: 7.0), child: Text('ab')))))}');
+    // A grid cuts its width into equal tiles, the spacing between them, and each tile's height from its ratio.
+    final nine = const [dot, dot, dot, dot, dot];
+    print('grid: ${pk(GridView.count(crossAxisCount: 2, children: nine))}'
+        '| ${pk(GridView.count(crossAxisCount: 3, mainAxisSpacing: 6.0, crossAxisSpacing: 30.0, childAspectRatio: 2.0, children: nine))}'
+        '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 4, children: nine)))}| ${_placedKind('GridView', Column(children: [GridView.count(crossAxisCount: 4, children: nine)]))}');
+    print('unconstrained: ${pk(UnconstrainedBox(child: dot))}| ${pk(UnconstrainedBox(alignment: Alignment.bottomLeft, child: wideChild))}| ${_placedKind('UnconstrainedBox', Center(child: const UnconstrainedBox(child: dot)))}');
+    print('fill: ${pk(Stack(children: [Positioned.fill(child: const Placeholder()), Positioned.fill(left: 10.0, bottom: 20.0, child: const Placeholder())]))}'
+        '| ${pk(AnimatedOpacity(opacity: 0.25, duration: const Duration(milliseconds: 200), child: dot))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');

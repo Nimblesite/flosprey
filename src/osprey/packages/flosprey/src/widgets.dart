@@ -1198,6 +1198,9 @@ class Positioned extends Widget {
     this.height,
     required this.child,
   });
+  /// Creates a positioned child that fills the stack, each edge `0.0` from it unless given.
+  factory Positioned.fill({double? left = 0.0, double? top = 0.0, double? right = 0.0, double? bottom = 0.0, required Widget child}) =>
+      Positioned(left: left, top: top, right: right, bottom: bottom, child: child);
 }
 
 /// Paints its area with a specified `Color`, ported from
@@ -1815,6 +1818,73 @@ class TickerMode extends Widget {
   final bool enabled;
   final Widget child;
   const TickerMode({required this.enabled, required this.child});
+}
+
+/// A rectangular area that responds to touch, ported from `packages/flutter/lib/src/material/ink_well.dart`. No
+/// splash is drawn.
+class InkWell extends Widget {
+  final void Function()? onTap;
+  final BorderRadius? borderRadius;
+  final Widget? child;
+  const InkWell({this.onTap, this.borderRadius, this.child});
+}
+
+/// Builds its child from the constraints it is given, ported from `packages/flutter/lib/src/widgets/layout_builder.dart`.
+class LayoutBuilder extends Widget {
+  final Widget Function(BuildContext, BoxConstraints) builder;
+  const LayoutBuilder({required this.builder});
+}
+
+/// The text style of the `Text` under it that names none, ported from `packages/flutter/lib/src/widgets/text.dart`.
+class DefaultTextStyle extends Widget {
+  final TextStyle style;
+  final Widget child;
+  const DefaultTextStyle({required this.style, required this.child});
+}
+
+/// Shows a message when long pressed or hovered, ported from `packages/flutter/lib/src/material/tooltip.dart`. The
+/// message is never shown: nothing here presses long or hovers.
+class Tooltip extends Widget {
+  final String? message;
+  final Widget? child;
+  const Tooltip({this.message, this.child});
+}
+
+/// An `Opacity` that animates when its `opacity` changes, ported from
+/// `packages/flutter/lib/src/widgets/implicit_animations.dart`. It is drawn at `opacity` at once.
+class AnimatedOpacity extends Widget {
+  final double opacity;
+  final Duration duration;
+  final Widget? child;
+  const AnimatedOpacity({required this.opacity, required this.duration, this.child});
+}
+
+/// Scales and places its child within itself by `fit`, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class FittedBox extends Widget {
+  final BoxFit fit;
+  final Alignment alignment;
+  final Widget? child;
+  const FittedBox({this.fit = BoxFit.contain, this.alignment = Alignment.center, this.child});
+}
+
+/// Lets its child be the size it wants, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class UnconstrainedBox extends Widget {
+  final Alignment alignment;
+  final Widget? child;
+  const UnconstrainedBox({this.alignment = Alignment.center, this.child});
+}
+
+/// A grid of tiles, ported from `packages/flutter/lib/src/widgets/scroll_view.dart`. Only `GridView.count` is here.
+class GridView extends Widget {
+  final int crossAxisCount;
+  final double mainAxisSpacing;
+  final double crossAxisSpacing;
+  final double childAspectRatio;
+  final List<Widget> children;
+  const GridView({required this.crossAxisCount, this.mainAxisSpacing = 0.0, this.crossAxisSpacing = 0.0, this.childAspectRatio = 1.0, this.children = const []});
+  /// Creates a grid with `crossAxisCount` tiles across it.
+  factory GridView.count({required int crossAxisCount, double mainAxisSpacing = 0.0, double crossAxisSpacing = 0.0, double childAspectRatio = 1.0, List<Widget> children = const []}) =>
+      GridView(crossAxisCount: crossAxisCount, mainAxisSpacing: mainAxisSpacing, crossAxisSpacing: crossAxisSpacing, childAspectRatio: childAspectRatio, children: children);
 }
 
 /// Is invisible during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `ignoring`, a
