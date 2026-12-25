@@ -30,6 +30,7 @@ ThemeData onSurfaceText(ThemeData theme) {
     ),
     useMaterial3: theme.useMaterial3,
     defaultFontSize: theme.defaultFontSize,
+    iconTheme: theme.iconTheme,
   );
 }
 
@@ -37,10 +38,10 @@ ThemeData onSurfaceText(ThemeData theme) {
 /// `ThemeData.fallback()` (`packages/flutter/lib/src/material/theme.dart`).
 ThemeData fallbackTheme() => onSurfaceText(ThemeData.light());
 
-/// The icon theme a `Theme` of `theme` hands down: `ThemeData` defaults `iconTheme` to `kDefaultIconLightColor` under a
-/// dark scheme and `kDefaultIconDarkColor` under a light one, with no size
+/// The icon theme a `Theme` of `theme` hands down: its own `iconTheme`, which `ThemeData` defaults to
+/// `kDefaultIconLightColor` under a dark scheme and `kDefaultIconDarkColor` under a light one, with no size
 /// (`packages/flutter/lib/src/material/theme_data.dart`, `constants.dart`).
-IconThemeData themeIcons(ThemeData theme) => IconThemeData(color: theme.colorScheme.isDark ? 0xFFFFFFFF : 0xDD000000);
+IconThemeData themeIcons(ThemeData theme) => theme.iconTheme ?? IconThemeData(color: theme.colorScheme.isDark ? 0xFFFFFFFF : 0xDD000000);
 
 /// The context under a `Theme` of the resolved `theme`: its icon theme replaces the one around it, as `Theme` wraps its
 /// child in `IconTheme(data: data.iconTheme)` (`packages/flutter/lib/src/material/theme.dart`). A null `style` or

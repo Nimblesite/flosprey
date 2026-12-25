@@ -231,6 +231,12 @@ main() {
     print('ambient icon colour: ${_ambient((Widget child) => IconTheme(data: const IconThemeData(color: 0xFF010203, size: 40.0), child: child))}');
     print('ambient theme: ${_ambient((Widget child) => Theme(data: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.red)), child: child))}');
     print('ambient app: ${_ambient((Widget child) => MaterialApp(home: child))}');
+    // A theme's own `iconTheme` replaces the default whole (a size alone leaves the colour to the fallback's black), a
+    // seeded theme carries it through, and a dark scheme's default is `kDefaultIconLightColor`, white.
+    print('ambient theme icons: ${_ambient((Widget child) => Theme(data: const ThemeData(iconTheme: IconThemeData(color: 0xFF112233, size: 30.0)), child: child))}'
+        ' | ${_ambient((Widget child) => Theme(data: const ThemeData(iconTheme: IconThemeData(size: 30.0)), child: child))}');
+    print('ambient seeded icons: ${_ambient((Widget child) => Theme(data: ThemeData(colorSchemeSeed: Color(Colors.red), iconTheme: const IconThemeData(color: 0xFF112233)), child: child))}');
+    print('ambient dark: ${_ambient((Widget child) => Theme(data: ThemeData.dark(), child: child))} | ${_ambient((Widget child) => MaterialApp(theme: ThemeData.dark(), home: child))}');
     print('icon sizes: ${_placedKind('Icon', Center(child: const Icon(Icons.add)))}| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add))))}'
         '| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add, size: 10.0))))}');
   });

@@ -147,34 +147,22 @@ class ThemeData {
   final TextTheme textTheme;
   final bool useMaterial3;
   final double defaultFontSize;
+  /// The icon theme a `Theme` of this data hands down; null takes the scheme's default (`themeIcons`).
+  final IconThemeData? iconTheme;
   const ThemeData({
     this.colorScheme = const ColorScheme(),
     this.colorSchemeSeed,
     this.textTheme = const TextTheme(),
     this.useMaterial3 = true,
     this.defaultFontSize = 14.0,
+    this.iconTheme,
   });
   /// Creates the default light Material 3 `ThemeData`.
-  factory ThemeData.light() => ThemeData(
-    colorScheme: ColorScheme.light(),
-    textTheme: const TextTheme(),
-    useMaterial3: true,
-    defaultFontSize: 14.0,
-  );
+  factory ThemeData.light() => ThemeData(colorScheme: ColorScheme.light());
   /// Creates the default dark Material 3 `ThemeData`.
-  factory ThemeData.dark() => ThemeData(
-    colorScheme: ColorScheme.dark(),
-    textTheme: const TextTheme(),
-    useMaterial3: true,
-    defaultFontSize: 14.0,
-  );
+  factory ThemeData.dark() => ThemeData(colorScheme: ColorScheme.dark());
   /// Creates a `ThemeData` configured with `colorScheme`.
-  factory ThemeData.from({required ColorScheme colorScheme}) => ThemeData(
-    colorScheme: colorScheme,
-    textTheme: const TextTheme(),
-    useMaterial3: true,
-    defaultFontSize: 14.0,
-  );
+  factory ThemeData.from({required ColorScheme colorScheme}) => ThemeData(colorScheme: colorScheme);
 }
 
 /// A widget that declares a preferred size, ported from
@@ -608,7 +596,7 @@ abstract class RestorableProperty<T> {
 }
 
 /// Applies a theme to the widgets under it, ported from `packages/flutter/lib/src/material/theme.dart`. Icons under it take
-/// the theme's default icon colour (`themeIcons`); `ThemeData` has no `iconTheme` of its own to set here yet.
+/// the theme's `iconTheme`, or the scheme's default icon colour where it names none (`themeIcons`).
 class Theme extends Widget {
   final ThemeData data;
   final Widget child;

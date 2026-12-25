@@ -1965,6 +1965,7 @@ ThemeData _resolveTheme(ThemeData theme) => onSurfaceText(switch (theme.colorSch
     textTheme: theme.textTheme,
     useMaterial3: theme.useMaterial3,
     defaultFontSize: theme.defaultFontSize,
+    iconTheme: theme.iconTheme,
   ),
   null => theme,
 });
