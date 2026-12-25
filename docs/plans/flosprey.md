@@ -83,7 +83,7 @@ Apps run on the vendored, unedited `packages/flutter/lib`: the Flutter SDK's own
 
 ## Material widgets and ported Material widget test suites
 
-- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: give `url_launcher` and `window_size` a suite; `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`) Check: each line is deleted because its check passes under GC and ARC.
+- [ ] [FLAVOR-DART-FLUTTER-PORT-MATRIX] Clear `scripts/known-failures.txt`: (`url_launcher` and `window_size` have their suites, at 100% of their lines); `flutter_test` and its upstream suites still hit Dart-flavor gaps (a relative import with no `// osprey: namespace=` directive, `=` on a field or index, `Uri.scheme`) Check: each line is deleted because its check passes under GC and ARC.
 - [ ] [PORT-PUBLISH] Publish `@osprey/flosprey` and the packages built on it once the registry accepts `dart_sources`, and every export has a doc comment and an example. Check: `osprey <package> --check` is clean and the publish workflow ships it.
 - [ ] [FLAVOR-DART-FLUTTER-TEST-WIDGETS] Execute the original Flutter Material suites under GC and ARC. The 206 local checks were removed in 7e280530d. The upstream divider suite passes all 14 cases on stock Flutter.
 

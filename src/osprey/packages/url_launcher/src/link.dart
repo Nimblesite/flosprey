@@ -43,8 +43,11 @@ class Link extends StatelessWidget {
     if (targetUri == null) {
       return builder(context, null);
     }
-    return builder(context, () {
-      GoRouter.of(context).go(targetUri.toString());
-    });
+    return builder(context, _following(context, targetUri));
   }
 }
+
+/// The callback that opens `target` through the router of `context`.
+FollowLink? _following(BuildContext context, Uri target) => () {
+  final _ = GoRouter.of(context).go(target.toString());
+};

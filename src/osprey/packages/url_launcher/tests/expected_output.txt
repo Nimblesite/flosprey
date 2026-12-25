@@ -1,0 +1,3 @@
+none: [dead link] | [dead link] | [dead link]
+https://ospreylang.dev/docs/: [followed] | [followed] | [followed]
+/books/popular: [followed] | [followed] | [followed]
