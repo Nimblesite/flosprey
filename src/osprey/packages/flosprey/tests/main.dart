@@ -243,6 +243,15 @@ Widget _stacks(int depth) => depth == 0
     ? const SizedBox(width: 5.0, height: 5.0)
     : Stack(alignment: Alignment.center, children: [_stacks(satSub(depth, 1)), const Positioned(left: 1.0, top: 0.0, child: Text('.'))]);
 
+/// Where on screen `kind` nodes under `node` are and how large, for `child` in the middle of a 300.0 square.
+_placedKind(String kind, Widget child) => _kindBoxes(kind, runAppWithSize(Center(child: SizedBox(width: 300.0, height: 300.0, child: child)), const Size(300.0, 300.0)).root, 0.0, 0.0);
+
+_kindBoxes(String kind, RenderNode node, double left, double top) {
+  final x = left + node.offset.dx;
+  final y = top + node.offset.dy;
+  return foldList(node.children, node.kind == kind ? '$x,$y+${node.size.width}x${node.size.height} ' : '', (acc, c) => '$acc${_kindBoxes(kind, c, x, y)}');
+}
+
 /// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
 Widget _nested(int depth, bool vertical) => SizedBox(
   width: 10.0 + toFloat(depth),
@@ -494,6 +503,23 @@ main() {
     for (final width in [400.0, 120.0, 60.0]) {
       print('spans $width: ${_spanned(width, true, TextOverflow.clip, 'three four')} | ${_spanned(width, false, TextOverflow.clip, 'three four')} | ${_spanned(width, true, TextOverflow.ellipsis, 'three four')} | ${_spanned(width, true, TextOverflow.clip, 'three\nfour')}');
     }
+    // A spacer takes the room left in a row, in proportion to its flex.
+    const mark = Placeholder(fallbackWidth: 50.0, fallbackHeight: 50.0);
+    print('spacer: ${_placedKind('Placeholder', Row(children: const [mark, Spacer(), mark]))}| ${_placedKind('Placeholder', Row(children: const [mark, Spacer(flex: 3), mark, Spacer(), mark]))}| ${_placedKind('Placeholder', Column(children: const [Spacer(), mark]))}');
+    // A container's margin lies outside its colour, and its constraints bound it together with its width and height.
+    print('margin: ${_placedKind('Container', Align(alignment: Alignment.topLeft, child: Container(margin: const EdgeInsets.all(10.0), width: 50.0, height: 40.0, color: 0xFF112233)))}'
+        '| ${_placedKind('Container', Container(margin: const EdgeInsets.only(left: 30.0, top: 20.0), color: 0xFF112233))}'
+        '| ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: Container(margin: const EdgeInsets.all(10.0), padding: const EdgeInsets.all(5.0), child: mark)))}');
+    const bounds = BoxConstraints(minWidth: 100.0, maxWidth: 150.0, minHeight: 20.0, maxHeight: 30.0);
+    print('constraints: ${_placedKind('Container', Center(child: Container(constraints: bounds, child: const SizedBox(width: 5.0, height: 5.0))))}'
+        '| ${_placedKind('Container', Center(child: Container(constraints: bounds, child: const SizedBox(width: 200.0, height: 200.0))))}'
+        '| ${_placedKind('Container', Center(child: Container(constraints: bounds, width: 120.0, height: 25.0)))}'
+        '| ${_placedKind('Container', Center(child: Container(constraints: bounds, width: 500.0, height: 5.0)))}'
+        '| ${_placedKind('Placeholder', Center(child: Container(constraints: bounds, width: 500.0, child: const Placeholder())))}');
+    // A constrained box keeps to the constraints it is given as well as its own.
+    print('constrained: ${_placedKind('Placeholder', Center(child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 70.0, minHeight: 60.0), child: const Placeholder(fallbackWidth: 5.0, fallbackHeight: 5.0))))}'
+        '| ${_placedKind('Placeholder', Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 3.0), child: mark)))}'
+        '| ${_placedKind('Placeholder', Center(child: SizedBox(width: 100.0, height: 100.0, child: ConstrainedBox(constraints: BoxConstraints.tightFor(width: 500.0, height: 7.0), child: mark))))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');

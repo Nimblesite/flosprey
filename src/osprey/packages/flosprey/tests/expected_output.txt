@@ -69,6 +69,10 @@ breaks: [abcdefghij][klmnopqrst][uvwxyz] 84.0x60.0 | [a][b c] 84.0x40.0 | [one t
 spans 400.0: / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 400.0x56.0
 spans 120.0: / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 120.0x56.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 120.0x28.0 | / [one two ]@0.0 [thr…]@48.0 120.0x28.0 | / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 120.0x56.0
 spans 60.0: / [one two ]@0.0 / [three]@0.0 / [four]@0.0 / [five six]@0.0 60.0x84.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@108.0 60.0x28.0 | / [one two…]@0.0 60.0x14.0 | / [one two ]@0.0 / [three]@0.0 / [four]@0.0 / [five six]@0.0 60.0x84.0
+spacer: 0.0,125.0+50.0x50.0 250.0,125.0+50.0x50.0 | 0.0,125.0+50.0x50.0 162.5,125.0+50.0x50.0 250.0,125.0+50.0x50.0 | 125.0,250.0+50.0x50.0 
+margin: 10.0,10.0+50.0x40.0 | 30.0,20.0+270.0x280.0 | 15.0,15.0+50.0x50.0 
+constraints: 100.0,140.0+100.0x20.0 | 75.0,135.0+150.0x30.0 | 90.0,137.5+120.0x25.0 | 75.0,140.0+150.0x20.0 | 75.0,135.0+150.0x30.0 
+constrained: 115.0,120.0+70.0x60.0 | 148.5,125.0+3.0x50.0 | 100.0,100.0+100.0x100.0 
 nested 1: 0.0+11.0 
 nested 4: 0.0+14.0 
 nested 40: 0.0+50.0 

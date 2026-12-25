@@ -824,36 +824,70 @@ RenderNode _wrapSized(Widget w, RenderNode inner, BoxConstraints constraints) {
   );
 }
 
+/// The constraints a container was given, and `target`: those narrowed by its own width, height and constraints.
+class _ContainerBox {
+  final BoxConstraints given;
+  final BoxConstraints target;
+  const _ContainerBox(this.given, this.target);
+}
+
+/// `own` kept within `given`, as `BoxConstraints.enforce` does.
+BoxConstraints _enforced(BoxConstraints own, BoxConstraints given) => BoxConstraints(
+  minWidth: _clampRange(own.minWidth, given.minWidth, given.maxWidth),
+  maxWidth: _clampRange(own.maxWidth, given.minWidth, given.maxWidth),
+  minHeight: _clampRange(own.minHeight, given.minHeight, given.maxHeight),
+  maxHeight: _clampRange(own.maxHeight, given.minHeight, given.maxHeight),
+);
+
+/// A container's `constraints` made tight for its `width` and `height`, as `BoxConstraints.tighten` does.
+BoxConstraints _tightened(BoxConstraints? bounds, double? width, double? height) {
+  final own = bounds ?? const BoxConstraints();
+  final w = switch (width) { Some(value: final v) => _clampRange(v, own.minWidth, own.maxWidth), null => -1.0 };
+  final h = switch (height) { Some(value: final v) => _clampRange(v, own.minHeight, own.maxHeight), null => -1.0 };
+  return BoxConstraints(
+    minWidth: w < 0.0 ? own.minWidth : w,
+    maxWidth: w < 0.0 ? own.maxWidth : w,
+    minHeight: h < 0.0 ? own.minHeight : h,
+    maxHeight: h < 0.0 ? own.maxHeight : h,
+  );
+}
+
+/// What `layout` makes in the room `margin` leaves, inside a `Padding` of that margin as `Container` builds one.
+RenderNode _withMargin(EdgeInsets? margin, BoxConstraints constraints, RenderNode Function(BoxConstraints) layout) => switch (margin) {
+  null => layout(constraints),
+  Some(value: final m) => _marginNode(m, constraints, layout(deflateConstraints(constraints, m))),
+};
+
+RenderNode _marginNode(EdgeInsets margin, BoxConstraints constraints, RenderNode inner) => RenderNode(
+  widget: Padding(padding: margin),
+  kind: 'Padding',
+  size: constrainSize(constraints, Size(width: inner.size.width + edgeInsetsHorizontal(margin), height: inner.size.height + edgeInsetsVertical(margin))),
+  children: [_shiftNode(inner, Offset(dx: margin.left, dy: margin.top))],
+);
+
 RenderNode _layoutContainer(
   Widget w,
   String kind,
   int? color,
   EdgeInsets? padding,
-  double? width,
-  double? height,
   BoxDecoration? decoration,
   Alignment? alignment,
   Widget? child,
   BuildContext ctx,
-  BoxConstraints constraints,
+  _ContainerBox box,
 ) {
   final pad = padding ?? EdgeInsets.all(0.0);
-  final target = BoxConstraints(
-    minWidth: width ?? constraints.minWidth,
-    maxWidth: width ?? constraints.maxWidth,
-    minHeight: height ?? constraints.minHeight,
-    maxHeight: height ?? constraints.maxHeight,
-  );
+  final target = box.target;
   final innerBox = deflateConstraints(target, pad);
   final childBox = _isPresent(alignment)
       ? BoxConstraints.loose(Size(width: innerBox.maxWidth, height: innerBox.maxHeight))
       : innerBox;
   final inner = _layoutOptional(child, ctx, childBox);
-  final expandW = _isPresent(alignment) && constraints.maxWidth < 100000.0;
-  final expandH = _isPresent(alignment) && constraints.maxHeight < 100000.0;
-  final boxW = width ?? (expandW ? constraints.maxWidth : inner.size.width + edgeInsetsHorizontal(pad));
-  final boxH = height ?? (expandH ? constraints.maxHeight : inner.size.height + edgeInsetsVertical(pad));
-  final outSize = constrainSize(constraints, Size(width: boxW, height: boxH));
+  final expandW = _isPresent(alignment) && box.given.maxWidth < 100000.0;
+  final expandH = _isPresent(alignment) && box.given.maxHeight < 100000.0;
+  final boxW = expandW ? target.maxWidth : inner.size.width + edgeInsetsHorizontal(pad);
+  final boxH = expandH ? target.maxHeight : inner.size.height + edgeInsetsVertical(pad);
+  final outSize = constrainSize(target, Size(width: boxW, height: boxH));
   final shift = _containerChildShift(alignment, outSize, pad, inner.size);
   final border = _decorBorder(decoration);
   return RenderNode(
@@ -964,12 +998,14 @@ FlexProps _packed(bool vertical) => FlexProps(
 
 int _childFlexFactor(Widget item) => switch (item) {
   Expanded(flex: final f, child: _) => f,
+  Spacer(flex: final f) => f,
   Flexible(flex: final f, fit: _, child: _) => f,
   _ => 0,
 };
 
 bool _childFlexTight(Widget item) => switch (item) {
   Expanded(flex: _, child: _) => true,
+  Spacer(flex: _) => true,
   Flexible(flex: _, fit: final fit, child: _) => fit == FlexFit.tight,
   _ => false,
 };
@@ -1696,11 +1732,11 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     SizedBox(key: _, width: final w, height: final h, child: final ch) => _layoutSizedBox(widget, w, h, ch, ctx, constraints),
     Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) =>
       _sizedNode(widget, 'Placeholder', fw, fh, constraints, color: c),
-    ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, c)),
+    ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, _enforced(c, constraints))),
     Expanded(flex: _, child: final ch) => _wrapChild(widget, 'Expanded', layoutWidget(ch, ctx, constraints)),
-    Container(color: final c, padding: final p, margin: _, width: final w, height: final h, decoration: final d, alignment: final a, constraints: _, child: final ch) =>
-      _layoutContainer(widget, 'Container', c, p, w, h, d, a, ch, ctx, constraints),
-    DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, null, null, d, null, ch, ctx, constraints),
+    Container(color: final c, padding: final p, margin: final m, width: final w, height: final h, decoration: final d, alignment: final a, constraints: final bounds, child: final ch) =>
+      _withMargin(m, constraints, (BoxConstraints inside) => _layoutContainer(widget, 'Container', c, p, d, a, ch, ctx, _ContainerBox(inside, _enforced(_tightened(bounds, w, h), inside)))),
+    DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, d, null, ch, ctx, _ContainerBox(constraints, constraints)),
     Directionality(textDirection: final direction, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, _withDirection(ctx, direction), constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
     SingleChildScrollView(child: final ch, controller: final ctrl) => _layoutScroll(widget, ch, ctrl, ctx, constraints),
@@ -1714,7 +1750,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Stack(alignment: final al, textDirection: _, fit: final sf, clipBehavior: _, children: final cs) =>
       _layoutStack(widget, al, sf, cs, ctx, constraints),
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
-    ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, null, null, ch, ctx, constraints),
+    ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, ch, ctx, _ContainerBox(constraints, constraints)),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
     ListView(children: final cs) => _layoutFlex(widget, 'ListView', cs, _packed(true), ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
