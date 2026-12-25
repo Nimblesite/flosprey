@@ -330,18 +330,18 @@ RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spac
 String _fitted(String text, int count, double Function(String) width, double room) =>
     count <= 0 || width(text.substring(0, count)) <= room ? text.substring(0, count) : _fitted(text, satSub(count, 1), width, room);
 
-/// A line too long for `constraints`, cut for `TextOverflow.ellipsis`: what fits, then `…` in the same
-/// style, in a box as wide as the constraints allow.
-RenderNode _ellipsized(Widget w, String data, TextStyle s, BuildContext ctx, BoxConstraints constraints) {
+/// A line too long for `constraints`, cut for `TextOverflow.ellipsis`: what fits, then `…` in the same style. A
+/// `Text` is as wide as the constraints allow, and a line of one as wide as what it holds.
+RenderNode _ellipsized(Widget w, String kind, String data, TextStyle s, BuildContext ctx, BoxConstraints constraints) {
   final spacing = s.letterSpacing ?? 0.0;
   final width = (text) => _textMetrics(text, s, spacing, ctx).width;
   final kept = _fitted(data, length(data), width, constraints.maxWidth - width('…'));
-  final line = _textRun(w, 'Text', kept, s, spacing, ctx, constraints);
+  final line = _textRun(w, kind, kept, s, spacing, ctx, constraints);
   final dots = _textRun(SizedBox(), 'Ellipsis', '…', s, spacing, ctx, constraints);
   return RenderNode(
     widget: w,
-    kind: 'Text',
-    size: Size(width: constraints.maxWidth, height: line.size.height),
+    kind: kind,
+    size: Size(width: kind == 'Text' && constraints.maxWidth < _unbounded ? constraints.maxWidth : width(kept) + dots.size.width, height: line.size.height),
     color: line.color,
     fontSize: line.fontSize,
     text: line.text,
@@ -358,18 +358,26 @@ List<String> _wordsOf(String data) => switch (split(data, ' ')) {
 /// Appends `word` onto the last line of `lines` if it fits in `maxWidth`, else starts a new line.
 List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
   final count = listLength(lines);
-  if (count == 0) {
-    return [word];
-  }
   final last = switch (listGet(lines, satSub(count, 1))) {
     Success(value: final l) => l,
     Error(message: _) => '',
   };
   final joined = length(last) == 0 ? word : '$last $word';
-  if (width(joined) <= maxWidth) {
+  if (count > 0 && width(joined) <= maxWidth) {
     return listAppend(listTake(lines, satSub(count, 1)), joined);
   }
-  return listAppend(lines, word);
+  return _breakWord(lines, word, width, maxWidth);
+}
+
+/// `lines` and then `word`, which is broken wherever it stops fitting in `maxWidth` when it is too long for a line of
+/// its own, as Flutter's paragraph breaks it.
+List<String> _breakWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
+  if (length(word) <= 1 || width(word) <= maxWidth) {
+    return listAppend(lines, word);
+  }
+  final fits = length(_fitted(word, length(word), width, maxWidth));
+  final cut = fits > 0 ? fits : 1;
+  return _breakWord(listAppend(lines, word.substring(0, cut)), word.substring(cut, length(word)), width, maxWidth);
 }
 
 /// `align` with `start` and `end`, and no alignment at all, as the side `direction` makes them.
@@ -391,31 +399,67 @@ double _alignLineX(TextAlign? align, double boxW, double lineW) {
   return align == TextAlign.center ? spare * 0.5 : (align == TextAlign.right ? spare : 0.0);
 }
 
-/// Lays out multi-line wrapped text when `softWrap` is true and the text exceeds `constraints.maxWidth`.
-RenderNode _layoutWrappedText(
-  Widget w,
-  String data,
-  TextStyle s,
-  double spacing,
-  TextAlign? align,
-  BuildContext ctx,
-  BoxConstraints constraints,
-) {
-  final width = (t) => _textMetrics(t, s, spacing, ctx).width;
-  final lines = foldList(_wordsOf(data), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth));
-  // Each line is as wide as its own text, so that the room beside it can be shared out.
+/// How a `Text` asks to be set: what becomes of text that does not fit, where its lines start, whether it wraps and how
+/// many lines it may take.
+class _TextProps {
+  final TextOverflow? overflow;
+  final TextAlign align;
+  final bool? softWrap;
+  final int? maxLines;
+  const _TextProps(this.overflow, this.align, this.softWrap, this.maxLines);
+}
+
+/// One stretch of text between line feeds, and the lines it is set in.
+class _Paragraph {
+  final String text;
+  final List<String> lines;
+  const _Paragraph(this.text, this.lines);
+}
+
+/// A line as it is drawn: its text, and whether an ellipsis follows it.
+class _SetLine {
+  final String text;
+  final bool cut;
+  const _SetLine(this.text, this.cut);
+}
+
+/// What is left of `paragraph` from the start of its line `index`: each earlier line took its own letters, and the
+/// space it was broken at when there was one.
+String _restFrom(_Paragraph paragraph, int index) {
+  final start = foldList(listTake(paragraph.lines, index), 0, (at, String line) {
+    final end = satAdd(at, length(line));
+    return end < length(paragraph.text) && paragraph.text.substring(end, satAdd(end, 1)) == ' ' ? satAdd(end, 1) : end;
+  });
+  return paragraph.text.substring(start, length(paragraph.text));
+}
+
+/// The first `limit` lines of `paragraphs`. When `cut` says that more follow and an ellipsis is wanted, the last one
+/// holds all that is left of its paragraph, to be cut where the ellipsis goes.
+List<_SetLine> _keptLines(List<_Paragraph> paragraphs, int limit, bool cut) =>
+    foldList(paragraphs, <_SetLine>[], (kept, _Paragraph paragraph) => foldList(paragraph.lines, kept, (acc, String line) {
+      final index = listLength(acc);
+      if (index >= limit) {
+        return acc;
+      }
+      final last = cut && satAdd(index, 1) == limit;
+      return listAppend(acc, _SetLine(text: last ? _restFrom(paragraph, satSub(index, listLength(kept))) : line, cut: last));
+    }));
+
+/// Several lines of one `Text`, each as wide as its own text so that the room beside it can be shared out by `align`,
+/// in a box `boxW` wide.
+RenderNode _layoutLines(Widget w, List<_SetLine> lines, TextStyle s, TextAlign align, double boxW, BuildContext ctx, BoxConstraints constraints) {
+  final spacing = s.letterSpacing ?? 0.0;
   final loose = BoxConstraints(minWidth: 0.0, maxWidth: constraints.maxWidth, minHeight: 0.0, maxHeight: constraints.maxHeight);
-  final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, loose));
-  // A paragraph that wraps is as wide as it may be, as `TextPainter.layout` makes it.
-  final boxW = constraints.maxWidth;
-  final placed = _stackLines(lineNodes, align, boxW, 0.0, 0, []);
+  final lineNodes = mapList(lines, (line) => line.cut
+      ? _ellipsized(SizedBox(), 'TextLine', line.text, s, ctx, loose)
+      : _textRun(SizedBox(), 'TextLine', line.text, s, spacing, ctx, loose));
   return RenderNode(
     widget: w,
     kind: 'Text',
-    size: constrainSize(constraints, Size(width: boxW, height: _sumHeight(lineNodes))),
+    size: constrainSize(constraints, Size(width: boxW < _unbounded ? boxW : _maxWidth(lineNodes), height: _sumHeight(lineNodes))),
     color: Colors.transparent,
     fontSize: _sizeOf(s),
-    children: placed,
+    children: _stackLines(lineNodes, align, boxW, 0.0, 0, []),
   );
 }
 
@@ -433,26 +477,27 @@ List<RenderNode> _stackLines(List<RenderNode> nodes, TextAlign? align, double bo
   };
 }
 
-RenderNode _layoutText(
-  Widget w,
-  String data,
-  TextStyle? style,
-  TextOverflow? overflow,
-  TextAlign? textAlign,
-  bool? softWrap,
-  BuildContext ctx,
-  BoxConstraints constraints,
-) {
+/// Sets `data` as Flutter's `RenderParagraph` does: wrapped at the width it may take unless `softWrap` is false, cut
+/// at `maxLines`, and with an ellipsis after the last line when text was cut and `overflow` asks for one.
+RenderNode _layoutText(Widget w, String data, TextStyle? style, _TextProps props, BuildContext ctx, BoxConstraints constraints) {
   final s = _mergedStyle(style, ctx);
-  final spacing = s.letterSpacing ?? 0.0;
-  final wide = _textMetrics(data, s, spacing, ctx).width > constraints.maxWidth;
-  if (overflow == TextOverflow.ellipsis && wide) {
-    return _ellipsized(w, data, s, ctx, constraints);
-  }
-  if (softWrap == true && wide && constraints.maxWidth < 100000.0) {
-    return _layoutWrappedText(w, data, s, spacing, textAlign, ctx, constraints);
-  }
-  return _textRun(w, 'Text', data, s, spacing, ctx, constraints);
+  final width = (text) => _textMetrics(text, s, s.letterSpacing ?? 0.0, ctx).width;
+  final ellipsis = props.overflow == TextOverflow.ellipsis;
+  // An ellipsis needs the width, so it wraps even text told not to.
+  final wrap = (props.softWrap != false || ellipsis) && constraints.maxWidth < _unbounded;
+  final paragraphs = mapList(_splitNewlines(data), (text) => _Paragraph(text: text, lines: wrap
+      ? foldList(_wordsOf(text), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth))
+      : [text]));
+  final count = foldList(paragraphs, 0, (sum, _Paragraph paragraph) => satAdd(sum, listLength(paragraph.lines)));
+  // An ellipsis with no `maxLines` keeps one line, as Flutter's paragraph does.
+  final limit = props.maxLines ?? (ellipsis ? 1 : count);
+  final lines = _keptLines(paragraphs, limit, ellipsis && count > limit);
+  return switch (listGet(lines, 0)) {
+    Success(value: final only) => listLength(lines) > 1
+        ? _layoutLines(w, lines, s, props.align, wrap ? constraints.maxWidth : _unbounded, ctx, constraints)
+        : (only.cut ? _ellipsized(w, 'Text', only.text, s, ctx, constraints) : _textRun(w, 'Text', only.text, s, s.letterSpacing ?? 0.0, ctx, constraints)),
+    Error(message: _) => _textRun(w, 'Text', '', s, 0.0, ctx, constraints),
+  };
 }
 
 class _StyledPiece {
@@ -1527,9 +1572,10 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
     InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
-    Text(data: final d, style: final s, textDirection: final td, overflow: final of, textAlign: final ta, softWrap: final sw) =>
-      _layoutText(widget, d, s, of, _physicalAlign(ta, td ?? ctx.textDirection), sw, ctx, constraints),
-    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, null, null, ctx, constraints),
+    Text(data: final d, style: final s, textDirection: final td, overflow: final of, textAlign: final ta, softWrap: final sw, maxLines: final ml) =>
+      _layoutText(widget, d, s, _TextProps(overflow: of, align: _physicalAlign(ta, td ?? ctx.textDirection), softWrap: sw, maxLines: ml), ctx, constraints),
+    SelectableText(data: final d, style: final s) =>
+      _layoutText(widget, d, s, _TextProps(overflow: null, align: _physicalAlign(null, ctx.textDirection), softWrap: null, maxLines: null), ctx, constraints),
     RichText(text: final ts, textAlign: final ta, textDirection: _, softWrap: _, overflow: _) =>
       _layoutRichText(widget, ts, ta, ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),

@@ -776,7 +776,8 @@ class Text extends Widget {
   final TextOverflow? overflow;
   final TextAlign? textAlign;
   final bool? softWrap;
-  const Text(this.data, {this.style, this.textDirection, this.overflow, this.textAlign, this.softWrap});
+  final int? maxLines;
+  const Text(this.data, {this.style, this.textDirection, this.overflow, this.textAlign, this.softWrap, this.maxLines});
 }
 
 /// A run of selectable text, ported from `packages/flutter/lib/src/material/selectable_text.dart`.

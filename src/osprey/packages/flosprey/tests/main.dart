@@ -213,6 +213,16 @@ _flexCorners(RenderNode node) => node.kind == 'Flex'
     ? foldList(node.children, '', (acc, c) => '$acc${c.offset.dx},${c.offset.dy} ')
     : foldList(node.children, '', (acc, c) => '$acc${_flexCorners(c)}');
 
+/// The runs `text` is set in when it has `width` of room, the height of its box, and how many `Text` nodes it makes.
+_set(double width, Widget text) {
+  final root = runAppWithSize(Center(child: SizedBox(width: width, child: text)), const Size(800.0, 600.0)).root;
+  return '${_runs(root)} ${_textBoxes(root)}';
+}
+
+_runs(RenderNode node) => foldList(node.children, switch (node.text) { Some(value: final run) => '[${run.text}]', null => '' }, (acc, c) => '$acc${_runs(c)}');
+
+_textBoxes(RenderNode node) => foldList(node.children, node.kind == 'Text' ? '${node.size.width}x${node.size.height} ' : '', (acc, c) => '$acc${_textBoxes(c)}');
+
 /// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
 Widget _nested(int depth, bool vertical) => SizedBox(
   width: 10.0 + toFloat(depth),
@@ -453,6 +463,12 @@ main() {
           '$acc[${_wrappedStarts(direction, null, align)}| ${_wrappedStarts(direction, TextDirection.rtl, align)}]');
       print('text ${direction == TextDirection.rtl ? 'rtl' : 'ltr'}: [${_wrappedStarts(direction, null, null)}| ${_wrappedStarts(direction, TextDirection.rtl, null)}]$aligned');
     }
+    // Text wraps unless told not to, stops at `maxLines`, and ends its last line with an ellipsis when asked. A letter is 8.4 wide.
+    const words = 'one two three four five';
+    print('wrap: ${_set(84.0, const Text(words))}| ${_set(84.0, const Text(words, softWrap: false))}| ${_set(400.0, const Text(words))}| ${_set(84.0, Row(children: const [Text(words)]))}');
+    print('lines: ${_set(84.0, const Text(words, maxLines: 2))}| ${_set(84.0, const Text(words, maxLines: 1))}| ${_set(84.0, const Text(words, maxLines: 9))}| ${_set(84.0, const Text(words, maxLines: 2, softWrap: false))}');
+    print('ellipsis: ${_set(84.0, const Text(words, maxLines: 2, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, maxLines: 3, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, softWrap: false, overflow: TextOverflow.ellipsis))}');
+    print('breaks: ${_set(84.0, const Text('abcdefghijklmnopqrstuvwxyz'))}| ${_set(84.0, const Text('a\nb c'))}| ${_set(84.0, const Text('one two three\nfour\nfive', softWrap: false, maxLines: 2))}| ${_set(84.0, const Text('to abcdefghijklmnopqrstuvwxyz', maxLines: 2, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(''))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');

@@ -9,9 +9,9 @@ kind=CounterApp size=800.0x600.0 nodes=36 ops=21
 [box@0.0,0.0+393.0,852.0][taps=3 armed=true][shadow][box@34.79999999999999,24.0+73.2,40.0][Tap][Arm]
 
 393.0: [box@0.0,0.0+393.0,200.0][A title that is far too long for ][…][Its subtitle is also too long to be sho][…][Short][Not cut: no overflow is asked for]
-240.0: [box@0.0,0.0+240.0,200.0][A title that is f][…][Its subtitle is also][…][Short][Not cut: no overflow is asked for]
-120.0: [box@0.0,0.0+120.0,200.0][A tit][…][Its su][…][Short][Not cut: no overflow is asked for]
-60.0: [box@0.0,0.0+60.0,200.0][][…][][…][][…][Not cut: no overflow is asked for]
+240.0: [box@0.0,0.0+240.0,200.0][A title that is f][…][Its subtitle is also][…][Short][Not cut: no overflow is][asked for]
+120.0: [box@0.0,0.0+120.0,200.0][A tit][…][Its su][…][Short][Not cut:][no][overflow][is asked][for]
+60.0: [box@0.0,0.0+60.0,200.0][][…][][…][][…][No][t][cu][t:][no][ov][er][fl][ow][is][as][ke][d][fo][r]
 seed light=4284831119,4293451512,4286215551 dark=4291804670,4283057240,4287926169
 m3: [box@0.0,0.0+360.0,640.0][box@0.0,0.0+360.0,56.0][M3][box@28.2,60.0+50.4,20.0][Filled][box@19.799999999999997,96.0+67.2,20.0][Outlined][border@19.799999999999997,96.0+67.2,20.0][box@0.0,132.0+106.8,40.0][Primary][box@8.399999999999999,188.0+90.0,40.0][Tonal][box@16.799999999999997,244.0+73.2,40.0][Off][Outline][border@0.0,300.0+106.8,40.0]
 tabs 3: 0<-0
@@ -62,6 +62,10 @@ rtl overflow: 250.0,0.0 240.0,120.0 230.0,250.0 A RenderFlex overflowed by 20 pi
 rtl nested: 700.0+100.0 500.0+200.0 500.0+20.0 295.0+200.0 475.0+20.0 
 text ltr: [0.0 0.0 0.0 | 26.4 26.4 34.8 ][0.0 0.0 0.0 | 26.4 26.4 34.8 ][26.4 26.4 34.8 | 0.0 0.0 0.0 ][0.0 0.0 0.0 | 0.0 0.0 0.0 ][26.4 26.4 34.8 | 26.4 26.4 34.8 ][13.2 13.2 17.4 | 13.2 13.2 17.4 ]
 text rtl: [26.4 26.4 34.8 | 26.4 26.4 34.8 ][26.4 26.4 34.8 | 26.4 26.4 34.8 ][0.0 0.0 0.0 | 0.0 0.0 0.0 ][0.0 0.0 0.0 | 0.0 0.0 0.0 ][26.4 26.4 34.8 | 26.4 26.4 34.8 ][13.2 13.2 17.4 | 13.2 13.2 17.4 ]
+wrap: [one two][three four][five] 84.0x60.0 | [one two three four five] 84.0x20.0 | [one two three four five] 400.0x20.0 | [one two three four five] 193.2x20.0 
+lines: [one two][three four] 84.0x40.0 | [one two] 84.0x20.0 | [one two][three four][five] 84.0x60.0 | [one two three four five] 84.0x20.0 
+ellipsis: [one two][three f][…] 84.0x40.0 | [one two][…] 84.0x20.0 | [one two][three four][five] 84.0x60.0 | [one two][…] 84.0x20.0 
+breaks: [abcdefghij][klmnopqrst][uvwxyz] 84.0x60.0 | [a][b c] 84.0x40.0 | [one two three][four] 84.0x40.0 | [to][abcdefg][…] 84.0x40.0 | [] 84.0x20.0 
 nested 1: 0.0+11.0 
 nested 4: 0.0+14.0 
 nested 40: 0.0+50.0 
