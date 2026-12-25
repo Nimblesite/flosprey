@@ -87,7 +87,7 @@ _middles(String kind, RenderNode node, double left) {
 
 /// A scaffold 300.0 square with a bottom bar of three items, the second of them current, each showing `icon`.
 RenderNode _bar(Widget icon, void Function(int)? onTap) {
-  final item = (String label) => BottomNavigationBarItem(icon: icon, label: label);
+  final item = (label) => BottomNavigationBarItem(icon: icon, label: label);
   return runAppWithSize(Scaffold(bottomNavigationBar: BottomNavigationBar(currentIndex: 1, onTap: onTap, selectedItemColor: 0xFF010203, unselectedItemColor: 0xFF040506,
       items: [item('Home;'), item('Find;'), item('Me;')])), const Size(300.0, 300.0)).root;
 }
@@ -307,7 +307,7 @@ main() {
     _tap(icons, 150.0, 200.0);
     _tap(_bar(const Icon(Icons.add), null), 150.0, 290.0);
     // A drawer is 304.0 wide where there is room, and fills the height (`BoxConstraints.expand(width: _kWidth)`).
-    final drawer = (Size screen) => _kindBoxes('Drawer', runAppWithSize(const Align(alignment: Alignment.topLeft, child: Drawer()), screen).root, 0.0, 0.0);
+    final drawer = (screen) => _kindBoxes('Drawer', runAppWithSize(const Align(alignment: Alignment.topLeft, child: Drawer()), screen).root, 0.0, 0.0);
     print('drawer: ${drawer(const Size(640.0, 480.0))}| ${drawer(const Size(200.0, 300.0))}');
     // A flip mirrors its child about its middle, so the corner that was at the origin lands on the far side.
     print('flip: ${_fittedLayers(Transform.flip(flipX: true, child: const Placeholder()))}| ${_fittedLayers(Transform.flip(flipY: true, child: const Placeholder()))}| ${_fittedLayers(Transform.flip(flipX: true, flipY: true, child: const Placeholder()))}');

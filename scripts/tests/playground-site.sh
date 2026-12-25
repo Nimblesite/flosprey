@@ -11,7 +11,10 @@ export PORT=${PORT:-8093}
     echo "Build the website first: scripts/website/build.sh target/website" >&2
     exit 1
 }
-if curl --silent --output /dev/null "http://127.0.0.1:$PORT/"; then
+# Only a refused connection (7) means that nothing has the port: a program that never answers has it too.
+probe=0
+curl --silent --max-time 5 --output /dev/null "http://127.0.0.1:$PORT/" || probe=$?
+if [[ $probe -ne 7 ]]; then
     echo "Port $PORT already has a server: set PORT to a free one" >&2
     exit 1
 fi
