@@ -37,6 +37,20 @@ _drawn(ThemeData theme) {
   return _inks();
 }
 
+/// What a tree with no `MaterialApp` around it draws an app bar's title and a list tile's title in.
+_bare() {
+  setSurface(const Size(393.0, 852.0));
+  runApp(Scaffold(appBar: AppBar(title: const Text('bar')), body: const ListTile(title: Text('tile'))));
+  return _inks();
+}
+
+/// What a list item built on demand draws a text in the theme's own `titleLarge` in, with no `MaterialApp`.
+_built() {
+  setSurface(const Size(393.0, 852.0));
+  runApp(ListView.builder(itemCount: 1, itemBuilder: (context, _index) => Text('item', style: Theme.of(context).textTheme.titleLarge)));
+  return _inks();
+}
+
 main() {
   withEstimatedText(() {
     final red = ColorScheme.fromSeed(seedColor: Colors.red, brightness: Brightness.dark);
@@ -46,5 +60,11 @@ main() {
     print('from scheme: onSurface ${red.onSurface}: ${_drawn(ThemeData.from(colorScheme: red))}');
     print('seed colour: onSurface ${ColorScheme.fromSeed(seedColor: const Color(0xFF4CAF50)).onSurface}: ${_drawn(ThemeData(colorSchemeSeed: const Color(0xFF4CAF50)))}');
     print('own text theme: ${_drawn(ThemeData(colorScheme: red, textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 14.0, color: 0xFF445566))))}');
+    // A style that names the baseline scheme's own `onSurface` on purpose keeps it under another scheme, as any named
+    // colour does: `ThemeData` merges the app's text theme over the typography, so only a missing colour is filled in.
+    print('named baseline: onSurface ${red.onSurface}: ${_drawn(ThemeData(colorScheme: red, textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 14.0, color: 0xFF1D1B20))))}');
+    print('no colour: onSurface ${red.onSurface}: ${_drawn(ThemeData(colorScheme: red, textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 14.0))))}');
+    // With no `MaterialApp`, `Theme.of` gives the light fallback theme, whose text is its `onSurface`.
+    print('no app: onSurface ${ColorScheme.light().onSurface}: ${_bare()}${_built()}');
   });
 }

@@ -11,6 +11,7 @@ import 'package:material_color_utilities/scheme_tonal_spot_lib.dart';
 
 import 'foundation.dart';
 import 'painting.dart';
+import 'theme_text.dart';
 
 export 'foundation.dart';
 export 'painting.dart';
@@ -129,13 +130,13 @@ class TextTheme {
   final TextStyle bodySmall;
   final TextStyle labelLarge;
   const TextTheme({
-    this.headlineMedium = const TextStyle(fontSize: 28.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.29, leadingDistribution: TextLeadingDistribution.even),
-    this.titleLarge = const TextStyle(fontSize: 22.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.27, leadingDistribution: TextLeadingDistribution.even),
-    this.titleMedium = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.15, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
-    this.bodyLarge = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.5, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
-    this.bodyMedium = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.25, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
-    this.bodySmall = const TextStyle(fontSize: 12.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.4, height: 1.33, leadingDistribution: TextLeadingDistribution.even),
-    this.labelLarge = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.1, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
+    this.headlineMedium = const TextStyle(fontSize: 28.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.29, leadingDistribution: TextLeadingDistribution.even),
+    this.titleLarge = const TextStyle(fontSize: 22.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.27, leadingDistribution: TextLeadingDistribution.even),
+    this.titleMedium = const TextStyle(fontSize: 16.0, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.15, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyLarge = const TextStyle(fontSize: 16.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.5, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyMedium = const TextStyle(fontSize: 14.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.25, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
+    this.bodySmall = const TextStyle(fontSize: 12.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.4, height: 1.33, leadingDistribution: TextLeadingDistribution.even),
+    this.labelLarge = const TextStyle(fontSize: 14.0, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.1, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
   });
 }
 
@@ -335,13 +336,11 @@ class MediaQuery {
 /// Information about a piece of media, ported from `packages/flutter/lib/src/widgets/media_query.dart`.
 class MediaQueryData {
   final Size size;
-  final double devicePixelRatio;
   final EdgeInsets padding;
   final EdgeInsets viewInsets;
   final EdgeInsets viewPadding;
   const MediaQueryData({
     this.size = const Size(0.0, 0.0),
-    this.devicePixelRatio = 1.0,
     this.padding = EdgeInsets.zero,
     this.viewInsets = EdgeInsets.zero,
     this.viewPadding = EdgeInsets.zero,
@@ -572,7 +571,7 @@ abstract class BuildContext {
 }
 
 /// Default `BuildContext` for `State.context` outside `build`.
-BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.0, 844.0));
+BuildContext stateDefaultContext() => Element(fallbackTheme(), const Size(390.0, 844.0));
 
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
@@ -608,7 +607,8 @@ abstract class RestorableProperty<T> {
   void dispose() {}
 }
 
-/// Theme lookup matching Flutter's `Theme.of(context)`.
+/// Applies a theme to the widgets under it, ported from `packages/flutter/lib/src/material/theme.dart`. Icons under it keep
+/// the icon theme around it: `ThemeData` has no `iconTheme` here yet, where the Flutter SDK's `Theme` hands its own down.
 class Theme extends Widget {
   final ThemeData data;
   final Widget child;
@@ -1279,7 +1279,7 @@ class ListView extends Widget {
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
   }) {
-    final ctx = Element(ThemeData.light(), Size(width: 800.0, height: 600.0));
+    final ctx = Element(fallbackTheme(), Size(width: 800.0, height: 600.0));
     return ListView(
       children: [for (var i = 0; i < itemCount; i++) itemBuilder(ctx, i)],
     );
@@ -1932,10 +1932,10 @@ class GridView extends Widget {
   final double crossAxisSpacing;
   final double childAspectRatio;
   final List<Widget> children;
-  const GridView({required this.crossAxisCount, this.mainAxisSpacing = 0.0, this.crossAxisSpacing = 0.0, this.childAspectRatio = 1.0, this.children = const []});
+  const GridView._({required this.crossAxisCount, this.mainAxisSpacing = 0.0, this.crossAxisSpacing = 0.0, this.childAspectRatio = 1.0, this.children = const []});
   /// Creates a grid with `crossAxisCount` tiles across it.
   factory GridView.count({required int crossAxisCount, double mainAxisSpacing = 0.0, double crossAxisSpacing = 0.0, double childAspectRatio = 1.0, List<Widget> children = const []}) =>
-      GridView(crossAxisCount: crossAxisCount, mainAxisSpacing: mainAxisSpacing, crossAxisSpacing: crossAxisSpacing, childAspectRatio: childAspectRatio, children: children);
+      GridView._(crossAxisCount: crossAxisCount, mainAxisSpacing: mainAxisSpacing, crossAxisSpacing: crossAxisSpacing, childAspectRatio: childAspectRatio, children: children);
 }
 
 /// Is invisible during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `ignoring`, a

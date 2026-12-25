@@ -7,14 +7,8 @@
 import 'painting.dart';
 import 'widgets.dart';
 
-/// The colour the port's `TextTheme` gives a style that names none: the baseline scheme's `onSurface`.
-const int _baselineOnSurface = 0xFF1D1B20;
-
-/// `style` in `onSurface` unless it names a colour of its own.
-TextStyle _onSurfaceStyle(TextStyle style, int onSurface) => switch (style.color) {
-  null => style.copyWith(color: onSurface),
-  Some(value: final own) => own == _baselineOnSurface ? style.copyWith(color: onSurface) : style,
-};
+/// `style` in `onSurface` unless it names a colour of its own. The port's `TextTheme` styles name none by default.
+TextStyle _onSurfaceStyle(TextStyle style, int onSurface) => style.color == null ? style.copyWith(color: onSurface) : style;
 
 /// `theme` with its text in `colorScheme.onSurface`, as `ThemeData` colours `Typography.material2021`'s styles
 /// (`packages/flutter/lib/src/material/theme_data.dart`). A style that names its own colour keeps it.
@@ -37,3 +31,7 @@ ThemeData onSurfaceText(ThemeData theme) {
     defaultFontSize: theme.defaultFontSize,
   );
 }
+
+/// The light theme a tree with no `MaterialApp` or `Theme` around it reads, as `Theme.of` falls back to
+/// `ThemeData.fallback()` (`packages/flutter/lib/src/material/theme.dart`).
+ThemeData fallbackTheme() => onSurfaceText(ThemeData.light());

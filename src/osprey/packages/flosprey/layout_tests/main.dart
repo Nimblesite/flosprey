@@ -24,7 +24,7 @@ class Ambient extends StatelessWidget {
     final icons = IconTheme.of(context);
     final media = MediaQuery.of(context);
     return Text('${Directionality.of(context)} given ${Directionality.maybeOf(context) != null} '
-        'icons ${icons.size} ${icons.color} media ${media.size.width}x${media.size.height} at ${media.devicePixelRatio} primary ${Theme.of(context).colorScheme.primary}', softWrap: false);
+        'icons ${icons.size} ${icons.color} media ${media.size.width}x${media.size.height} primary ${Theme.of(context).colorScheme.primary}', softWrap: false);
   }
 }
 

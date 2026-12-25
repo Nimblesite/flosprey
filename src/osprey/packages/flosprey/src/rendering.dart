@@ -310,12 +310,11 @@ RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints const
 
 /// `ctx` with what is given in place of its own: the style of text that names none, the colour and size of icons
 /// that name none, and the direction of text and of rows.
-BuildContext _derived(BuildContext ctx, ThemeData theme, TextStyle? style, IconThemeData icons, TextDirection? direction) => Element(theme, ctx.viewportSize,
-    measure: ctx.measure, textStyle: style ?? ctx.textStyle, iconColor: icons.color ?? ctx.iconColor, iconSize: icons.size ?? ctx.iconSize, textDirection: direction ?? ctx.textDirection, scopes: ctx.scopes);
+BuildContext _derived(BuildContext ctx, ThemeData theme, TextStyle? style, IconThemeData icons, TextDirection? direction) =>
+    contextWith(ctx, theme, style ?? ctx.textStyle, IconThemeData(color: icons.color ?? ctx.iconColor, size: icons.size ?? ctx.iconSize), direction ?? ctx.textDirection, ctx.scopes);
 
 /// `ctx` under an `IconTheme` of `icons`, which takes the place of the one around it: what it leaves out is not inherited.
-BuildContext _iconContext(BuildContext ctx, IconThemeData icons) => Element(ctx.theme, ctx.viewportSize,
-    measure: ctx.measure, textStyle: ctx.textStyle, iconColor: icons.color, iconSize: icons.size, textDirection: ctx.textDirection, scopes: ctx.scopes);
+BuildContext _iconContext(BuildContext ctx, IconThemeData icons) => contextWith(ctx, ctx.theme, ctx.textStyle, icons, ctx.textDirection, ctx.scopes);
 
 BuildContext _withTextStyle(BuildContext ctx, TextStyle style) => _derived(ctx, ctx.theme, style, const IconThemeData(), null);
 

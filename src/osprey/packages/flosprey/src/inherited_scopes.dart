@@ -11,7 +11,14 @@ import 'widgets.dart';
 /// an `InheritedElement` adds itself to the inherited widgets of its subtree
 /// (`packages/flutter/lib/src/widgets/framework.dart`).
 BuildContext scopedContext(BuildContext ctx, Widget scope) => switch (scope) {
-  InheritedScope(typeName: _, data: _, child: _) => Element(ctx.theme, ctx.viewportSize,
-      measure: ctx.measure, textStyle: ctx.textStyle, iconColor: ctx.iconColor, iconSize: ctx.iconSize, textDirection: ctx.textDirection, scopes: listAppend(ctx.scopes, scope)),
+  InheritedScope(typeName: _, data: _, child: _) =>
+    contextWith(ctx, ctx.theme, ctx.textStyle, IconThemeData(color: ctx.iconColor, size: ctx.iconSize), ctx.textDirection, listAppend(ctx.scopes, scope)),
   _ => ctx,
 };
+
+/// The context under `ctx` that holds `theme`, `textStyle`, `icons`, `direction` and `scopes` exactly as given: a
+/// caller passes `ctx`'s own value for whatever it keeps. Every derived context is made here, so a field added to
+/// `BuildContext` is carried, or deliberately replaced, in this one place. `mounted` and `widget` belong to the element
+/// itself, so a derived context starts with neither.
+BuildContext contextWith(BuildContext ctx, ThemeData theme, TextStyle? textStyle, IconThemeData icons, TextDirection? direction, List<Widget> scopes) =>
+    Element(theme, ctx.viewportSize, measure: ctx.measure, textStyle: textStyle, iconColor: icons.color, iconSize: icons.size, textDirection: direction, scopes: scopes);
