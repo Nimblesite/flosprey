@@ -307,6 +307,13 @@ jobs:
         run: |
           bash scripts/tests/wasm-wonderous-test.sh "$(scripts/osprey-compiler.sh)"
           bash scripts/website/build.sh target/website
+      - name: Drive the playground in Chrome, compiling every flavor with the compiler it ships [WEB-FLAVORS-EDITOR]
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+          PLAYWRIGHT_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          npm install --silent --no-save --no-package-lock --prefix target/playwright playwright@1.63.0
+          NODE_PATH="$PWD/target/playwright/node_modules" bash scripts/tests/playground-site.sh
 
   # ── Phase 3: Coverage Checks ─────────────────────────────────────────────────
   coverage:
