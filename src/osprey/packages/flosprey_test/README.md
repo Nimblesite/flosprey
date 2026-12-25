@@ -6,7 +6,7 @@ pipeline rather than maintaining a parallel widget implementation.
 
 ## API
 
-Tests import `package:flutter_test/flutter_test.dart`, as in Flutter.
+Tests import `package:flutter_test/flutter_test.dart`, as in the Flutter SDK.
 
 - `finders.dart`: `find` with `text`, `textContaining`, `byType`, `byIcon`, `byTooltip`, `descendant`, `ancestor`,
   `widgetWithText` and `widgetWithIcon`; `first`, `last` and `at` on any finder.
