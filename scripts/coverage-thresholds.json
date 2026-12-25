@@ -3,7 +3,7 @@
   "projects": {
     "flosprey": {
       "path": "src/osprey/packages/flosprey/src",
-      "threshold": 75.0
+      "threshold": 77.5
     },
     "flosprey_calculator": {
       "path": "src/osprey/examples/flosprey_calculator/src",

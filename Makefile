@@ -119,7 +119,7 @@ _website: _setup
 _wasm-test: _setup
 	bash scripts/tests/wasm-wonderous-test.sh "$(_COMPILER)"
 
-## _playground-test: Build the website and drive its playground in a browser, compiling every flavor there. Needs Playwright.
+## _playground-test: Build the website and drive its playground in a browser, compiling every flavor there. Needs PLAYWRIGHT_EXECUTABLE=<Chrome>.
 _playground-test: _website
 	bash scripts/tests/playground-site.sh
 

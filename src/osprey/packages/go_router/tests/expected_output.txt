@@ -9,4 +9,4 @@ pop: GoError: There is nothing to pop at /books/popular
 go after push: /books/new canPop=false
 push from start: /settings canPop=true pop=/books/popular still=/books/new
 config: start=/books/popular redirectLimit=5/2 debug=false/true redirect=true refresh=true key=true default start=/
-of: { message: "No GoRouter found in context" } maybeOf=true
+of: No GoRouter found in context maybeOf=true
