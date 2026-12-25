@@ -647,6 +647,10 @@ List<_StyledPiece> _ellipsizedSpans(List<_StyledPiece> line, BuildContext ctx, d
   };
 }
 
+/// How wide `pieces` are side by side.
+double _piecesWidth(List<_StyledPiece> pieces, BuildContext ctx) =>
+    foldList(pieces, 0.0, (sum, _StyledPiece piece) => sum + _textMetrics(piece.text, piece.style, piece.style.letterSpacing ?? 0.0, ctx).width);
+
 /// The lines of spans a `RichText` shows: its paragraphs wrapped at `room` when it wraps, or with an ellipsis the first
 /// line alone, cut when more follows or it is too long.
 List<List<_StyledPiece>> _richLines(List<List<_StyledPiece>> paragraphs, bool softWrap, bool ellipsis, BuildContext ctx, double room) {
@@ -658,9 +662,8 @@ List<List<_StyledPiece>> _richLines(List<List<_StyledPiece>> paragraphs, bool so
   if (!ellipsis || !bounded) {
     return lines;
   }
-  final fits = listLength(lines) <= 1 && listLength(paragraphs) <= 1 && softWrap;
   return switch (listGet(paragraphs, 0)) {
-    Success(value: final first) => fits ? lines : [_ellipsizedSpans(first, ctx, room)],
+    Success(value: final first) => listLength(paragraphs) <= 1 && _piecesWidth(first, ctx) <= room ? lines : [_ellipsizedSpans(first, ctx, room)],
     Error(message: _) => lines,
   };
 }
@@ -754,8 +757,6 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
     children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
 }
 
-/// A list's viewport: as large as it is allowed to be, its children one under the other and each as wide as it is,
-/// clipped to it, as `RenderViewport` and `RenderSliverList` lay a `ListView` out.
 /// A list's children: those it was given, or for a list built on demand what `itemBuilder` builds for each index with the
 /// list's own context, so an item sees the theme, media and inherited widgets around the list
 /// (`SliverChildBuilderDelegate`, `packages/flutter/lib/src/widgets/scroll_delegate.dart`).
@@ -768,6 +769,8 @@ List<Widget> _listChildren(BuildContext ctx, List<Widget> children, int itemCoun
 /// shrink-wraps (`RenderShrinkWrappingViewport`) or is given no bound (the Flutter SDK throws there; see the plan).
 double _viewportHeight(BoxConstraints box, bool shrink, double content) => shrink || box.maxHeight >= _unbounded ? content : box.maxHeight;
 
+/// A list's viewport: as large as it is allowed to be, its children one under the other and each as wide as it is,
+/// clipped to it, as `RenderViewport` and `RenderSliverList` lay a `ListView` out.
 RenderNode _layoutListView(Widget w, List<Widget> children, bool shrink, BuildContext ctx, BoxConstraints box) {
   final wide = box.maxWidth < _unbounded;
   final column = FlexProps(vertical: true, mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, crossAxisAlignment: wide ? CrossAxisAlignment.stretch : CrossAxisAlignment.start);

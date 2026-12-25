@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 /// printed. They are not yet the output of stock Flutter: the plan has the item to draw them from a `flutter test` run.
 ///
 /// A second reader then worked the first 79 lines out again from the vendored Flutter sources alone, without the port:
-/// 71 agreed, and the six that did not were corrected in the port. The lines added since (`direction of`, the icon
+/// 71 agreed, and the six that did not were corrected in the port. The lines added since (`spans`, `direction of`, the icon
 /// theme of a theme, `shrink wrap`, `built`, the tall fitted child, `layout 23 sized`) have had the first reading only.
 
 /// What a widget is told by the context it is built in.
@@ -220,6 +220,11 @@ main() {
     print('grid: ${pk(GridView.count(crossAxisCount: 2, children: tiles))}'
         '| ${pk(GridView.count(crossAxisCount: 3, mainAxisSpacing: 6.0, crossAxisSpacing: 30.0, childAspectRatio: 2.0, children: tiles))}'
         '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 4, children: tiles)))}| ${_placedKind('GridView', Column(children: [Expanded(child: GridView.count(crossAxisCount: 4, children: tiles))]))}');
+    // Text of spans that fits keeps all of its letters, though an ellipsis would not fit beside it; a single word too
+    // long for the line is cut, whether the text may wrap or not (`RenderParagraph`, `TextOverflow.ellipsis`).
+    final spans = (text, softWrap, width) => _texts(runAppWithSize(Center(child: SizedBox(width: width, height: 100.0,
+        child: RichText(text: TextSpan(text: text, style: const TextStyle(fontSize: 10.0)), softWrap: softWrap, overflow: TextOverflow.ellipsis))), const Size(300.0, 300.0)).root);
+    print('spans: ${spans('abcd', false, 25.0)} | ${spans('abcd', true, 25.0)} | ${spans('abcdefghijkl', false, 40.0)} | ${spans('abcdefghijkl', true, 40.0)}');
     // A shrink-wrapped viewport is only as tall as its content (`RenderShrinkWrappingViewport`), within what it is
     // given: under a `Column`'s unbounded height, centred in loose room, filling tight room, and cut off at the room's
     // height when the content is taller. A list stretches its children across and is as tall as they are.
