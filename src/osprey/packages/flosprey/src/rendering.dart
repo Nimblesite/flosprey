@@ -194,7 +194,9 @@ class TextRun {
   final int weight;
   final double letterSpacing;
   final double baseline;
-  const TextRun(this.text, this.codePoint, this.fontFamily, this.weight, this.letterSpacing, this.baseline);
+  /// On the first line of a `Text` that wrapped with nothing cut: all of its text. Empty everywhere else.
+  final String paragraph;
+  const TextRun(this.text, this.codePoint, this.fontFamily, this.weight, this.letterSpacing, this.baseline, this.paragraph);
 }
 
 /// Laid-out render box node carrying its originating `Widget` (1 node per element).
@@ -248,11 +250,26 @@ class RenderNode {
 
 bool _isPresent<T>(T? value) => value != null;
 
-RenderNode _shiftNode(RenderNode node, Offset delta) {
+RenderNode _shiftNode(RenderNode node, Offset delta) =>
+    _remade(node, Offset(dx: node.offset.dx + delta.dx, dy: node.offset.dy + delta.dy), node.text, node.children);
+
+/// The lines of a wrapped `Text`, the first one saying that it starts `paragraph`.
+RenderNode _headed(RenderNode lines, String paragraph) => switch (listGet(lines.children, 0)) {
+  Error(message: _) => lines,
+  Success(value: final first) => _remade(lines, lines.offset, lines.text, listConcat([_headLine(first, paragraph)], listDrop(lines.children, 1))),
+};
+
+RenderNode _headLine(RenderNode line, String paragraph) => switch (line.text) {
+  null => line,
+  Some(value: final r) => _remade(line, line.offset, TextRun(text: r.text, codePoint: r.codePoint, fontFamily: r.fontFamily, weight: r.weight, letterSpacing: r.letterSpacing, baseline: r.baseline, paragraph: paragraph), line.children),
+};
+
+/// `node` at `offset`, with `text` and `children` in place of its own.
+RenderNode _remade(RenderNode node, Offset offset, TextRun? text, List<RenderNode> children) {
   return RenderNode(
     widget: node.widget,
     kind: node.kind,
-    offset: Offset(dx: node.offset.dx + delta.dx, dy: node.offset.dy + delta.dy),
+    offset: offset,
     size: node.size,
     color: node.color,
     fontSize: node.fontSize,
@@ -261,7 +278,7 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     radius: node.radius,
     borderColor: node.borderColor,
     borderWidth: node.borderWidth,
-    text: node.text,
+    text: text,
     textShadows: node.textShadows,
     image: node.image,
     gradient: node.gradient,
@@ -270,7 +287,7 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     enabled: node.enabled,
     checked: node.checked,
     error: node.error,
-    children: node.children,
+    children: children,
   );
 }
 
@@ -320,7 +337,7 @@ RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spac
     size: constrainSize(constraints, Size(width: line.width, height: line.height)),
     color: s.color ?? Colors.black,
     fontSize: _sizeOf(s),
-    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight ?? 400, letterSpacing: spacing, baseline: line.baseline),
+    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight ?? 400, letterSpacing: spacing, baseline: line.baseline, paragraph: ''),
     textShadows: s.shadows ?? const [],
   );
 }
@@ -494,7 +511,7 @@ RenderNode _layoutText(Widget w, String data, TextStyle? style, _TextProps props
   final lines = _keptLines(paragraphs, limit, ellipsis && count > limit);
   return switch (listGet(lines, 0)) {
     Success(value: final only) => listLength(lines) > 1
-        ? _layoutLines(w, lines, s, props.align, wrap ? constraints.maxWidth : _unbounded, ctx, constraints)
+        ? _headed(_layoutLines(w, lines, s, props.align, wrap ? constraints.maxWidth : _unbounded, ctx, constraints), count > limit ? '' : data)
         : (only.cut ? _ellipsized(w, 'Text', only.text, s, ctx, constraints) : _textRun(w, 'Text', only.text, s, s.letterSpacing ?? 0.0, ctx, constraints)),
     Error(message: _) => _textRun(w, 'Text', '', s, 0.0, ctx, constraints),
   };
@@ -686,7 +703,7 @@ RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildC
     size: constrainSize(constraints, Size(width: dim, height: dim)),
     color: color ?? (ctx.iconColor ?? Colors.black),
     fontSize: dim,
-    text: TextRun(text: '', codePoint: icon.codePoint, fontFamily: 'MaterialIcons', weight: 400, letterSpacing: 0.0, baseline: dim),
+    text: TextRun(text: '', codePoint: icon.codePoint, fontFamily: 'MaterialIcons', weight: 400, letterSpacing: 0.0, baseline: dim, paragraph: ''),
   );
 }
 

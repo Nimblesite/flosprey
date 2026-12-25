@@ -43,11 +43,16 @@ extract ops = Rendering::mapDrawOps (
     \(x, y, _, _, _, _, _, _) => plainProbe (x, y),
     \(x, y, _, _, _, _, _, _) => plainProbe (x, y),
     \(cx, cy, _, _, _) => plainProbe (cx, cy),
-    \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = run.text, probeX = x + 2.0, probeY = y + 2.0),
+    \(run, x, y, _, _, _) => Probe(probeKind = 1, probeText = shownText run, probeX = x + 2.0, probeY = y + 2.0),
     \(paint, x, y, _, _, _, _) => Probe(probeKind = 3, probeText = paint.asset, probeX = x, probeY = y),
     \(_, x, y, _, _, _, _) => plainProbe (x, y),
     \(_, _) => plainProbe (0.0, 0.0)
 )
+
+// What a reader takes a run of text for: all of a wrapped paragraph at its first line, else the line itself.
+shownText run = match run.paragraph == ""
+    true => run.text
+    false => run.paragraph
 
 countStep (acc, p, label) = match p.probeKind == 1 && p.probeText == label
     true => satAdd (acc, 1)

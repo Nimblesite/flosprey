@@ -12,9 +12,6 @@ tabIcon name = flutter_tap_tests::Asset "assets/images/_common/3.0x/tab-${name}.
 timeline () = flutter_tap_tests::TapAt 344.0 788.0 "open timeline tab"
 world = "OPEN GLOBAL TIMELINE"
 relief = "Relief fragment"
-// The title is too long for one line of the screen, so it wraps: at 22.0 on the discovery card, larger on its page.
-khafreCard = ["Fragmentary Face of King", "Khafre"]
-khafrePage = ["Fragmentary Face of", "King Khafre"]
 khafre = "Fragmentary Face of King Khafre"
 collectionAction = "View your collection"
 oneFound = "1 of 24"
@@ -134,13 +131,13 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Swipe 0.0 160.0,
     flutter_tap_tests::Asset "assets/images/collectibles/3.0x/statue.png" "hidden Giza gallery collectible",
     flutter_tap_tests::TapAt 196.0 402.0 "discover Giza gallery collectible",
-    flutter_tap_tests::Expect (listAppend (khafreCard, "Artifact Discovered")) ["Claim"] "discovery celebration",
+    flutter_tap_tests::Expect ["Artifact Discovered", khafre] ["Claim"] "discovery celebration",
     flutter_tap_tests::Tap "view in my collection" "open collection from discovery",
     flutter_tap_tests::Expect [oneFound, unseen] [noneFound] "one artifact discovered",
     flutter_tap_tests::Asset "assets/images/met/543896.jpg" "discovered museum photo in collection",
     flutter_tap_tests::Tap unseen "seek the newly discovered object",
     flutter_tap_tests::TapAt 195.0 270.0 "open discovered museum photo",
-    flutter_tap_tests::Expect (listAppend (khafrePage, "Medium")) [khafre] "review a new item",
+    flutter_tap_tests::Expect [khafre, "Medium"] [] "review a new item",
     flutter_tap_tests::Tap "Back" "close reviewed museum photo",
     flutter_tap_tests::Expect [oneFound] [unseen] "review clears the new item badge",
     flutter_tap_tests::Tap "Back" "return to gallery",
@@ -168,7 +165,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Swipe 0.0 -9000.0,
     flutter_tap_tests::Swipe 0.0 1700.0,
     flutter_tap_tests::TapAt 195.0 270.0 "open the photo at the top of the collection",
-    flutter_tap_tests::Expect (listAppend (khafrePage, "Medium")) [khafre] "scrolled back to the top",
+    flutter_tap_tests::Expect [khafre, "Medium"] [] "scrolled back to the top",
     flutter_tap_tests::Swipe 0.0 -9000.0,
     flutter_tap_tests::TapAt 195.0 200.0 "zoom the photo of a page too short to scroll",
     flutter_tap_tests::Expect [] ["Medium"] "full-screen museum photo",
