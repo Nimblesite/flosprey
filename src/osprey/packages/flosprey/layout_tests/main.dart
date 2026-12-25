@@ -14,6 +14,10 @@ import 'package:flutter/material.dart';
 /// `RenderStack.layoutPositionedChild`, `RenderFlex`, `Container.build`,
 /// `BoxConstraints.constrainSizeAndAttemptToPreserveAspectRatio`, `applyBoxFit`), then compared with what the port
 /// printed. They are not yet the output of stock Flutter: the plan has the item to draw them from a `flutter test` run.
+///
+/// A second reader then worked the first 79 lines out again from the vendored Flutter sources alone, without the port:
+/// 71 agreed, and the six that did not were corrected in the port. The lines added since (`direction of`, the icon
+/// theme of a theme, `shrink wrap`, `built`, the tall fitted child, `layout 23 sized`) have had the first reading only.
 
 /// What a widget is told by the context it is built in.
 class Ambient extends StatelessWidget {
