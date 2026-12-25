@@ -1813,6 +1813,86 @@ class TickerMode extends Widget {
   const TickerMode({required this.enabled, required this.child});
 }
 
+/// Is invisible during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `ignoring`, a
+/// pointer passes through it and its child to whatever lies behind.
+class IgnorePointer extends Widget {
+  final bool ignoring;
+  final Widget? child;
+  const IgnorePointer({this.ignoring = true, this.child});
+}
+
+/// Absorbs pointers during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `absorbing`,
+/// it takes the pointer itself, so neither its child nor anything behind it is tapped.
+class AbsorbPointer extends Widget {
+  final bool absorbing;
+  final Widget? child;
+  const AbsorbPointer({this.absorbing = true, this.child});
+}
+
+/// Whether to show or hide a child, ported from `packages/flutter/lib/src/widgets/visibility.dart`: when not `visible`,
+/// `replacement` is laid out in the child's place.
+class Visibility extends Widget {
+  final Widget child;
+  final Widget replacement;
+  final bool visible;
+  const Visibility({required this.child, this.replacement = const SizedBox(width: 0.0, height: 0.0), this.visible = true});
+}
+
+/// Sizes its child to a ratio of width to height, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class AspectRatio extends Widget {
+  final double aspectRatio;
+  final Widget? child;
+  const AspectRatio({required this.aspectRatio, this.child});
+}
+
+/// Limits its size only where it is unconstrained, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class LimitedBox extends Widget {
+  final double maxWidth;
+  final double maxHeight;
+  final Widget? child;
+  const LimitedBox({this.maxWidth = double.infinity, this.maxHeight = double.infinity, this.child});
+}
+
+/// How `Wrap` places the children of a run, and its runs, along their axis.
+enum WrapAlignment {
+  start,
+  end,
+  center,
+  spaceBetween,
+  spaceAround,
+  spaceEvenly,
+}
+
+/// How `Wrap` places the children of a run across it.
+enum WrapCrossAlignment {
+  start,
+  end,
+  center,
+}
+
+/// Displays its children in runs, starting a new one when a child does not fit, ported from
+/// `packages/flutter/lib/src/widgets/basic.dart`.
+class Wrap extends Widget {
+  final Axis direction;
+  final WrapAlignment alignment;
+  final double spacing;
+  final WrapAlignment runAlignment;
+  final double runSpacing;
+  final WrapCrossAlignment crossAxisAlignment;
+  final TextDirection? textDirection;
+  final List<Widget> children;
+  const Wrap({
+    this.direction = Axis.horizontal,
+    this.alignment = WrapAlignment.start,
+    this.spacing = 0.0,
+    this.runAlignment = WrapAlignment.start,
+    this.runSpacing = 0.0,
+    this.crossAxisAlignment = WrapCrossAlignment.start,
+    this.textDirection,
+    this.children = const [],
+  });
+}
+
 /// Lays out a child as if visible while hiding it when `offstage` is true.
 class Offstage extends Widget {
   final bool offstage;

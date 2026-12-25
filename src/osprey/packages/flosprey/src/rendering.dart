@@ -1678,6 +1678,128 @@ List<RenderNode> _tileText(TileSlots slots, Offset place, BuildContext ctx, doub
   ];
 }
 
+/// `constraints` with each side that has no limit given one, as `RenderLimitedBox` does.
+BoxConstraints _limited(BoxConstraints constraints, double maxWidth, double maxHeight) => BoxConstraints(
+  minWidth: constraints.minWidth,
+  maxWidth: constraints.maxWidth < _unbounded ? constraints.maxWidth : _clampRange(maxWidth, constraints.minWidth, constraints.maxWidth),
+  minHeight: constraints.minHeight,
+  maxHeight: constraints.maxHeight < _unbounded ? constraints.maxHeight : _clampRange(maxHeight, constraints.minHeight, constraints.maxHeight),
+);
+
+/// A placeholder is as large as it is allowed to be: its fallback size only stands in for a limit it was not given.
+RenderNode _placeholderNode(Widget w, int color, BoxConstraints limited) =>
+    RenderNode(widget: w, kind: 'Placeholder', size: Size(width: limited.maxWidth, height: limited.maxHeight), color: color);
+
+Size _ofWidth(double width, double ratio) => Size(width: width, height: width / ratio);
+
+Size _ofHeight(double height, double ratio) => Size(width: height * ratio, height: height);
+
+/// The size `RenderAspectRatio` takes: the widest `ratio` of width to height that the constraints allow, and when they
+/// are tight, their own size whatever its ratio.
+Size _aspectSize(double ratio, BoxConstraints c) {
+  if (c.minWidth >= c.maxWidth && c.minHeight >= c.maxHeight) {
+    return Size(width: c.minWidth, height: c.minHeight);
+  }
+  final widest = c.maxWidth < _unbounded ? _ofWidth(c.maxWidth, ratio) : _ofHeight(c.maxHeight, ratio);
+  final narrowed = widest.width > c.maxWidth ? _ofWidth(c.maxWidth, ratio) : widest;
+  final lowered = narrowed.height > c.maxHeight ? _ofHeight(c.maxHeight, ratio) : narrowed;
+  final widened = lowered.width < c.minWidth ? _ofWidth(c.minWidth, ratio) : lowered;
+  final raised = widened.height < c.minHeight ? _ofHeight(c.minHeight, ratio) : widened;
+  return constrainSize(c, raised);
+}
+
+RenderNode _layoutAspectRatio(Widget w, Size size, Widget? child, BuildContext ctx) =>
+    RenderNode(widget: w, kind: 'AspectRatio', size: size, children: [_layoutOptional(child, ctx, BoxConstraints.tightFor(width: size.width, height: size.height))]);
+
+/// How a `Wrap` lays out: down or across, how its children and runs are spaced and aligned, and from which side.
+class _WrapProps {
+  final bool vertical;
+  final WrapAlignment alignment;
+  final double spacing;
+  final WrapAlignment runAlignment;
+  final double runSpacing;
+  final WrapCrossAlignment cross;
+  final bool rtl;
+  const _WrapProps(this.vertical, this.alignment, this.spacing, this.runAlignment, this.runSpacing, this.cross, this.rtl);
+}
+
+/// One run of a wrap: its children, how long they are with the spacing between them, and how thick the thickest is.
+class _WrapRun {
+  final List<RenderNode> nodes;
+  final double length;
+  final double thick;
+  const _WrapRun(this.nodes, this.length, this.thick);
+}
+
+/// Where the next run starts across the wrap, and the children placed so far.
+class _WrapPlaced {
+  final double across;
+  final List<RenderNode> nodes;
+  const _WrapPlaced(this.across, this.nodes);
+}
+
+double _alongOf(RenderNode node, bool vertical) => vertical ? node.size.height : node.size.width;
+
+double _acrossOf(RenderNode node, bool vertical) => vertical ? node.size.width : node.size.height;
+
+MainAxisAlignment _wrapSpread(WrapAlignment alignment) => switch (alignment) {
+  WrapAlignment.start => MainAxisAlignment.start,
+  WrapAlignment.end => MainAxisAlignment.end,
+  WrapAlignment.center => MainAxisAlignment.center,
+  WrapAlignment.spaceBetween => MainAxisAlignment.spaceBetween,
+  WrapAlignment.spaceAround => MainAxisAlignment.spaceAround,
+  WrapAlignment.spaceEvenly => MainAxisAlignment.spaceEvenly,
+};
+
+/// `node` put on the end of the last run when it fits within `limit` after the spacing, else in a run of its own.
+List<_WrapRun> _wrapRunsWith(List<_WrapRun> runs, RenderNode node, _WrapProps wrap, double limit) {
+  final length = _alongOf(node, wrap.vertical);
+  final thick = _acrossOf(node, wrap.vertical);
+  final before = satSub(listLength(runs), 1);
+  return switch (listGet(runs, before)) {
+    Error(message: _) => [_WrapRun([node], length, thick)],
+    Success(value: final last) => last.length + wrap.spacing + length > limit
+        ? listAppend(runs, _WrapRun([node], length, thick))
+        : listAppend(listTake(runs, before), _WrapRun(listAppend(last.nodes, node), last.length + wrap.spacing + length, thick > last.thick ? thick : last.thick)),
+  };
+}
+
+double _wrapCrossShift(WrapCrossAlignment cross, double free) => switch (cross) {
+  WrapCrossAlignment.start => 0.0,
+  WrapCrossAlignment.end => free,
+  WrapCrossAlignment.center => free / 2.0,
+};
+
+/// The children of `run` placed along a wrap `length` long, the run starting `across` it.
+List<RenderNode> _placeWrapRun(_WrapRun run, _WrapProps wrap, double length, double across) {
+  final free = length > run.length ? length - run.length : 0.0;
+  final spread = _wrapSpread(wrap.alignment);
+  final gap = _spaceBetween(spread, free, toFloat(listLength(run.nodes)));
+  return foldList(run.nodes, _WrapPlaced(_leadingSpace(spread, free, gap), <RenderNode>[]), (_WrapPlaced placed, RenderNode node) {
+    final at = across + _wrapCrossShift(wrap.cross, run.thick - _acrossOf(node, wrap.vertical));
+    final moved = _shiftNode(node, wrap.vertical ? Offset(dx: at, dy: placed.across) : Offset(dx: placed.across, dy: at));
+    return _WrapPlaced(placed.across + _alongOf(node, wrap.vertical) + gap + wrap.spacing, listAppend(placed.nodes, moved));
+  }).nodes;
+}
+
+/// Runs of children, as `RenderWrap` lays them out: each child at its own size, a new run when the next does not fit.
+RenderNode _layoutWrap(Widget w, List<Widget> children, _WrapProps wrap, BuildContext ctx, BoxConstraints constraints) {
+  final limit = wrap.vertical ? constraints.maxHeight : constraints.maxWidth;
+  final room = wrap.vertical ? BoxConstraints(maxHeight: limit) : BoxConstraints(maxWidth: limit);
+  final runs = foldList(children, <_WrapRun>[], (List<_WrapRun> acc, Widget child) => _wrapRunsWith(acc, layoutWidget(child, ctx, room), wrap, limit));
+  final count = listLength(runs);
+  final longest = foldList(runs, 0.0, (double most, _WrapRun run) => run.length > most ? run.length : most);
+  final thick = foldList(runs, 0.0, (double sum, _WrapRun run) => sum + run.thick) + (count > 1 ? wrap.runSpacing * toFloat(satSub(count, 1)) : 0.0);
+  final size = constrainSize(constraints, wrap.vertical ? Size(width: thick, height: longest) : Size(width: longest, height: thick));
+  final across = wrap.vertical ? size.width : size.height;
+  final free = across > thick ? across - thick : 0.0;
+  final spread = _wrapSpread(wrap.runAlignment);
+  final gap = _spaceBetween(spread, free, toFloat(count));
+  final placed = foldList(runs, _WrapPlaced(_leadingSpace(spread, free, gap), <RenderNode>[]), (_WrapPlaced acc, _WrapRun run) =>
+      _WrapPlaced(acc.across + run.thick + gap + wrap.runSpacing, listConcat(acc.nodes, _placeWrapRun(run, wrap, wrap.vertical ? size.height : size.width, acc.across)))).nodes;
+  return RenderNode(widget: w, kind: 'Wrap', size: size, children: wrap.rtl ? _mirrored(placed, size.width) : placed);
+}
+
 RenderNode _wrapChild(Widget w, String kind, RenderNode child) {
   return RenderNode(widget: w, kind: kind, size: child.size, children: [child]);
 }
@@ -1748,7 +1870,14 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Padding(padding: final p, child: final ch) => _layoutPadding(widget, p, ch, ctx, constraints),
     SizedBox(key: _, width: final w, height: final h, child: final ch) => _layoutSizedBox(widget, w, h, ch, ctx, constraints),
     Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) =>
-      _sizedNode(widget, 'Placeholder', fw, fh, constraints, color: c),
+      _placeholderNode(widget, c, _limited(constraints, fw, fh)),
+    LimitedBox(maxWidth: final mw, maxHeight: final mh, child: final ch) => _wrapChild(widget, 'LimitedBox', _layoutOptional(ch, ctx, _limited(constraints, mw, mh))),
+    AspectRatio(aspectRatio: final ratio, child: final ch) => _layoutAspectRatio(widget, _aspectSize(ratio, constraints), ch, ctx),
+    IgnorePointer(ignoring: _, child: final ch) => _wrapChild(widget, 'IgnorePointer', _layoutOptional(ch, ctx, constraints)),
+    AbsorbPointer(absorbing: _, child: final ch) => _wrapChild(widget, 'AbsorbPointer', _layoutOptional(ch, ctx, constraints)),
+    Visibility(child: final ch, replacement: final other, visible: final shown) => _wrapChild(widget, 'Visibility', layoutWidget(shown ? ch : other, ctx, constraints)),
+    Wrap(direction: final d, alignment: final a, spacing: final gap, runAlignment: final ra, runSpacing: final runGap, crossAxisAlignment: final ca, textDirection: final td, children: final items) =>
+      _layoutWrap(widget, items, _WrapProps(d == Axis.vertical, a, gap, ra, runGap, ca, (td ?? ctx.textDirection) == TextDirection.rtl), ctx, constraints),
     ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, _enforced(c, constraints))),
     Expanded(flex: _, child: final ch) => _wrapChild(widget, 'Expanded', layoutWidget(ch, ctx, constraints)),
     Container(color: final c, padding: final p, margin: final m, width: final w, height: final h, decoration: final d, alignment: final a, constraints: final bounds, child: final ch) =>
@@ -2063,7 +2192,16 @@ bool _covers(Size size, double x, double y, Offset p) =>
 
 /// Where a pointer at `p` falls among the children of `node`, laid out at `(x, y)`: a clip keeps off what it hides, and
 /// a transform is undone, as in Flutter's `RenderTransform.hitTestChildren`.
-Offset childPointer(RenderNode node, double x, double y, Offset p) => switch (node.layer) {
+Offset childPointer(RenderNode node, double x, double y, Offset p) => _deaf(node.widget) ? _nowhere() : _layerPointer(node, x, y, p);
+
+/// Whether `widget` keeps pointers from its child, as an ignoring `IgnorePointer` and an absorbing `AbsorbPointer` do.
+bool _deaf(Widget widget) => switch (widget) {
+  IgnorePointer(ignoring: final ignoring, child: _) => ignoring,
+  AbsorbPointer(absorbing: final absorbing, child: _) => absorbing,
+  _ => false,
+};
+
+Offset _layerPointer(RenderNode node, double x, double y, Offset p) => switch (node.layer) {
   Some(value: final layer) => switch (layer) {
     _NodeTransform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al) =>
       _unmapped(_transformLayer(sx, sy, tx, ty, a, al, x, y, node.size), p),

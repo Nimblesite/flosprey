@@ -121,6 +121,15 @@ class _ShapedState extends State<Shaped> {
     'rounded' => ClipRRect(borderRadius: BorderRadius.circular(20.0), child: button),
     'tab' => ClipRRect(borderRadius: const BorderRadius.only(topLeft: Radius.circular(20.0)), child: button),
     'oval' => ClipOval(child: button),
+    'ignored' => IgnorePointer(child: button),
+    'heeded' => IgnorePointer(ignoring: false, child: button),
+    'absorbed' => AbsorbPointer(child: button),
+    'heard' => AbsorbPointer(absorbing: false, child: button),
+    'hidden' => Visibility(visible: false, child: button),
+    'shown' => Visibility(child: button),
+    'under glass' => Stack(children: [button, const IgnorePointer(child: SizedBox(width: 100.0, height: 40.0))]),
+    'under a lid' => Stack(children: [button, const AbsorbPointer(child: SizedBox(width: 100.0, height: 40.0))]),
+    'under an open lid' => Stack(children: [button, const AbsorbPointer(absorbing: false, child: SizedBox(width: 100.0, height: 40.0))]),
     _ => button,
   };
 
@@ -504,7 +513,7 @@ main() {
       print('spans $width: ${_spanned(width, true, TextOverflow.clip, 'three four')} | ${_spanned(width, false, TextOverflow.clip, 'three four')} | ${_spanned(width, true, TextOverflow.ellipsis, 'three four')} | ${_spanned(width, true, TextOverflow.clip, 'three\nfour')}');
     }
     // A spacer takes the room left in a row, in proportion to its flex.
-    const mark = Placeholder(fallbackWidth: 50.0, fallbackHeight: 50.0);
+    const mark = SizedBox(width: 50.0, height: 50.0, child: Placeholder());
     print('spacer: ${_placedKind('Placeholder', Row(children: const [mark, Spacer(), mark]))}| ${_placedKind('Placeholder', Row(children: const [mark, Spacer(flex: 3), mark, Spacer(), mark]))}| ${_placedKind('Placeholder', Column(children: const [Spacer(), mark]))}');
     // A container's margin lies outside its colour, and its constraints bound it together with its width and height.
     print('margin: ${_placedKind('Container', Align(alignment: Alignment.topLeft, child: Container(margin: const EdgeInsets.all(10.0), width: 50.0, height: 40.0, color: 0xFF112233)))}'
@@ -517,9 +526,45 @@ main() {
         '| ${_placedKind('Container', Center(child: Container(constraints: bounds, width: 500.0, height: 5.0)))}'
         '| ${_placedKind('Placeholder', Center(child: Container(constraints: bounds, width: 500.0, child: const Placeholder())))}');
     // A constrained box keeps to the constraints it is given as well as its own.
-    print('constrained: ${_placedKind('Placeholder', Center(child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 70.0, minHeight: 60.0), child: const Placeholder(fallbackWidth: 5.0, fallbackHeight: 5.0))))}'
+    print('constrained: ${_placedKind('Placeholder', Center(child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 70.0, minHeight: 60.0), child: const SizedBox(width: 5.0, height: 5.0, child: Placeholder()))))}'
         '| ${_placedKind('Placeholder', Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 3.0), child: mark)))}'
         '| ${_placedKind('Placeholder', Center(child: SizedBox(width: 100.0, height: 100.0, child: ConstrainedBox(constraints: BoxConstraints.tightFor(width: 500.0, height: 7.0), child: mark))))}');
+    // A pointer passes through what ignores it to what lies behind, and stops at what absorbs it.
+    print('pointers: ${foldList(['ignored', 'heeded', 'absorbed', 'heard', 'hidden', 'shown', 'under glass', 'under a lid', 'under an open lid'], '', (acc, shape) => '$acc${_shapedTaps(shape)}')}');
+    const tile = SizedBox(width: 100.0, height: 40.0, child: Placeholder());
+    const small = SizedBox(width: 60.0, height: 20.0, child: Placeholder());
+    final tiles = const [tile, small, tile, tile, small];
+    // A wrap starts a new run when the next child does not fit: 300 wide holds two tiles and a small one, with spacing two.
+    print('wrap: ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: Wrap(children: tiles)))}'
+        '| ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: Wrap(spacing: 50.0, runSpacing: 10.0, children: tiles)))}'
+        '| ${_placedKind('Wrap', Align(alignment: Alignment.topLeft, child: Wrap(spacing: 50.0, runSpacing: 10.0, children: tiles)))}'
+        '| ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: Wrap(direction: Axis.vertical, children: const [tile, tile, tile, tile, tile, tile, tile, tile, tile])))}'
+        '| ${_placedKind('Wrap', Align(alignment: Alignment.topLeft, child: const Wrap()))}');
+    for (final spread in [WrapAlignment.start, WrapAlignment.end, WrapAlignment.center, WrapAlignment.spaceBetween, WrapAlignment.spaceAround, WrapAlignment.spaceEvenly]) {
+      print('wrap $spread: ${_placedKind('Placeholder', Wrap(alignment: spread, children: tiles))}'
+          '| runs ${_placedKind('Placeholder', Wrap(runAlignment: spread, children: tiles))}');
+    }
+    for (final cross in [WrapCrossAlignment.start, WrapCrossAlignment.end, WrapCrossAlignment.center]) {
+      print('wrap $cross: ${_placedKind('Placeholder', Wrap(crossAxisAlignment: cross, children: tiles))}');
+    }
+    print('wrap rtl: ${_placedKind('Placeholder', Directionality(textDirection: TextDirection.rtl, child: Wrap(children: tiles)))}'
+        '| ${_placedKind('Placeholder', Wrap(textDirection: TextDirection.rtl, direction: Axis.vertical, children: tiles))}');
+    // An aspect ratio takes the widest size of its ratio that fits, and a tight size as it is.
+    print('aspect: ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: const AspectRatio(aspectRatio: 2.0, child: Placeholder())))}'
+        '| ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: const AspectRatio(aspectRatio: 0.5, child: Placeholder())))}'
+        '| ${_placedKind('Placeholder', Row(children: const [AspectRatio(aspectRatio: 0.25, child: Placeholder())]))}'
+        '| ${_placedKind('Placeholder', Center(child: const SizedBox(width: 100.0, height: 80.0, child: AspectRatio(aspectRatio: 3.0, child: Placeholder()))))}'
+        '| ${_placedKind('AspectRatio', Center(child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 200.0, maxWidth: 100.0), child: const AspectRatio(aspectRatio: 1.0))))}');
+    // A limited box limits only the side that has no limit, and a placeholder is one: it fills the room it is given.
+    print('limited: ${_placedKind('Placeholder', Align(alignment: Alignment.topLeft, child: const LimitedBox(maxWidth: 40.0, maxHeight: 30.0, child: Placeholder())))}'
+        '| ${_placedKind('Placeholder', Row(children: const [LimitedBox(maxWidth: 40.0, maxHeight: 30.0, child: Placeholder())]))}'
+        '| ${_placedKind('Placeholder', Column(children: const [LimitedBox(maxWidth: 40.0, maxHeight: 30.0, child: Placeholder())]))}'
+        '| ${_placedKind('Placeholder', Column(children: const [Placeholder(fallbackHeight: 70.0)]))}'
+        '| ${_placedKind('LimitedBox', Row(children: const [LimitedBox(maxWidth: 40.0)]))}');
+    // What is not visible gives its place to its replacement, which is nothing unless one is given.
+    print('visibility: ${_placedKind('Placeholder', Column(children: const [Visibility(visible: false, child: tile), small]))}'
+        '| ${_placedKind('Placeholder', Column(children: const [Visibility(child: tile), small]))}'
+        '| ${_placedKind('Placeholder', Column(children: const [Visibility(visible: false, replacement: small, child: tile), small]))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
