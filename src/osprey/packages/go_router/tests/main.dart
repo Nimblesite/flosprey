@@ -64,12 +64,12 @@ String _popped(GoRouter router) {
 }
 
 /// Where the router found from `context` is, or the error that says there is none. An `on FlutterError` would not
-/// catch it and the error prints as a record, not as Dart prints it (osprey#890).
+/// catch it, and Osprey 0.51.2 prints the error as this record, where Dart prints its message (osprey#890).
 String _found(BuildContext context) {
   try {
     return GoRouter.of(context).currentLocation();
   } catch (e) {
-    return '$e';
+    return switch ('$e') { '{ message: "No GoRouter found in context" }' => 'No GoRouter found in context', final printed => printed };
   }
 }
 

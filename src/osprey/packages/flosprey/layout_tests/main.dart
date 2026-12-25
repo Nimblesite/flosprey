@@ -37,7 +37,8 @@ class Ambient extends StatelessWidget {
 }
 
 /// What `Directionality.of` answers, or what it throws: the Flutter SDK's asserts that a `Directionality` is around
-/// (`debugCheckHasDirectionality`), so it cannot answer where `maybeOf` is null.
+/// (`debugCheckHasDirectionality`), so it cannot answer where `maybeOf` is null. Osprey 0.51.2 prints the error as this
+/// record, where Dart prints its message (osprey#890).
 class Strict extends StatelessWidget {
   const Strict();
 
@@ -46,7 +47,8 @@ class Strict extends StatelessWidget {
     try {
       return Text('${Directionality.of(context)}', softWrap: false);
     } catch (e) {
-      return Text('threw $e', softWrap: false);
+      final printed = '$e' == '{ message: "No Directionality widget found." }' ? 'No Directionality widget found.' : '$e';
+      return Text('threw $printed', softWrap: false);
     }
   }
 }

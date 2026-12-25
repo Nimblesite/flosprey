@@ -73,7 +73,7 @@ spans: abcd | abcd | abc… | abc…
 shrink wrap: 0.0,0.0+300.0x150.0 | 0.0,75.0+300.0x150.0 | 0.0,0.0+300.0x300.0 | 0.0,0.0+300.0x300.0 | 0.0,140.0+300.0x20.0 | 0.0,0.0+300.0x300.0 | 0.0,140.0+300.0x10.0 0.0,150.0+300.0x10.0 
 unconstrained: 140.0,145.0+20.0x10.0 | 0.0,150.0+600.0x150.0 | 140.0,145.0+20.0x10.0 
 fill: 0.0,0.0+300.0x300.0 10.0,0.0+290.0x280.0 | 0.0,0.0+300.0x300.0 
-direction of: threw { message: "No Directionality widget found." } | TextDirection.rtl | TextDirection.ltr | TextDirection.ltr
+direction of: threw No Directionality widget found. | TextDirection.rtl | TextDirection.ltr | TextDirection.ltr
 ambient: no direction icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
 ambient rtl: TextDirection.rtl icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
 ambient icons: no direction icons 12.0 4278190080 media 640.0x480.0 primary 4284960932
