@@ -66,6 +66,9 @@ wrap: [one two][three four][five] 84.0x60.0 | [one two three four five] 84.0x20.
 lines: [one two][three four] 84.0x40.0 | [one two] 84.0x20.0 | [one two][three four][five] 84.0x60.0 | [one two three four five] 84.0x20.0 
 ellipsis: [one two][three f][…] 84.0x40.0 | [one two][…] 84.0x20.0 | [one two][three four][five] 84.0x60.0 | [one two][…] 84.0x20.0 
 breaks: [abcdefghij][klmnopqrst][uvwxyz] 84.0x60.0 | [a][b c] 84.0x40.0 | [one two three][four] 84.0x40.0 | [to][abcdefg][…] 84.0x40.0 | [] 84.0x20.0 
+spans 400.0: / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 400.0x56.0
+spans 120.0: / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 120.0x56.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 120.0x28.0 | / [one two ]@0.0 [thr…]@48.0 120.0x28.0 | / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 120.0x56.0
+spans 60.0: / [one two ]@0.0 / [three]@0.0 / [four]@0.0 / [five six]@0.0 60.0x84.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@108.0 60.0x28.0 | / [one two…]@0.0 60.0x14.0 | / [one two ]@0.0 / [three]@0.0 / [four]@0.0 / [five six]@0.0 60.0x84.0
 nested 1: 0.0+11.0 
 nested 4: 0.0+14.0 
 nested 40: 0.0+50.0 

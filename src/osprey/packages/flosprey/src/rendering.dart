@@ -559,6 +559,91 @@ List<List<_StyledPiece>> _splitSpanLines(List<_StyledPiece> pieces) {
       : splitAcc.lines;
 }
 
+/// The lines a paragraph of spans is wrapped into so far: those that are full, the one being filled and its width.
+class _SpanWrap {
+  final List<List<_StyledPiece>> lines;
+  final List<_StyledPiece> cur;
+  final double width;
+  const _SpanWrap(this.lines, this.cur, this.width);
+}
+
+/// `line` wrapped at `room`, breaking only at the spaces inside its spans, as Flutter's paragraph does.
+List<List<_StyledPiece>> _wrapSpanLine(List<_StyledPiece> line, BuildContext ctx, double room) {
+  final wrapped = foldList(line, const _SpanWrap([], [], 0.0), (_SpanWrap acc, _StyledPiece piece) =>
+      _wrapPieceWords(acc, _wordsOf(piece.text), piece.style, ctx, room, 0));
+  // A span that opens with a space leaves an empty run where the line broke at it.
+  return mapList(listAppend(wrapped.lines, wrapped.cur), (List<_StyledPiece> pieces) => filterList(pieces, (_StyledPiece piece) => piece.text != ''));
+}
+
+/// `acc` with the words of one span from `index` on: a word joins the line while it fits, and otherwise starts the next.
+_SpanWrap _wrapPieceWords(_SpanWrap acc, List<String> words, TextStyle style, BuildContext ctx, double room, int index) {
+  return switch (listGet(words, index)) {
+    Error(message: _) => acc,
+    Success(value: final word) => _wrapPieceWords(_wrapSpanWord(acc, word, style, ctx, room, index > 0), words, style, ctx, room, satAdd(index, 1)),
+  };
+}
+
+/// Whether the last of `pieces` ends with a space.
+bool _endsWithSpace(List<_StyledPiece> pieces) => switch (listGet(pieces, satSub(listLength(pieces), 1))) {
+  Success(value: final last) => last.text.endsWith(' '),
+  Error(message: _) => false,
+};
+
+/// `acc` with `word`, which follows a space of its own span when `spaced`: the line may break there, or after a span
+/// that ends with a space.
+_SpanWrap _wrapSpanWord(_SpanWrap acc, String word, TextStyle style, BuildContext ctx, double room, bool spaced) {
+  final width = (text) => _textMetrics(text, style, style.letterSpacing ?? 0.0, ctx).width;
+  final joined = spaced ? ' $word' : word;
+  final count = listLength(acc.cur);
+  if ((spaced || _endsWithSpace(acc.cur)) && count > 0 && acc.width + width(joined) > room) {
+    return _SpanWrap(listAppend(acc.lines, acc.cur), [_StyledPiece(word, style)], width(word));
+  }
+  return switch (listGet(acc.cur, satSub(count, 1))) {
+    // The words of one span stay one run.
+    Success(value: final last) => spaced
+        ? _SpanWrap(acc.lines, listAppend(listTake(acc.cur, satSub(count, 1)), _StyledPiece('${last.text}$joined', style)), acc.width + width(joined))
+        : _SpanWrap(acc.lines, listAppend(acc.cur, _StyledPiece(joined, style)), acc.width + width(joined)),
+    Error(message: _) => _SpanWrap(acc.lines, [_StyledPiece(joined, style)], width(joined)),
+  };
+}
+
+/// The start of `line` that fits in `room` with an ellipsis in the style of the span it is cut in.
+List<_StyledPiece> _ellipsizedSpans(List<_StyledPiece> line, BuildContext ctx, double room) {
+  final cut = foldList(line, const _SpanWrap([], [], 0.0), (_SpanWrap acc, _StyledPiece piece) {
+    if (listLength(acc.lines) > 0) {
+      return acc;
+    }
+    final width = (text) => _textMetrics(text, piece.style, piece.style.letterSpacing ?? 0.0, ctx).width;
+    if (acc.width + width(piece.text) + width('…') <= room) {
+      return _SpanWrap(acc.lines, listAppend(acc.cur, piece), acc.width + width(piece.text));
+    }
+    final kept = _fitted(piece.text, length(piece.text), width, room - acc.width - width('…'));
+    return _SpanWrap([listAppend(acc.cur, _StyledPiece('$kept…', piece.style))], [], acc.width);
+  });
+  return switch (listGet(cut.lines, 0)) {
+    Success(value: final shortened) => shortened,
+    Error(message: _) => cut.cur,
+  };
+}
+
+/// The lines of spans a `RichText` shows: its paragraphs wrapped at `room` when it wraps, or with an ellipsis the first
+/// line alone, cut when more follows or it is too long.
+List<List<_StyledPiece>> _richLines(List<List<_StyledPiece>> paragraphs, bool softWrap, bool ellipsis, BuildContext ctx, double room) {
+  final bounded = room < _unbounded;
+  final lines = softWrap && bounded
+      ? foldList(paragraphs, <List<_StyledPiece>>[], (List<List<_StyledPiece>> all, List<_StyledPiece> paragraph) =>
+          foldList(_wrapSpanLine(paragraph, ctx, room), all, (List<List<_StyledPiece>> out, List<_StyledPiece> line) => listAppend(out, line)))
+      : paragraphs;
+  if (!ellipsis || !bounded) {
+    return lines;
+  }
+  final fits = listLength(lines) <= 1 && listLength(paragraphs) <= 1 && softWrap;
+  return switch (listGet(paragraphs, 0)) {
+    Success(value: final first) => fits ? lines : [_ellipsizedSpans(first, ctx, room)],
+    Error(message: _) => lines,
+  };
+}
+
 double _runBaseline(RenderNode r) => switch (r.text) {
   Some(value: final run) => run.baseline,
   null => r.size.height,
@@ -575,14 +660,14 @@ RenderNode _layoutSpanLine(Widget w, List<_StyledPiece> line, BuildContext ctx, 
 }
 
 /// `RichText` starts from the root span's own style: unlike `Text`, Flutter's never merges `DefaultTextStyle`.
-RenderNode _layoutRichText(Widget w, TextSpan root, TextAlign textAlign, BuildContext ctx, BoxConstraints constraints) {
+RenderNode _layoutRichText(Widget w, TextSpan root, _TextProps props, BuildContext ctx, BoxConstraints constraints) {
   final pieces = _flattenSpan(root, defaultTextStyle(), []);
-  final lines = _splitSpanLines(pieces);
+  final lines = _richLines(_splitSpanLines(pieces), props.softWrap != false, props.overflow == TextOverflow.ellipsis, ctx, constraints.maxWidth);
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
   final lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
   final maxW = _maxWidth(lineNodes);
   final boxW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : maxW;
-  final placed = _stackLines(lineNodes, textAlign, boxW, 0.0, 0, []);
+  final placed = _stackLines(lineNodes, props.align, boxW, 0.0, 0, []);
   return RenderNode(
     widget: w,
     kind: 'RichText',
@@ -1576,8 +1661,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutText(widget, d, s, _TextProps(overflow: of, align: _physicalAlign(ta, td ?? ctx.textDirection), softWrap: sw, maxLines: ml), ctx, constraints),
     SelectableText(data: final d, style: final s) =>
       _layoutText(widget, d, s, _TextProps(overflow: null, align: _physicalAlign(null, ctx.textDirection), softWrap: null, maxLines: null), ctx, constraints),
-    RichText(text: final ts, textAlign: final ta, textDirection: _, softWrap: _, overflow: _) =>
-      _layoutRichText(widget, ts, ta, ctx, constraints),
+    RichText(text: final ts, textAlign: final ta, textDirection: final td, softWrap: final sw, overflow: final of) =>
+      _layoutRichText(widget, ts, _TextProps(overflow: of, align: _physicalAlign(ta, td ?? ctx.textDirection), softWrap: sw, maxLines: null), ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
     Image(asset: final path, width: final w, height: final h, opacity: final op, color: final c, colorBlendMode: final bm, fit: final f, repeat: final rep, alignment: final al) =>
       _layoutImage(widget, ImagePaint(path, c?.value ?? 0, _blendCode(bm ?? BlendMode.srcIn), _fitCode(f ?? BoxFit.scaleDown), _repeatCode(rep), al.x, al.y), w, h, op, constraints),

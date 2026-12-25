@@ -223,6 +223,21 @@ _runs(RenderNode node) => foldList(node.children, switch (node.text) { Some(valu
 
 _textBoxes(RenderNode node) => foldList(node.children, node.kind == 'Text' ? '${node.size.width}x${node.size.height} ' : '', (acc, c) => '$acc${_textBoxes(c)}');
 
+/// The lines a `RichText` of three spans is set in when it has `width` of room: each line's runs, and its box.
+_spanned(double width, bool softWrap, TextOverflow overflow, String middle) {
+  final root = runAppWithSize(Center(child: SizedBox(width: width, child: RichText(softWrap: softWrap, overflow: overflow, text: TextSpan(
+    text: 'one two ',
+    style: const TextStyle(fontSize: 10.0),
+    children: [TextSpan(text: middle, style: const TextStyle(fontSize: 20.0)), const TextSpan(text: ' five six')],
+  )))), const Size(800.0, 600.0)).root;
+  return '${_spanLines(root)}${_richBoxes(root)}';
+}
+
+_spanLines(RenderNode node) => foldList(node.children, node.kind == 'RichTextLine' ? '/ ' : '', (acc, c) => '$acc${_spanLines(c)}') +
+    switch (node.text) { Some(value: final run) => '[${run.text}]@${node.offset.dx} ', null => '' };
+
+_richBoxes(RenderNode node) => foldList(node.children, node.kind == 'RichText' ? '${node.size.width}x${node.size.height}' : '', (acc, c) => '$acc${_richBoxes(c)}');
+
 /// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
 Widget _nested(int depth, bool vertical) => SizedBox(
   width: 10.0 + toFloat(depth),
@@ -469,6 +484,11 @@ main() {
     print('lines: ${_set(84.0, const Text(words, maxLines: 2))}| ${_set(84.0, const Text(words, maxLines: 1))}| ${_set(84.0, const Text(words, maxLines: 9))}| ${_set(84.0, const Text(words, maxLines: 2, softWrap: false))}');
     print('ellipsis: ${_set(84.0, const Text(words, maxLines: 2, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, maxLines: 3, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, softWrap: false, overflow: TextOverflow.ellipsis))}');
     print('breaks: ${_set(84.0, const Text('abcdefghijklmnopqrstuvwxyz'))}| ${_set(84.0, const Text('a\nb c'))}| ${_set(84.0, const Text('one two three\nfour\nfive', softWrap: false, maxLines: 2))}| ${_set(84.0, const Text('to abcdefghijklmnopqrstuvwxyz', maxLines: 2, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(''))}');
+    // A `RichText` wraps between words across its spans, keeps a word too long on a line of its own, and with an
+    // ellipsis keeps one line. A letter is 6.0 wide at size 10.0 and 12.0 at size 20.0.
+    for (final width in [400.0, 120.0, 60.0]) {
+      print('spans $width: ${_spanned(width, true, TextOverflow.clip, 'three four')} | ${_spanned(width, false, TextOverflow.clip, 'three four')} | ${_spanned(width, true, TextOverflow.ellipsis, 'three four')} | ${_spanned(width, true, TextOverflow.clip, 'three\nfour')}');
+    }
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
