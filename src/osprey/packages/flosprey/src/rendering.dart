@@ -750,6 +750,16 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
     children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
 }
 
+/// A list's viewport: as large as it is allowed to be, its children one under the other and each as wide as it is,
+/// clipped to it, as `RenderViewport` and `RenderSliverList` lay a `ListView` out.
+RenderNode _layoutListView(Widget w, List<Widget> children, BuildContext ctx, BoxConstraints box) {
+  final wide = box.maxWidth < _unbounded;
+  final column = FlexProps(vertical: true, mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, crossAxisAlignment: wide ? CrossAxisAlignment.stretch : CrossAxisAlignment.start);
+  final inner = _layoutFlex(w, 'ListView', children, column, ctx, BoxConstraints(minWidth: box.minWidth, maxWidth: box.maxWidth));
+  final size = constrainSize(box, Size(width: wide ? box.maxWidth : inner.size.width, height: box.maxHeight < _unbounded ? box.maxHeight : inner.size.height));
+  return RenderNode(widget: w, kind: 'ListView', size: size, layer: const _NodeClipRect(), children: inner.children);
+}
+
 RenderNode _layoutFractionallySized(
   Widget w,
   Alignment alignment,
@@ -774,11 +784,27 @@ RenderNode _layoutFractionallySized(
   return RenderNode(widget: w, kind: 'FractionallySizedBox', size: outer, children: [_shiftNode(inner, Offset(dx: dx, dy: dy))]);
 }
 
-RenderNode _layoutAlign(Widget w, String kind, Alignment alignment, Widget? child, BuildContext ctx, BoxConstraints constraints) {
+/// The constraints an `Align` was given and the factors of its child's size that it shrinks to.
+class _AlignBox {
+  final BoxConstraints constraints;
+  final double? widthFactor;
+  final double? heightFactor;
+  const _AlignBox(this.constraints, this.widthFactor, this.heightFactor);
+}
+
+/// One side of an `Align`, as `RenderPositionedBox` sizes it: the child's side times the factor when there is one or
+/// the side has no limit, else all the room there is.
+double _alignSide(double child, double? factor, double limit) => switch (factor) {
+  Some(value: final f) => child * f,
+  null => limit < _unbounded ? limit : child,
+};
+
+RenderNode _layoutAlign(Widget w, String kind, Alignment alignment, Widget? child, BuildContext ctx, _AlignBox box) {
+  final constraints = box.constraints;
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
   final inner = _layoutOptional(child, ctx, loose);
-  final prefW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : inner.size.width;
-  final prefH = constraints.maxHeight < 100000.0 ? constraints.maxHeight : inner.size.height;
+  final prefW = _alignSide(inner.size.width, box.widthFactor, constraints.maxWidth);
+  final prefH = _alignSide(inner.size.height, box.heightFactor, constraints.maxHeight);
   final outer = constrainSize(constraints, Size(width: prefW, height: prefH));
   final dx = (outer.width - inner.size.width) * (alignment.x + 1.0) * 0.5;
   final dy = (outer.height - inner.size.height) * (alignment.y + 1.0) * 0.5;
@@ -1865,8 +1891,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutFractionallySized(widget, al, wf, hf, ch, ctx, constraints),
     FadeTransition(opacity: final op, child: final ch) =>
       _layoutLayer(widget, 'FadeTransition', _NodeOpacity(_clampRange(op.value, 0.0, 1.0)), ch, ctx, constraints),
-    Center(child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, constraints),
-    Align(alignment: final a, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, constraints),
+    Center(widthFactor: final wf, heightFactor: final hf, child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, _AlignBox(constraints, wf, hf)),
+    Align(alignment: final a, widthFactor: final wf, heightFactor: final hf, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, _AlignBox(constraints, wf, hf)),
     Padding(padding: final p, child: final ch) => _layoutPadding(widget, p, ch, ctx, constraints),
     SizedBox(key: _, width: final w, height: final h, child: final ch) => _layoutSizedBox(widget, w, h, ch, ctx, constraints),
     Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) =>
@@ -1898,7 +1924,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
     ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, ch, ctx, _ContainerBox(constraints, constraints)),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
-    ListView(children: final cs) => _layoutFlex(widget, 'ListView', cs, _packed(true), ctx, constraints),
+    ListView(children: final cs) => _layoutListView(widget, cs, ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
@@ -2080,7 +2106,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Offstage(offstage: final off, child: final ch) => off ? _emptyNode(constraints) : _layoutOptional(ch, ctx, constraints),
     IndexedStack(index: final idx, children: final chs) => switch (idx) {
       Some(value: final i) => switch (listGet(chs, i)) {
-        Success(value: final shown) => layoutWidget(shown, ctx, constraints),
+        Success(value: final shown) => _layoutStack(widget, const Alignment(-1.0, -1.0), StackFit.loose, [shown], ctx, constraints),
         Error(message: _) => _emptyNode(constraints),
       },
       null => _emptyNode(constraints),

@@ -955,15 +955,19 @@ class FractionallySizedBox extends Widget {
 
 /// Centers its child within itself, matching Flutter's `Center`.
 class Center extends Widget {
+  final double? widthFactor;
+  final double? heightFactor;
   final Widget? child;
-  const Center({this.child});
+  const Center({this.widthFactor, this.heightFactor, this.child});
 }
 
 /// Aligns its child within itself, matching Flutter's `Align`.
 class Align extends Widget {
   final Alignment alignment;
+  final double? widthFactor;
+  final double? heightFactor;
   final Widget? child;
-  const Align({this.alignment = const Alignment(0.0, 0.0), this.child});
+  const Align({this.alignment = const Alignment(0.0, 0.0), this.widthFactor, this.heightFactor, this.child});
 }
 
 /// Insets its child by `padding`, matching Flutter's `Padding`.

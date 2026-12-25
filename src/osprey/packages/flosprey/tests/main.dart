@@ -565,6 +565,36 @@ main() {
     print('visibility: ${_placedKind('Placeholder', Column(children: const [Visibility(visible: false, child: tile), small]))}'
         '| ${_placedKind('Placeholder', Column(children: const [Visibility(child: tile), small]))}'
         '| ${_placedKind('Placeholder', Column(children: const [Visibility(visible: false, replacement: small, child: tile), small]))}');
+    // Everyday layouts in a box 300 by 300, each checked against the rules of Flutter's render boxes.
+    const dot = SizedBox(width: 20.0, height: 10.0, child: Placeholder());
+    final pk = (Widget w) => _placedKind('Placeholder', w);
+    print('layout 1: ${pk(Align(alignment: Alignment.bottomRight, child: dot))}');
+    print('layout 2: ${pk(Column(children: const [dot, Expanded(child: Placeholder()), dot]))}');
+    print('layout 3: ${pk(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [dot, dot]))}');
+    print('layout 4: ${pk(Row(mainAxisSize: MainAxisSize.min, children: const [dot, dot]))}| ${_placedKind('Row', Center(child: Row(mainAxisSize: MainAxisSize.min, children: const [dot, dot])))}');
+    print('layout 5: ${pk(Row(children: const [Flexible(child: dot), Expanded(flex: 2, child: Placeholder())]))}');
+    print('layout 6: ${pk(Stack(children: const [Positioned(left: 10.0, top: 20.0, child: dot), Positioned(right: 10.0, bottom: 20.0, child: dot), Positioned(left: 5.0, right: 5.0, top: 100.0, height: 30.0, child: Placeholder())]))}');
+    print('layout 7: ${pk(Stack(alignment: Alignment.center, children: const [dot]))}| ${_placedKind('Stack', Center(child: Stack(children: const [dot, SizedBox(width: 70.0, height: 5.0)])))}');
+    print('layout 8: ${pk(Padding(padding: const EdgeInsets.fromLTRB(10.0, 20.0, 30.0, 40.0), child: const Placeholder()))}');
+    print('layout 9: ${pk(FractionallySizedBox(widthFactor: 0.5, heightFactor: 0.25, child: const Placeholder()))}| ${pk(FractionallySizedBox(alignment: Alignment.topLeft, widthFactor: 0.5, child: const Placeholder()))}');
+    print('layout 10: ${pk(SizedBox.expand(child: const Placeholder()))}| ${pk(Center(child: SizedBox.square(dimension: 30.0, child: const Placeholder())))}| ${pk(Center(child: const SizedBox(width: 30.0, child: Placeholder())))}');
+    print('layout 11: ${pk(Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: const [dot, dot, dot]))}');
+    print('layout 12: ${pk(ListView(children: const [dot, SizedBox(height: 50.0, child: Placeholder())]))}');
+    print('layout 13: ${pk(SingleChildScrollView(child: Column(children: const [dot, dot])))}');
+    print('layout 14: ${pk(IndexedStack(index: 1, children: const [dot, SizedBox(width: 40.0, height: 40.0, child: Placeholder())]))}');
+    print('layout 15: ${pk(Center(child: Card(child: dot)))}| ${_placedKind('Card', Center(child: Card(child: dot)))}');
+    print('layout 16: ${_placedKind('Divider', Column(children: const [dot, Divider(), dot]))}| ${pk(Column(children: const [dot, Divider(height: 30.0), dot]))}');
+    print('layout 17: ${pk(Row(crossAxisAlignment: CrossAxisAlignment.start, children: const [dot, SizedBox(width: 5.0), dot]))}');
+    print('layout 18: ${pk(Center(child: Container(padding: const EdgeInsets.all(8.0), alignment: Alignment.bottomRight, width: 100.0, height: 60.0, child: dot)))}');
+    print('layout 19: ${pk(Row(children: const [Expanded(child: Placeholder()), SizedBox(width: 100.0, child: Placeholder())]))}');
+    print('layout 20: ${pk(Column(children: [Row(children: const [dot, dot]), Row(mainAxisAlignment: MainAxisAlignment.end, children: const [dot])]))}');
+    print('layout 21: ${pk(Opacity(opacity: 0.5, child: const Placeholder()))}| ${pk(Transform.scale(scale: 0.5, child: const Placeholder()))}| ${pk(ClipRect(child: Center(child: dot)))}');
+    print('layout 22: ${pk(SafeArea(child: const Placeholder()))}| ${pk(Offstage(child: dot))}| ${pk(Offstage(offstage: false, child: dot))}');
+    // An align with a factor is that many times its child's size, and without one takes all the room.
+    print('factors: ${_placedKind('Center', Align(alignment: Alignment.topLeft, child: Center(widthFactor: 2.0, heightFactor: 3.0, child: dot)))}${pk(Align(alignment: Alignment.topLeft, child: Center(widthFactor: 2.0, heightFactor: 3.0, child: dot)))}'
+        '| ${pk(Center(heightFactor: 1.0, child: dot))}'
+        '| ${_placedKind('Align', Center(child: Align(alignment: Alignment.bottomRight, widthFactor: 1.5, child: dot)))}${pk(Center(child: Align(alignment: Alignment.bottomRight, widthFactor: 1.5, child: dot)))}'
+        '| ${_placedKind('Center', Row(children: const [Center(heightFactor: 2.0, child: dot), Center(widthFactor: 3.0)]))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
