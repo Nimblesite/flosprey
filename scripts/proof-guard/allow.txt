@@ -1,0 +1,2 @@
+# [PROOF-GUARD] path | phrase on the line, or N lines | reason
+AGENTS.md | until proven otherwise | an idiom, not a claim
