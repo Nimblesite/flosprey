@@ -524,6 +524,11 @@ T? showDialog<T>({
   return null;
 }
 
+bool _isScope(Widget widget, String typeName) => switch (widget) {
+  InheritedScope(typeName: final name, data: _, child: _) => name == typeName,
+  _ => false,
+};
+
 /// Inherited build context passed to widget `build` methods, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 abstract class BuildContext {
@@ -541,11 +546,13 @@ abstract class BuildContext {
   final TextDirection? textDirection;
   /// The size of icons that name none, as `IconTheme.of(context).size` gives it.
   final double? iconSize;
-  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor, this.textDirection, this.iconSize});
+  /// The inherited widgets around this context, the nearest last.
+  final List<Widget> scopes;
+  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor, this.textDirection, this.iconSize, this.scopes = const []});
   /// Obtains the nearest ancestor inherited widget matching `typeName`.
   Widget? dependOnInheritedWidgetOfExactType(String typeName) {
-    final _ = typeName;
-    return null;
+    final named = foldList(scopes, <Widget>[], (found, scope) => _isScope(scope, typeName) ? [scope] : found);
+    return listLength(named) > 0 ? named.first : null;
   }
   /// Obtains the element of the nearest inherited widget matching `typeName`.
   Element? getElementForInheritedWidgetOfExactType(String typeName) {
@@ -570,7 +577,7 @@ BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 class Element extends BuildContext {
-  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor, super.textDirection, super.iconSize});
+  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor, super.textDirection, super.iconSize, super.scopes});
 }
 
 /// Registers a restorable property with `RestorationMixin` (no-op shim).

@@ -8,6 +8,7 @@ import 'foundation.dart';
 import 'painting.dart';
 import 'widgets.dart';
 import 'theme_text.dart';
+import 'inherited_scopes.dart';
 
 export 'widgets.dart' show RenderView;
 
@@ -310,11 +311,11 @@ RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints const
 /// `ctx` with what is given in place of its own: the style of text that names none, the colour and size of icons
 /// that name none, and the direction of text and of rows.
 BuildContext _derived(BuildContext ctx, ThemeData theme, TextStyle? style, IconThemeData icons, TextDirection? direction) => Element(theme, ctx.viewportSize,
-    measure: ctx.measure, textStyle: style ?? ctx.textStyle, iconColor: icons.color ?? ctx.iconColor, iconSize: icons.size ?? ctx.iconSize, textDirection: direction ?? ctx.textDirection);
+    measure: ctx.measure, textStyle: style ?? ctx.textStyle, iconColor: icons.color ?? ctx.iconColor, iconSize: icons.size ?? ctx.iconSize, textDirection: direction ?? ctx.textDirection, scopes: ctx.scopes);
 
 /// `ctx` under an `IconTheme` of `icons`, which takes the place of the one around it: what it leaves out is not inherited.
 BuildContext _iconContext(BuildContext ctx, IconThemeData icons) => Element(ctx.theme, ctx.viewportSize,
-    measure: ctx.measure, textStyle: ctx.textStyle, iconColor: icons.color, iconSize: icons.size, textDirection: ctx.textDirection);
+    measure: ctx.measure, textStyle: ctx.textStyle, iconColor: icons.color, iconSize: icons.size, textDirection: ctx.textDirection, scopes: ctx.scopes);
 
 BuildContext _withTextStyle(BuildContext ctx, TextStyle style) => _derived(ctx, ctx.theme, style, const IconThemeData(), null);
 
@@ -1979,7 +1980,7 @@ BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
 RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constraints) {
   return switch (widget) {
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
-    InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
+    InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, scopedContext(ctx, widget), constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
     Text(data: final d, style: final s, textDirection: final td, overflow: final of, textAlign: final ta, softWrap: final sw, maxLines: final ml) =>
       _layoutText(widget, d, s, _TextProps(overflow: of, align: _physicalAlign(ta, td ?? ctx.textDirection), softWrap: sw, maxLines: ml), ctx, constraints),
