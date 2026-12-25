@@ -53,32 +53,64 @@ _paramOr(params, key) {
   };
 }
 
+/// Where `router` is after a pop, or the error that says it could not pop.
+String _popped(GoRouter router) {
+  try {
+    router.pop();
+    return router.currentLocation();
+  } on GoError catch (e) {
+    return e.toString();
+  }
+}
+
+/// Where the router found from `context` is, or the error that says there is none. An `on FlutterError` would not
+/// catch it and the error prints as a record, not as Dart prints it (osprey#890).
+String _found(BuildContext context) {
+  try {
+    return GoRouter.of(context).currentLocation();
+  } catch (e) {
+    return '$e';
+  }
+}
+
+String _resolved(GoRouter router, String location, String parameter) => switch (router.stateFor(location)) {
+  Success(value: final s) => '${s.fullPath ?? "<none>"}:${_paramOr(s.pathParameters, parameter)}',
+  Error(message: final e) => 'ERR:$e',
+};
+
 main() {
   final joined = concatenatePaths(_popularPath, _bookDetailSegment);
   final filled = patternToPath('/books/popular/book/:bookId', {'bookId': '42'});
-  final r0 = _bookstoreRouter();
-  final r1 = r0.go('/sign-in');
-  final r2 = r1.go(_popularPath).push('/books/popular/book/1').push('/authors/author/7');
-  final resolvedBook = switch (r2.stateFor('/books/popular/book/1')) {
-    Success(value: final s) => '${s.fullPath ?? "<none>"}:${_paramOr(s.pathParameters, 'bookId')}',
-    Error(message: final e) => 'ERR:$e',
-  };
-  final resolvedAuthor = switch (r2.stateFor('/authors/author/7')) {
-    Success(value: final s) => '${s.fullPath ?? "<none>"}:${_paramOr(s.pathParameters, 'authorId')}',
-    Error(message: final e) => 'ERR:$e',
-  };
-  final missing = switch (r2.resolve('/does-not-exist')) {
+  print('joined=$joined filled=$filled');
+  // A router holds where the app is: it starts at its initial location, with nothing to pop.
+  final router = _bookstoreRouter();
+  print('start: ${router.currentLocation()} canPop=${router.canPop()} pop=${_popped(router)}');
+  router.go('/sign-in');
+  print('go: ${router.currentLocation()} canPop=${router.canPop()}');
+  router.go(_popularPath);
+  router.push('/books/popular/book/1');
+  router.push('/authors/author/7');
+  print('pushed: cur=${router.currentLocation()} canPop=${router.canPop()}');
+  final missing = switch (router.resolve('/does-not-exist')) {
     Success(value: _) => 'UNEXPECTED',
     Error(message: _) => '404',
   };
-  final popped = switch (r2.pop()) {
-    Success(value: final next) => next.currentLocation(),
-    Error(message: final e) => 'ERR:$e',
-  };
-  final rootPop = switch (r0.pop()) {
-    Success(value: final next) => next.currentLocation(),
-    Error(message: _) => 'CANT_POP',
-  };
-  final ofCur = GoRouter.of(stateDefaultContext()).currentLocation();
-  print('joined=$joined filled=$filled cur=${r2.currentLocation()} book=$resolvedBook author=$resolvedAuthor missing=$missing popped=$popped canPop=${r0.canPop()}/${r2.canPop()} rootPop=$rootPop of=$ofCur');
+  print('book=${_resolved(router, '/books/popular/book/1', 'bookId')} author=${_resolved(router, '/authors/author/7', 'authorId')} missing=$missing');
+  // Each pop goes back one location, and the last one left cannot be popped.
+  print('pop: ${_popped(router)} canPop=${router.canPop()}');
+  print('pop: ${_popped(router)} canPop=${router.canPop()}');
+  print('pop: ${_popped(router)} at ${router.currentLocation()}');
+  // A go replaces the whole stack, and a push from the start keeps the initial location under it.
+  router.push('/settings');
+  router.go('/books/new');
+  print('go after push: ${router.currentLocation()} canPop=${router.canPop()}');
+  final other = _bookstoreRouter();
+  other.push('/settings');
+  print('push from start: ${other.currentLocation()} canPop=${other.canPop()} pop=${_popped(other)} still=${router.currentLocation()}');
+  // A router keeps what it was configured with: upstream's defaults unless told otherwise.
+  final strict = GoRouter(routes: const [], redirectLimit: 2, debugLogDiagnostics: true);
+  print('config: start=${other.initialLocation} redirectLimit=${other.redirectLimit}/${strict.redirectLimit} debug=${other.debugLogDiagnostics}/${strict.debugLogDiagnostics} '
+      'redirect=${other.redirect == null} refresh=${other.refreshListenable == null} key=${other.navigatorKey == null} default start=${strict.initialLocation}');
+  // A context with no router around it has none to give.
+  print('of: ${_found(stateDefaultContext())} maybeOf=${GoRouter.maybeOf(stateDefaultContext()) == null}');
 }

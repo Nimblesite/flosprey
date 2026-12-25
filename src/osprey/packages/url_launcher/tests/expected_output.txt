@@ -1,3 +1,11 @@
-none: [dead link] | [dead link] | [dead link]
-https://ospreylang.dev/docs/: [callback called] | [callback called] | [callback called]
-/books/popular: [callback called] | [callback called] | [callback called]
+start: /books/popular canPop=false
+route: [link] followed -> /books/new canPop=false
+self: [link] followed -> /authors canPop=false
+blank: [link] followed -> /books/popular canPop=false
+pushed: /authors canPop=true
+route after push: [link] followed -> /books/new canPop=false
+none: [dead link] nothing to tap -> /books/new canPop=false
+external: [link] threw { message: "launchUrl() has not been implemented." } -> /books/new canPop=false
+nearest: [link] followed -> inner /authors canPop=false outer /books/popular canPop=false
+inherited: [carries /authors] | [no inherited router]
+no router: [link] threw { message: "No GoRouter found in context" }
