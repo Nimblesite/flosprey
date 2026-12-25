@@ -41,6 +41,13 @@
 - ⬆️ `scripts/coverage-thresholds.json` only goes up ([COVERAGE-RATCHET])
 - 🚦 CI = Phase 1 Build & Cache + Analyze → Phase 2 Parallel Tests with coverage → Phase 3 Coverage Gate → one required `CI` check
 
+## 🧯 No fake proofs, no overfitting ([PROOF-GUARD])
+- 📐 A proof covers shipped code or it is deleted. What is shown about a hand-written copy or model counts for nothing until a test replays the model's printed cases on the shipped function. ❌ relabel a fake ("a model", "a sketch"): delete it and every claim that rests on it
+- 🧪 ❌ a test that cannot fail: `expect(true, isTrue)`, a swallowed error, an expected value computed by the code under test
+- 🥇 ❌ a golden recorded from our own output and presented as the Flutter SDK's: say where each expected value comes from
+- 🎯 ❌ behaviour keyed on a widget name, a literal or a test input to make a check pass: fix the rule, not the case
+- 🚦 CI fails on each: `scripts/proof-guard.sh` (a proof file nothing ties to shipped code, a document that claims a proof and names no proof file) and `scripts/hollow-assertions.sh`. ❌ a line in `scripts/proof-guard/allow.txt` to keep a real claim. A fake got through → plant it in the guard's test first
+
 ## ✍️ Code
 - 🐛 Duplication and dead code are bugs ([deslop](https://deslop.live/docs/for-ai/)). Vendored upstream code is excluded and never edited
 - 📏 Files < 500 LOC, functions < 20 LOC in code we write
