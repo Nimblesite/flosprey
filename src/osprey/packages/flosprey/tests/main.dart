@@ -121,6 +121,17 @@ class _ShapedState extends State<Shaped> {
     'rounded' => ClipRRect(borderRadius: BorderRadius.circular(20.0), child: button),
     'tab' => ClipRRect(borderRadius: const BorderRadius.only(topLeft: Radius.circular(20.0)), child: button),
     'oval' => ClipOval(child: button),
+    'ink' => InkWell(onTap: () { setState(() { taps = satAdd(taps, 1); }); }, child: const SizedBox(width: 100.0, height: 40.0)),
+    'tooltip' => Tooltip(message: 'Count', child: button),
+    'ignored' => IgnorePointer(child: button),
+    'heeded' => IgnorePointer(ignoring: false, child: button),
+    'absorbed' => AbsorbPointer(child: button),
+    'heard' => AbsorbPointer(absorbing: false, child: button),
+    'hidden' => Visibility(visible: false, child: button),
+    'shown' => Visibility(child: button),
+    'under glass' => Stack(children: [button, const IgnorePointer(child: SizedBox(width: 100.0, height: 40.0))]),
+    'under a lid' => Stack(children: [button, const AbsorbPointer(child: SizedBox(width: 100.0, height: 40.0))]),
+    'under an open lid' => Stack(children: [button, const AbsorbPointer(absorbing: false, child: SizedBox(width: 100.0, height: 40.0))]),
     _ => button,
   };
 
@@ -183,6 +194,77 @@ _flexed(MainAxisAlignment alignment, double spacing, bool vertical, List<Widget>
 _flexSpots(RenderNode node, bool vertical) => node.kind == 'Flex'
     ? foldList(node.children, '', (acc, c) => '$acc${vertical ? c.offset.dy : c.offset.dx}+${vertical ? c.size.height : c.size.width} ')
     : foldList(node.children, '', (acc, c) => '$acc${_flexSpots(c, vertical)}');
+
+/// Where a 300.0 square flex puts three children of 50.0, 60.0 and 70.0 along and across itself, under an `ambient`
+/// direction and its `own`, and what it reports.
+_directed(TextDirection ambient, TextDirection? own, bool vertical, CrossAxisAlignment across, double spacing) {
+  final root = runAppWithSize(Center(child: SizedBox(width: 300.0, height: 300.0, child: Directionality(
+    textDirection: ambient,
+    child: Flex(
+      direction: vertical ? Axis.vertical : Axis.horizontal,
+      textDirection: own, crossAxisAlignment: across, spacing: spacing,
+      children: const [SizedBox(width: 50.0, height: 50.0), SizedBox(width: 60.0, height: 60.0), SizedBox(width: 70.0, height: 70.0)],
+    ),
+  ))), const Size(800.0, 600.0)).root;
+  return '${_flexCorners(root)}${firstLayoutError(root)}';
+}
+
+/// The left edge on screen and the width of every `SizedBox` under `node`, whose own left edge is `left`.
+_inkedBoxes(RenderNode node, double left) => foldList(node.children, node.kind == 'SizedBox' ? '${left + node.offset.dx}+${node.size.width} ' : '',
+    (acc, c) => '$acc${_inkedBoxes(c, left + node.offset.dx)}');
+
+/// Where the lines of a text wrapped in 60.0 start, under an `ambient` direction and the text's `own`.
+_wrappedStarts(TextDirection ambient, TextDirection? own, TextAlign? align) => _lineStarts(runAppWithSize(Directionality(textDirection: ambient,
+    child: Center(child: SizedBox(width: 60.0, child: Text('aaaa bbbb ccc', softWrap: true, textAlign: align, textDirection: own)))), const Size(800.0, 600.0)).root);
+
+/// Where each wrapped line under `node` starts in its text box.
+_lineStarts(RenderNode node) => foldList(node.children, node.kind == 'TextLine' ? '${node.offset.dx} ' : '', (acc, c) => '$acc${_lineStarts(c)}');
+
+_flexCorners(RenderNode node) => node.kind == 'Flex'
+    ? foldList(node.children, '', (acc, c) => '$acc${c.offset.dx},${c.offset.dy} ')
+    : foldList(node.children, '', (acc, c) => '$acc${_flexCorners(c)}');
+
+/// The runs `text` is set in when it has `width` of room, the height of its box, and how many `Text` nodes it makes.
+_set(double width, Widget text) {
+  final root = runAppWithSize(Center(child: SizedBox(width: width, child: text)), const Size(800.0, 600.0)).root;
+  return '${_runs(root)} ${_textBoxes(root)}';
+}
+
+_runs(RenderNode node) => foldList(node.children, switch (node.text) { Some(value: final run) => '[${run.text}]', null => '' }, (acc, c) => '$acc${_runs(c)}');
+
+_textBoxes(RenderNode node) => foldList(node.children, node.kind == 'Text' ? '${node.size.width}x${node.size.height} ' : '', (acc, c) => '$acc${_textBoxes(c)}');
+
+/// The lines a `RichText` of three spans is set in when it has `width` of room: each line's runs, and its box.
+_spanned(double width, bool softWrap, TextOverflow overflow, String middle) {
+  final root = runAppWithSize(Center(child: SizedBox(width: width, child: RichText(softWrap: softWrap, overflow: overflow, text: TextSpan(
+    text: 'one two ',
+    style: const TextStyle(fontSize: 10.0),
+    children: [TextSpan(text: middle, style: const TextStyle(fontSize: 20.0)), const TextSpan(text: ' five six')],
+  )))), const Size(800.0, 600.0)).root;
+  return '${_spanLines(root)}${_richBoxes(root)}';
+}
+
+_spanLines(RenderNode node) => foldList(node.children, node.kind == 'RichTextLine' ? '/ ' : '', (acc, c) => '$acc${_spanLines(c)}') +
+    switch (node.text) { Some(value: final run) => '[${run.text}]@${node.offset.dx} ', null => '' };
+
+_richBoxes(RenderNode node) => foldList(node.children, node.kind == 'RichText' ? '${node.size.width}x${node.size.height}' : '', (acc, c) => '$acc${_richBoxes(c)}');
+
+/// Stacks `depth` deep around a 5.0 wide box, each with a child placed 1.0 from its left as well.
+Widget _stacks(int depth) => depth == 0
+    ? const SizedBox(width: 5.0, height: 5.0)
+    : Stack(alignment: Alignment.center, children: [_stacks(satSub(depth, 1)), const Positioned(left: 1.0, top: 0.0, child: Text('.'))]);
+
+/// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
+Widget _nested(int depth, bool vertical) => SizedBox(
+  width: 10.0 + toFloat(depth),
+  height: 10.0 + toFloat(depth),
+  child: depth == 0
+      ? null
+      : Flex(direction: vertical ? Axis.vertical : Axis.horizontal, children: [
+          _nested(satSub(depth, 1), !vertical),
+          Expanded(child: const SizedBox(width: 5.0, height: 5.0)),
+        ]),
+);
 
 main() {
   withEstimatedText(() {
@@ -392,5 +474,45 @@ main() {
       }
     }
     print(_flexed(MainAxisAlignment.start, 0.0, true, [Column(children: [Expanded(child: box)])]));
+    // Right to left, a row starts at its right edge and a column's start is its right side; a flex's own direction
+    // wins over the one around it, and a row too long overflows on the left.
+    for (final vertical in [false, true]) {
+      for (final across in [CrossAxisAlignment.start, CrossAxisAlignment.center, CrossAxisAlignment.end]) {
+        print('rtl ${vertical ? 'column' : 'row'}: [${_directed(TextDirection.rtl, null, vertical, across, 0.0)}] [${_directed(TextDirection.ltr, TextDirection.rtl, vertical, across, 10.0)}] [${_directed(TextDirection.rtl, TextDirection.ltr, vertical, across, 0.0)}] [${_directed(TextDirection.ltr, null, vertical, across, 0.0)}]');
+      }
+      print('rtl overflow: ${_directed(TextDirection.rtl, null, vertical, CrossAxisAlignment.start, 70.0)}');
+    }
+    final inner = runAppWithSize(Directionality(textDirection: TextDirection.rtl, child: Row(children: [
+      const SizedBox(width: 100.0, height: 10.0),
+      Directionality(textDirection: TextDirection.ltr, child: SizedBox(width: 200.0, height: 10.0, child: Row(children: const [SizedBox(width: 20.0, height: 10.0)]))),
+      Padding(padding: const EdgeInsets.all(5.0), child: SizedBox(width: 200.0, height: 10.0, child: Row(children: const [SizedBox(width: 20.0, height: 10.0)]))),
+    ])), const Size(800.0, 600.0)).root;
+    print('rtl nested: ${_inkedBoxes(inner, 0.0)}');
+    // Wrapped lines start at the side the direction gives them: 'ccc' is a letter shorter than the lines above it.
+    for (final direction in [TextDirection.ltr, TextDirection.rtl]) {
+      final aligned = foldList([TextAlign.start, TextAlign.end, TextAlign.left, TextAlign.right, TextAlign.center], '', (acc, align) =>
+          '$acc[${_wrappedStarts(direction, null, align)}| ${_wrappedStarts(direction, TextDirection.rtl, align)}]');
+      print('text ${direction == TextDirection.rtl ? 'rtl' : 'ltr'}: [${_wrappedStarts(direction, null, null)}| ${_wrappedStarts(direction, TextDirection.rtl, null)}]$aligned');
+    }
+    // Text wraps unless told not to, stops at `maxLines`, and ends its last line with an ellipsis when asked. A letter is 8.4 wide.
+    const words = 'one two three four five';
+    print('wrap: ${_set(84.0, const Text(words))}| ${_set(84.0, const Text(words, softWrap: false))}| ${_set(400.0, const Text(words))}| ${_set(84.0, Row(children: const [Text(words)]))}');
+    print('lines: ${_set(84.0, const Text(words, maxLines: 2))}| ${_set(84.0, const Text(words, maxLines: 1))}| ${_set(84.0, const Text(words, maxLines: 9))}| ${_set(84.0, const Text(words, maxLines: 2, softWrap: false))}');
+    print('ellipsis: ${_set(84.0, const Text(words, maxLines: 2, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, maxLines: 3, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(words, softWrap: false, overflow: TextOverflow.ellipsis))}');
+    print('breaks: ${_set(84.0, const Text('abcdefghijklmnopqrstuvwxyz'))}| ${_set(84.0, const Text('a\nb c'))}| ${_set(84.0, const Text('one two three\nfour\nfive', softWrap: false, maxLines: 2))}| ${_set(84.0, const Text('to abcdefghijklmnopqrstuvwxyz', maxLines: 2, overflow: TextOverflow.ellipsis))}| ${_set(84.0, const Text(''))}');
+    // A `RichText` wraps between words across its spans, keeps a word too long on a line of its own, and with an
+    // ellipsis keeps one line. A letter is 6.0 wide at size 10.0 and 12.0 at size 20.0.
+    for (final width in [400.0, 120.0, 60.0]) {
+      print('spans $width: ${_spanned(width, true, TextOverflow.clip, 'three four')} | ${_spanned(width, false, TextOverflow.clip, 'three four')} | ${_spanned(width, true, TextOverflow.ellipsis, 'three four')} | ${_spanned(width, true, TextOverflow.clip, 'three\nfour')}');
+    }
+    // A pointer passes through what ignores it to what lies behind, and stops at what absorbs it.
+    print('pointers: ${foldList(['ink', 'tooltip', 'ignored', 'heeded', 'absorbed', 'heard', 'hidden', 'shown', 'under glass', 'under a lid', 'under an open lid'], '', (acc, shape) => '$acc${_shapedTaps(shape)}')}');
+    // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
+    for (final depth in [1, 4, 40]) {
+      print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');
+    }
+    // So does a stack, whose children are laid out to size it and then placed.
+    final stacked = runAppWithSize(_stacks(40), const Size(800.0, 600.0)).root;
+    print('stacked 40: ${_inkedBoxes(stacked, 0.0)}');
   });
 }

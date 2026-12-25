@@ -8,10 +8,10 @@ kind=CounterApp size=800.0x600.0 nodes=36 ops=21
 [box@0.0,0.0+393.0,852.0][taps=3 armed=true][shadow][box@34.79999999999999,24.0+73.2,40.0][Tap][Arm]
 [box@0.0,0.0+393.0,852.0][taps=3 armed=true][shadow][box@34.79999999999999,24.0+73.2,40.0][Tap][Arm]
 
-393.0: [box@0.0,0.0+393.0,200.0][A title that is far too long for ][…][Its subtitle is also too long to be sho][…][Short][Not cut: no overflow is asked for]
-240.0: [box@0.0,0.0+240.0,200.0][A title that is f][…][Its subtitle is also][…][Short][Not cut: no overflow is asked for]
-120.0: [box@0.0,0.0+120.0,200.0][A tit][…][Its su][…][Short][Not cut: no overflow is asked for]
-60.0: [box@0.0,0.0+60.0,200.0][][…][][…][][…][Not cut: no overflow is asked for]
+393.0: [box@0.0,0.0+393.0,200.0][layer#1@0.0,0.0][A title that is far too long for ][…][Its subtitle is also too long to be sho][…][Short][Not cut: no overflow is asked for][layer#0@0.0,0.0]
+240.0: [box@0.0,0.0+240.0,200.0][layer#1@0.0,0.0][A title that is f][…][Its subtitle is also][…][Short][Not cut: no overflow is][asked for][layer#0@0.0,0.0]
+120.0: [box@0.0,0.0+120.0,200.0][layer#1@0.0,0.0][A tit][…][Its su][…][Short][Not cut:][no][overflow][is asked][for][layer#0@0.0,0.0]
+60.0: [box@0.0,0.0+60.0,200.0][layer#1@0.0,0.0][][…][][…][][…][No][t][cu][t:][no][ov][er][fl][ow][is][as][ke][d][fo][r][layer#0@0.0,0.0]
 seed light=4284831119,4293451512,4286215551 dark=4291804670,4283057240,4287926169
 m3: [box@0.0,0.0+360.0,640.0][box@0.0,0.0+360.0,56.0][M3][box@28.2,60.0+50.4,20.0][Filled][box@19.799999999999997,96.0+67.2,20.0][Outlined][border@19.799999999999997,96.0+67.2,20.0][box@0.0,132.0+106.8,40.0][Primary][box@8.399999999999999,188.0+90.0,40.0][Tonal][box@16.799999999999997,244.0+73.2,40.0][Off][Outline][border@0.0,300.0+106.8,40.0]
 tabs 3: 0<-0
@@ -51,3 +51,26 @@ unbounded: false false
 0.0+50.0 RenderFlex children have non-zero flex but incoming height constraints are unbounded.
 When a column is in a parent that does not provide a finite height constraint, for example if it is in a vertical scrollable, it will try to shrink-wrap its children along the vertical axis. Setting a flex on a child (e.g. using Expanded) indicates that the child is to expand to fill the remaining space in the vertical direction.
 See also: https://flutter.dev/unbounded-constraints
+rtl row: [250.0,0.0 190.0,0.0 120.0,0.0 ] [250.0,0.0 180.0,0.0 100.0,0.0 ] [0.0,0.0 50.0,0.0 110.0,0.0 ] [0.0,0.0 50.0,0.0 110.0,0.0 ]
+rtl row: [250.0,125.0 190.0,120.0 120.0,115.0 ] [250.0,125.0 180.0,120.0 100.0,115.0 ] [0.0,125.0 50.0,120.0 110.0,115.0 ] [0.0,125.0 50.0,120.0 110.0,115.0 ]
+rtl row: [250.0,250.0 190.0,240.0 120.0,230.0 ] [250.0,250.0 180.0,240.0 100.0,230.0 ] [0.0,250.0 50.0,240.0 110.0,230.0 ] [0.0,250.0 50.0,240.0 110.0,230.0 ]
+rtl overflow: 250.0,0.0 120.0,0.0 -20.0,0.0 A RenderFlex overflowed by 20 pixels on the left.
+rtl column: [250.0,0.0 240.0,50.0 230.0,110.0 ] [250.0,0.0 240.0,60.0 230.0,130.0 ] [0.0,0.0 0.0,50.0 0.0,110.0 ] [0.0,0.0 0.0,50.0 0.0,110.0 ]
+rtl column: [125.0,0.0 120.0,50.0 115.0,110.0 ] [125.0,0.0 120.0,60.0 115.0,130.0 ] [125.0,0.0 120.0,50.0 115.0,110.0 ] [125.0,0.0 120.0,50.0 115.0,110.0 ]
+rtl column: [0.0,0.0 0.0,50.0 0.0,110.0 ] [0.0,0.0 0.0,60.0 0.0,130.0 ] [250.0,0.0 240.0,50.0 230.0,110.0 ] [250.0,0.0 240.0,50.0 230.0,110.0 ]
+rtl overflow: 250.0,0.0 240.0,120.0 230.0,250.0 A RenderFlex overflowed by 20 pixels on the bottom.
+rtl nested: 700.0+100.0 500.0+200.0 500.0+20.0 295.0+200.0 475.0+20.0 
+text ltr: [0.0 0.0 0.0 | 26.4 26.4 34.8 ][0.0 0.0 0.0 | 26.4 26.4 34.8 ][26.4 26.4 34.8 | 0.0 0.0 0.0 ][0.0 0.0 0.0 | 0.0 0.0 0.0 ][26.4 26.4 34.8 | 26.4 26.4 34.8 ][13.2 13.2 17.4 | 13.2 13.2 17.4 ]
+text rtl: [26.4 26.4 34.8 | 26.4 26.4 34.8 ][26.4 26.4 34.8 | 26.4 26.4 34.8 ][0.0 0.0 0.0 | 0.0 0.0 0.0 ][0.0 0.0 0.0 | 0.0 0.0 0.0 ][26.4 26.4 34.8 | 26.4 26.4 34.8 ][13.2 13.2 17.4 | 13.2 13.2 17.4 ]
+wrap: [one two][three four][five] 84.0x60.0 | [one two three four five] 84.0x20.0 | [one two three four five] 400.0x20.0 | [one two three four five] 193.2x20.0 
+lines: [one two][three four] 84.0x40.0 | [one two] 84.0x20.0 | [one two][three four][five] 84.0x60.0 | [one two three four five] 84.0x20.0 
+ellipsis: [one two][three f][…] 84.0x40.0 | [one two][…] 84.0x20.0 | [one two][three four][five] 84.0x60.0 | [one two][…] 84.0x20.0 
+breaks: [abcdefghij][klmnopqrst][uvwxyz] 84.0x60.0 | [a][b c] 84.0x40.0 | [one two three][four] 84.0x40.0 | [to][abcdefg][…] 84.0x40.0 | [] 84.0x20.0 
+spans 400.0: / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 400.0x28.0 | / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 400.0x56.0
+spans 120.0: / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 120.0x56.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@168.0 120.0x28.0 | / [one two ]@0.0 [thr…]@48.0 120.0x28.0 | / [one two ]@0.0 [three]@48.0 / [four]@0.0 [ five six]@48.0 120.0x56.0
+spans 60.0: / [one two ]@0.0 / [three]@0.0 / [four]@0.0 / [five six]@0.0 60.0x84.0 | / [one two ]@0.0 [three four]@48.0 [ five six]@108.0 60.0x28.0 | / [one two…]@0.0 60.0x14.0 | / [one two ]@0.0 / [three]@0.0 / [four]@0.0 / [five six]@0.0 60.0x84.0
+pointers: [ink 29 30 30 31 31 31 32 33 34 35][tooltip 36 37 37 38 38 38 39 40 41 42][ignored 42 42 42 42 42 42 42 42 42 42][heeded 43 44 44 45 45 45 46 47 48 49][absorbed 49 49 49 49 49 49 49 49 49 49][heard 50 51 51 52 52 52 53 54 55 56][hidden 56 56 56 56 56 56 56 56 56 56][shown 57 58 58 59 59 59 60 61 62 63][under glass 64 65 65 66 66 66 67 68 69 70][under a lid 70 70 70 70 70 70 70 70 70 70][under an open lid 71 72 72 73 73 73 74 75 76 77]
+nested 1: 0.0+11.0 
+nested 4: 0.0+14.0 
+nested 40: 0.0+50.0 
+stacked 40: 397.5+5.0 

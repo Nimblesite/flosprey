@@ -1,0 +1,6 @@
+no tally: none
+tally: count 7
+nearest: count 9
+two kinds: a count 3 | b count 4 | c none 
+through: count 5
+beside: count 6noned none unlabelled none 

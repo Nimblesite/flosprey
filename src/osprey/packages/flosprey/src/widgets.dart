@@ -11,6 +11,7 @@ import 'package:material_color_utilities/scheme_tonal_spot_lib.dart';
 
 import 'foundation.dart';
 import 'painting.dart';
+import 'theme_text.dart';
 
 export 'foundation.dart';
 export 'painting.dart';
@@ -129,13 +130,13 @@ class TextTheme {
   final TextStyle bodySmall;
   final TextStyle labelLarge;
   const TextTheme({
-    this.headlineMedium = const TextStyle(fontSize: 28.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.29, leadingDistribution: TextLeadingDistribution.even),
-    this.titleLarge = const TextStyle(fontSize: 22.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.27, leadingDistribution: TextLeadingDistribution.even),
-    this.titleMedium = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.15, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
-    this.bodyLarge = const TextStyle(fontSize: 16.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.5, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
-    this.bodyMedium = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.25, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
-    this.bodySmall = const TextStyle(fontSize: 12.0, color: 0xFF1D1B20, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.4, height: 1.33, leadingDistribution: TextLeadingDistribution.even),
-    this.labelLarge = const TextStyle(fontSize: 14.0, color: 0xFF1D1B20, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.1, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
+    this.headlineMedium = const TextStyle(fontSize: 28.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.29, leadingDistribution: TextLeadingDistribution.even),
+    this.titleLarge = const TextStyle(fontSize: 22.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.0, height: 1.27, leadingDistribution: TextLeadingDistribution.even),
+    this.titleMedium = const TextStyle(fontSize: 16.0, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.15, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyLarge = const TextStyle(fontSize: 16.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.5, height: 1.5, leadingDistribution: TextLeadingDistribution.even),
+    this.bodyMedium = const TextStyle(fontSize: 14.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.25, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
+    this.bodySmall = const TextStyle(fontSize: 12.0, weight: 400, fontFamily: 'Roboto', letterSpacing: 0.4, height: 1.33, leadingDistribution: TextLeadingDistribution.even),
+    this.labelLarge = const TextStyle(fontSize: 14.0, weight: 500, fontFamily: 'Roboto', letterSpacing: 0.1, height: 1.43, leadingDistribution: TextLeadingDistribution.even),
   });
 }
 
@@ -146,34 +147,22 @@ class ThemeData {
   final TextTheme textTheme;
   final bool useMaterial3;
   final double defaultFontSize;
+  /// The icon theme a `Theme` of this data hands down; null takes the scheme's default (`themeIcons`).
+  final IconThemeData? iconTheme;
   const ThemeData({
     this.colorScheme = const ColorScheme(),
     this.colorSchemeSeed,
     this.textTheme = const TextTheme(),
     this.useMaterial3 = true,
     this.defaultFontSize = 14.0,
+    this.iconTheme,
   });
   /// Creates the default light Material 3 `ThemeData`.
-  factory ThemeData.light() => ThemeData(
-    colorScheme: ColorScheme.light(),
-    textTheme: const TextTheme(),
-    useMaterial3: true,
-    defaultFontSize: 14.0,
-  );
+  factory ThemeData.light() => ThemeData(colorScheme: ColorScheme.light());
   /// Creates the default dark Material 3 `ThemeData`.
-  factory ThemeData.dark() => ThemeData(
-    colorScheme: ColorScheme.dark(),
-    textTheme: const TextTheme(),
-    useMaterial3: true,
-    defaultFontSize: 14.0,
-  );
+  factory ThemeData.dark() => ThemeData(colorScheme: ColorScheme.dark());
   /// Creates a `ThemeData` configured with `colorScheme`.
-  factory ThemeData.from({required ColorScheme colorScheme}) => ThemeData(
-    colorScheme: colorScheme,
-    textTheme: const TextTheme(),
-    useMaterial3: true,
-    defaultFontSize: 14.0,
-  );
+  factory ThemeData.from({required ColorScheme colorScheme}) => ThemeData(colorScheme: colorScheme);
 }
 
 /// A widget that declares a preferred size, ported from
@@ -328,6 +317,22 @@ abstract class Page<T> extends RouteSettings {
 class MediaQuery {
   /// Returns the viewport `Size` of the enclosing media query.
   static Size sizeOf(BuildContext context) => context.viewportSize;
+  /// The media the app is drawn on: its size, with nothing of the system over it.
+  static MediaQueryData of(BuildContext context) => MediaQueryData(size: context.viewportSize);
+}
+
+/// Information about a piece of media, ported from `packages/flutter/lib/src/widgets/media_query.dart`.
+class MediaQueryData {
+  final Size size;
+  final EdgeInsets padding;
+  final EdgeInsets viewInsets;
+  final EdgeInsets viewPadding;
+  const MediaQueryData({
+    this.size = const Size(0.0, 0.0),
+    this.padding = EdgeInsets.zero,
+    this.viewInsets = EdgeInsets.zero,
+    this.viewPadding = EdgeInsets.zero,
+  });
 }
 
 /// Easing curve descriptor, ported from
@@ -506,6 +511,11 @@ T? showDialog<T>({
   return null;
 }
 
+bool _isScope(Widget widget, String typeName) => switch (widget) {
+  InheritedScope(typeName: final name, data: _, child: _) => name == typeName,
+  _ => false,
+};
+
 /// Inherited build context passed to widget `build` methods, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 abstract class BuildContext {
@@ -519,11 +529,17 @@ abstract class BuildContext {
   final TextStyle? textStyle;
   /// The colour of icons that name none, as `IconTheme.of(context).color` gives it.
   final int? iconColor;
-  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor});
+  /// The direction of text and of rows, as `Directionality.maybeOf(context)` gives it.
+  final TextDirection? textDirection;
+  /// The size of icons that name none, as `IconTheme.of(context).size` gives it.
+  final double? iconSize;
+  /// The inherited widgets around this context, the nearest last.
+  final List<Widget> scopes;
+  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor, this.textDirection, this.iconSize, this.scopes = const []});
   /// Obtains the nearest ancestor inherited widget matching `typeName`.
   Widget? dependOnInheritedWidgetOfExactType(String typeName) {
-    final _ = typeName;
-    return null;
+    final named = foldList(scopes, <Widget>[], (found, scope) => _isScope(scope, typeName) ? [scope] : found);
+    return listLength(named) > 0 ? named.first : null;
   }
   /// Obtains the element of the nearest inherited widget matching `typeName`.
   Element? getElementForInheritedWidgetOfExactType(String typeName) {
@@ -543,12 +559,12 @@ abstract class BuildContext {
 }
 
 /// Default `BuildContext` for `State.context` outside `build`.
-BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.0, 844.0));
+BuildContext stateDefaultContext() => Element(fallbackTheme(), const Size(390.0, 844.0));
 
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 class Element extends BuildContext {
-  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor});
+  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor, super.textDirection, super.iconSize, super.scopes});
 }
 
 /// Registers a restorable property with `RestorationMixin` (no-op shim).
@@ -579,10 +595,31 @@ abstract class RestorableProperty<T> {
   void dispose() {}
 }
 
-/// Theme lookup matching Flutter's `Theme.of(context)`.
-class Theme {
+/// Applies a theme to the widgets under it, ported from `packages/flutter/lib/src/material/theme.dart`. Icons under it take
+/// the theme's `iconTheme`, or the scheme's default icon colour where it names none (`themeIcons`).
+class Theme extends Widget {
+  final ThemeData data;
+  final Widget child;
+  const Theme({required this.data, required this.child});
   /// Returns the `ThemeData` from the closest enclosing `Theme` context.
   static ThemeData of(BuildContext context) => context.theme;
+}
+
+/// The colour and size of icons, ported from `packages/flutter/lib/src/widgets/icon_theme_data.dart`.
+class IconThemeData {
+  final int? color;
+  final double? size;
+  const IconThemeData({this.color, this.size});
+}
+
+/// The colour and size of the icons under it that name none, ported from
+/// `packages/flutter/lib/src/widgets/icon_theme.dart`.
+class IconTheme extends Widget {
+  final IconThemeData data;
+  final Widget child;
+  const IconTheme({required this.data, required this.child});
+  /// The icon theme around `context`, with `IconThemeData.fallback`'s black and 24.0 for what it leaves out.
+  static IconThemeData of(BuildContext context) => IconThemeData(color: context.iconColor ?? 0xFF000000, size: context.iconSize ?? 24.0);
 }
 
 /// Semantic icon descriptor matching Flutter's `IconData`.
@@ -774,7 +811,8 @@ class Text extends Widget {
   final TextOverflow? overflow;
   final TextAlign? textAlign;
   final bool? softWrap;
-  const Text(this.data, {this.style, this.textDirection, this.overflow, this.textAlign, this.softWrap});
+  final int? maxLines;
+  const Text(this.data, {this.style, this.textDirection, this.overflow, this.textAlign, this.softWrap, this.maxLines});
 }
 
 /// A run of selectable text, ported from `packages/flutter/lib/src/material/selectable_text.dart`.
@@ -952,15 +990,19 @@ class FractionallySizedBox extends Widget {
 
 /// Centers its child within itself, matching Flutter's `Center`.
 class Center extends Widget {
+  final double? widthFactor;
+  final double? heightFactor;
   final Widget? child;
-  const Center({this.child});
+  const Center({this.widthFactor, this.heightFactor, this.child});
 }
 
 /// Aligns its child within itself, matching Flutter's `Align`.
 class Align extends Widget {
   final Alignment alignment;
+  final double? widthFactor;
+  final double? heightFactor;
   final Widget? child;
-  const Align({this.alignment = const Alignment(0.0, 0.0), this.child});
+  const Align({this.alignment = const Alignment(0.0, 0.0), this.widthFactor, this.heightFactor, this.child});
 }
 
 /// Insets its child by `padding`, matching Flutter's `Padding`.
@@ -1057,6 +1099,10 @@ class Directionality extends Widget {
   final TextDirection textDirection;
   final Widget child;
   const Directionality({required this.textDirection, required this.child});
+  /// The direction of text around `context`. Throws where no `Directionality` or `MaterialApp` gives one, as the Flutter SDK's does.
+  static TextDirection of(BuildContext context) => context.textDirection ?? (throw FlutterError('No Directionality widget found.'));
+  /// The direction of text around `context`, if anything gives one.
+  static TextDirection? maybeOf(BuildContext context) => context.textDirection;
 }
 
 /// Insets its child to avoid operating system intrusions.
@@ -1191,6 +1237,9 @@ class Positioned extends Widget {
     this.height,
     required this.child,
   });
+  /// Creates a positioned child that fills the stack, each edge `0.0` from it unless given.
+  factory Positioned.fill({double? left = 0.0, double? top = 0.0, double? right = 0.0, double? bottom = 0.0, required Widget child}) =>
+      Positioned(left: left, top: top, right: right, bottom: bottom, child: child);
 }
 
 /// Paints its area with a specified `Color`, ported from
@@ -1212,17 +1261,17 @@ class GestureDetector extends Widget {
 /// A scrollable list of widgets arranged linearly, matching Flutter's `ListView`.
 class ListView extends Widget {
   final List<Widget> children;
-  const ListView({this.children = const []});
-  /// Creates a scrollable linear array of `itemCount` widgets built on demand.
-  factory ListView.builder({
-    required int itemCount,
-    required Widget Function(BuildContext, int) itemBuilder,
-  }) {
-    final ctx = Element(ThemeData.light(), Size(width: 800.0, height: 600.0));
-    return ListView(
-      children: [for (var i = 0; i < itemCount; i++) itemBuilder(ctx, i)],
-    );
-  }
+  /// Whether the list is only as tall as its children, where it would otherwise fill the height it is given.
+  final bool shrinkWrap;
+  /// How many items `ListView.builder` has, and the builder that layout calls for every one of them with the list's own
+  /// context. The Flutter SDK builds only the items near the viewport.
+  final int itemCount;
+  final Widget Function(BuildContext, int)? itemBuilder;
+  const ListView({this.children = const [], this.shrinkWrap = false}) : itemCount = 0, itemBuilder = null;
+  const ListView._({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
+  /// Creates a scrollable linear array of `itemCount` widgets, all of them built when the list is laid out.
+  factory ListView.builder({required int itemCount, required Widget Function(BuildContext, int) itemBuilder, bool shrinkWrap = false}) =>
+      ListView._(shrinkWrap: shrinkWrap, itemCount: itemCount, itemBuilder: itemBuilder);
 }
 
 /// A flexible space that can be used to adjust spacing in a `Row` or `Column`,
@@ -1808,6 +1857,154 @@ class TickerMode extends Widget {
   final bool enabled;
   final Widget child;
   const TickerMode({required this.enabled, required this.child});
+}
+
+/// A rectangular area that responds to touch, ported from `packages/flutter/lib/src/material/ink_well.dart`. No
+/// splash is drawn.
+class InkWell extends Widget {
+  final void Function()? onTap;
+  final BorderRadius? borderRadius;
+  final Widget? child;
+  const InkWell({this.onTap, this.borderRadius, this.child});
+}
+
+/// Builds its child from the constraints it is given, ported from `packages/flutter/lib/src/widgets/layout_builder.dart`.
+class LayoutBuilder extends Widget {
+  final Widget Function(BuildContext, BoxConstraints) builder;
+  const LayoutBuilder({required this.builder});
+}
+
+/// The text style of the `Text` under it that names none, ported from `packages/flutter/lib/src/widgets/text.dart`.
+class DefaultTextStyle extends Widget {
+  final TextStyle style;
+  final Widget child;
+  const DefaultTextStyle({required this.style, required this.child});
+}
+
+/// Shows a message when long pressed or hovered, ported from `packages/flutter/lib/src/material/tooltip.dart`. The
+/// message is never shown: nothing here presses long or hovers.
+class Tooltip extends Widget {
+  final String? message;
+  final Widget? child;
+  const Tooltip({this.message, this.child});
+}
+
+/// An `Opacity` that animates when its `opacity` changes, ported from
+/// `packages/flutter/lib/src/widgets/implicit_animations.dart`. It is drawn at `opacity` at once.
+class AnimatedOpacity extends Widget {
+  final double opacity;
+  final Duration duration;
+  final Widget? child;
+  const AnimatedOpacity({required this.opacity, required this.duration, this.child});
+}
+
+/// Scales and places its child within itself by `fit`, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class FittedBox extends Widget {
+  final BoxFit fit;
+  final Alignment alignment;
+  final Widget? child;
+  const FittedBox({this.fit = BoxFit.contain, this.alignment = Alignment.center, this.child});
+}
+
+/// Lets its child be the size it wants, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class UnconstrainedBox extends Widget {
+  final Alignment alignment;
+  final Widget? child;
+  const UnconstrainedBox({this.alignment = Alignment.center, this.child});
+}
+
+/// A grid of tiles, ported from `packages/flutter/lib/src/widgets/scroll_view.dart`. Only `GridView.count` is here.
+class GridView extends Widget {
+  final int crossAxisCount;
+  final double mainAxisSpacing;
+  final double crossAxisSpacing;
+  final double childAspectRatio;
+  final List<Widget> children;
+  final bool shrinkWrap;
+  const GridView._({required this.crossAxisCount, this.mainAxisSpacing = 0.0, this.crossAxisSpacing = 0.0, this.childAspectRatio = 1.0, this.children = const [], this.shrinkWrap = false});
+  /// Creates a grid with `crossAxisCount` tiles across it; `shrinkWrap` makes it only as tall as its tiles.
+  factory GridView.count({required int crossAxisCount, double mainAxisSpacing = 0.0, double crossAxisSpacing = 0.0, double childAspectRatio = 1.0, List<Widget> children = const [], bool shrinkWrap = false}) =>
+      GridView._(crossAxisCount: crossAxisCount, mainAxisSpacing: mainAxisSpacing, crossAxisSpacing: crossAxisSpacing, childAspectRatio: childAspectRatio, children: children, shrinkWrap: shrinkWrap);
+}
+
+/// Is invisible during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `ignoring`, a
+/// pointer passes through it and its child to whatever lies behind.
+class IgnorePointer extends Widget {
+  final bool ignoring;
+  final Widget? child;
+  const IgnorePointer({this.ignoring = true, this.child});
+}
+
+/// Absorbs pointers during hit testing, ported from `packages/flutter/lib/src/widgets/basic.dart`: while `absorbing`,
+/// it takes the pointer itself, so neither its child nor anything behind it is tapped.
+class AbsorbPointer extends Widget {
+  final bool absorbing;
+  final Widget? child;
+  const AbsorbPointer({this.absorbing = true, this.child});
+}
+
+/// Whether to show or hide a child, ported from `packages/flutter/lib/src/widgets/visibility.dart`: when not `visible`,
+/// `replacement` is laid out in the child's place.
+class Visibility extends Widget {
+  final Widget child;
+  final Widget replacement;
+  final bool visible;
+  const Visibility({required this.child, this.replacement = const SizedBox(width: 0.0, height: 0.0), this.visible = true});
+}
+
+/// Sizes its child to a ratio of width to height, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class AspectRatio extends Widget {
+  final double aspectRatio;
+  final Widget? child;
+  const AspectRatio({required this.aspectRatio, this.child});
+}
+
+/// Limits its size only where it is unconstrained, ported from `packages/flutter/lib/src/widgets/basic.dart`.
+class LimitedBox extends Widget {
+  final double maxWidth;
+  final double maxHeight;
+  final Widget? child;
+  const LimitedBox({this.maxWidth = double.infinity, this.maxHeight = double.infinity, this.child});
+}
+
+/// How `Wrap` places the children of a run, and its runs, along their axis.
+enum WrapAlignment {
+  start,
+  end,
+  center,
+  spaceBetween,
+  spaceAround,
+  spaceEvenly,
+}
+
+/// How `Wrap` places the children of a run across it.
+enum WrapCrossAlignment {
+  start,
+  end,
+  center,
+}
+
+/// Displays its children in runs, starting a new one when a child does not fit, ported from
+/// `packages/flutter/lib/src/widgets/basic.dart`.
+class Wrap extends Widget {
+  final Axis direction;
+  final WrapAlignment alignment;
+  final double spacing;
+  final WrapAlignment runAlignment;
+  final double runSpacing;
+  final WrapCrossAlignment crossAxisAlignment;
+  final TextDirection? textDirection;
+  final List<Widget> children;
+  const Wrap({
+    this.direction = Axis.horizontal,
+    this.alignment = WrapAlignment.start,
+    this.spacing = 0.0,
+    this.runAlignment = WrapAlignment.start,
+    this.runSpacing = 0.0,
+    this.crossAxisAlignment = WrapCrossAlignment.start,
+    this.textDirection,
+    this.children = const [],
+  });
 }
 
 /// Lays out a child as if visible while hiding it when `offstage` is true.

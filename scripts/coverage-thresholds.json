@@ -3,27 +3,27 @@
   "projects": {
     "flosprey": {
       "path": "src/osprey/packages/flosprey/src",
-      "threshold": 69.0
+      "threshold": 75.0
     },
     "flosprey_calculator": {
       "path": "src/osprey/examples/flosprey_calculator/src",
-      "threshold": 70.7
+      "threshold": 71.8
     },
     "flosprey_counter": {
       "path": "src/osprey/examples/flosprey_counter/src",
-      "threshold": 80.0
+      "threshold": 81.2
     },
     "flosprey_stopwatch": {
       "path": "src/osprey/examples/flosprey_stopwatch/src",
-      "threshold": 77.0
+      "threshold": 78.1
     },
     "flosprey_test": {
       "path": "src/osprey/packages/flosprey_test/src",
-      "threshold": 78.0
+      "threshold": 79.0
     },
     "flosprey_todo": {
       "path": "src/osprey/examples/flosprey_todo/src",
-      "threshold": 65.5
+      "threshold": 66.6
     },
     "flosprey_wonderous": {
       "path": "src/osprey/examples/flosprey_wonderous/src",
@@ -31,11 +31,15 @@
     },
     "go_router": {
       "path": "src/osprey/packages/go_router/src",
-      "threshold": 99.0
+      "threshold": 100.0
     },
     "material_color_utilities": {
       "path": "src/osprey/packages/material_color_utilities/src",
       "threshold": 81.0
+    },
+    "url_launcher": {
+      "path": "src/osprey/packages/url_launcher/src",
+      "threshold": 100.0
     },
     "window_size": {
       "path": "src/osprey/packages/window_size/src",
@@ -46,10 +50,6 @@
     "dart_ui": {
       "path": "src/osprey/packages/dart_ui/lib",
       "reason": "FLUTTER-DIRECT-PORT: Flutter's verbatim dart:ui does not compile yet (osprey#758)"
-    },
-    "url_launcher": {
-      "path": "src/osprey/packages/url_launcher/src",
-      "reason": "FLAVOR-DART-FLUTTER-PORT-MATRIX: Link builder effects and Option callback block compilation"
     }
   }
 }

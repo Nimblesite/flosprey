@@ -1,1 +1,12 @@
-joined=/books/popular/book/:bookId filled=/books/popular/book/42 cur=/authors/author/7 book=/books/popular/book/:bookId:1 author=/authors/author/:authorId:7 missing=404 popped=/books/popular/book/1 canPop=false/true rootPop=CANT_POP of=/
+joined=/books/popular/book/:bookId filled=/books/popular/book/42
+start: /books/popular canPop=false pop=GoError: There is nothing to pop
+go: /sign-in canPop=false
+pushed: cur=/authors/author/7 canPop=true
+book=/books/popular/book/:bookId:1 author=/authors/author/:authorId:7 missing=404
+pop: /books/popular/book/1 canPop=true
+pop: /books/popular canPop=false
+pop: GoError: There is nothing to pop at /books/popular
+go after push: /books/new canPop=false
+push from start: /settings canPop=true pop=/books/popular still=/books/new
+config: start=/books/popular redirectLimit=5/2 debug=false/true redirect=true refresh=true key=true default start=/
+of: { message: "No GoRouter found in context" } maybeOf=true
