@@ -1263,12 +1263,13 @@ class ListView extends Widget {
   final List<Widget> children;
   /// Whether the list is only as tall as its children, where it would otherwise fill the height it is given.
   final bool shrinkWrap;
-  /// A list built on demand: how many items, and the builder layout calls for each with the list's own context.
+  /// How many items `ListView.builder` has, and the builder that layout calls for every one of them with the list's own
+  /// context. The Flutter SDK builds only the items near the viewport.
   final int itemCount;
   final Widget Function(BuildContext, int)? itemBuilder;
   const ListView({this.children = const [], this.shrinkWrap = false}) : itemCount = 0, itemBuilder = null;
   const ListView._({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
-  /// Creates a scrollable linear array of `itemCount` widgets built on demand.
+  /// Creates a scrollable linear array of `itemCount` widgets, all of them built when the list is laid out.
   factory ListView.builder({required int itemCount, required Widget Function(BuildContext, int) itemBuilder, bool shrinkWrap = false}) =>
       ListView._(shrinkWrap: shrinkWrap, itemCount: itemCount, itemBuilder: itemBuilder);
 }

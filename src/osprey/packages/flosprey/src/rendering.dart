@@ -757,9 +757,9 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
     children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
 }
 
-/// A list's children: those it was given, or for a list built on demand what `itemBuilder` builds for each index with the
-/// list's own context, so an item sees the theme, media and inherited widgets around the list
-/// (`SliverChildBuilderDelegate`, `packages/flutter/lib/src/widgets/scroll_delegate.dart`).
+/// A list's children: those it was given, or what `itemBuilder` builds for each index with the list's own context, so an
+/// item sees the theme, media and inherited widgets around the list (`SliverChildBuilderDelegate`,
+/// `packages/flutter/lib/src/widgets/scroll_delegate.dart`). Every item is built at every layout, near the viewport or not.
 List<Widget> _listChildren(BuildContext ctx, List<Widget> children, int itemCount, Widget Function(BuildContext, int)? itemBuilder) => switch (itemBuilder) {
   Some(value: final build) => [for (var i = 0; i < itemCount; i++) build(ctx, i)],
   null => children,
