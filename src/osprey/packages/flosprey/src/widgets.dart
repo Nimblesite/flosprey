@@ -607,8 +607,8 @@ abstract class RestorableProperty<T> {
   void dispose() {}
 }
 
-/// Applies a theme to the widgets under it, ported from `packages/flutter/lib/src/material/theme.dart`. Icons under it keep
-/// the icon theme around it: `ThemeData` has no `iconTheme` here yet, where the Flutter SDK's `Theme` hands its own down.
+/// Applies a theme to the widgets under it, ported from `packages/flutter/lib/src/material/theme.dart`. Icons under it take
+/// the theme's default icon colour (`themeIcons`); `ThemeData` has no `iconTheme` of its own to set here yet.
 class Theme extends Widget {
   final ThemeData data;
   final Widget child;
@@ -1111,8 +1111,8 @@ class Directionality extends Widget {
   final TextDirection textDirection;
   final Widget child;
   const Directionality({required this.textDirection, required this.child});
-  /// The direction of text around `context`: left to right where nothing says otherwise.
-  static TextDirection of(BuildContext context) => context.textDirection ?? TextDirection.ltr;
+  /// The direction of text around `context`. Throws where no `Directionality` or `MaterialApp` gives one, as the Flutter SDK's does.
+  static TextDirection of(BuildContext context) => context.textDirection ?? (throw FlutterError('No Directionality widget found.'));
   /// The direction of text around `context`, if anything gives one.
   static TextDirection? maybeOf(BuildContext context) => context.textDirection;
 }

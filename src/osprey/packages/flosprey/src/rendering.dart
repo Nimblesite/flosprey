@@ -1969,10 +1969,11 @@ ThemeData _resolveTheme(ThemeData theme) => onSurfaceText(switch (theme.colorSch
   null => theme,
 });
 
-/// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
+/// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`, and text
+/// runs left to right, as `Localizations` puts a `Directionality` of the locale's direction around the app.
 BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
   final resolved = _resolveTheme(theme);
-  return _derived(ctx, resolved, resolved.textTheme.bodyMedium, const IconThemeData(), null);
+  return themedContext(ctx, resolved, resolved.textTheme.bodyMedium, TextDirection.ltr);
 }
 
 /// Lay out any verbatim Flutter `Widget` under `ctx` and `constraints`.
@@ -2015,7 +2016,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _placeholderNode(widget, c, _limited(constraints, fw, fh)),
     LimitedBox(maxWidth: final mw, maxHeight: final mh, child: final ch) => _wrapChild(widget, 'LimitedBox', _layoutOptional(ch, ctx, _limited(constraints, mw, mh))),
     AspectRatio(aspectRatio: final ratio, child: final ch) => _layoutAspectRatio(widget, _aspectSize(ratio, constraints), ch, ctx),
-    Theme(data: final data, child: final ch) => _wrapChild(widget, 'Theme', layoutWidget(ch, _derived(ctx, _resolveTheme(data), null, const IconThemeData(), null), constraints)),
+    Theme(data: final data, child: final ch) => _wrapChild(widget, 'Theme', layoutWidget(ch, themedContext(ctx, _resolveTheme(data), null, null), constraints)),
     IconTheme(data: final data, child: final ch) => _wrapChild(widget, 'IconTheme', layoutWidget(ch, _iconContext(ctx, data), constraints)),
     InkWell(onTap: _, borderRadius: _, child: final ch) => _wrapChild(widget, 'InkWell', _layoutOptional(ch, ctx, constraints)),
     Tooltip(message: _, child: final ch) => _wrapChild(widget, 'Tooltip', _layoutOptional(ch, ctx, constraints)),

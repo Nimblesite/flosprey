@@ -39,6 +39,7 @@ layout 20: 0.0,0.0+20.0x10.0 20.0,0.0+20.0x10.0 280.0,10.0+20.0x10.0
 layout 21: 0.0,0.0+300.0x300.0 | 0.0,0.0+300.0x300.0 | 140.0,145.0+20.0x10.0 
 layout 22: 0.0,0.0+300.0x300.0 | | 0.0,0.0+300.0x300.0 
 factors: 0.0,0.0+300.0x300.0 0.0,0.0+40.0x30.0 10.0,10.0+20.0x10.0 | 140.0,145.0+20.0x10.0 | 135.0,0.0+30.0x300.0 145.0,290.0+20.0x10.0 | 0.0,0.0+300.0x300.0 0.0,140.0+20.0x20.0 20.0,0.0+0.0x300.0 
+layout 23 sized: 0.0,0.0+300.0x300.0 | 0.0,0.0+20.0x10.0 | 140.0,145.0+20.0x10.0 | 140.0,145.0+20.0x10.0 | 140.0,145.0+20.0x10.0 
 layout 23: 0.0,0.0+300.0x300.0 | 280.0,290.0+20.0x10.0 280.0,5.0+20.0x10.0 
 layout 24: 7.0,145.0+20.0x10.0 140.0,287.0+20.0x10.0 
 layout 25: 0.0,0.0+20.0x300.0 20.0,0.0+20.0x300.0 
@@ -57,23 +58,24 @@ layout 37: 150.0,150.0+0.0x0.0 | 144.0,133.0+12.0x34.0 | 0.0,135.0+300.0x30.0
 layout 38: 0.0,0.0+300.0x290.0 140.0,290.0+20.0x10.0 
 layout 39: 0.0,140.0+280.0x20.0 280.0,145.0+20.0x10.0 
 empty container: 125.0,0.0+50.0x300.0 | 125.0,120.0+50.0x60.0 | 0.0,0.0+0.0x300.0 | 5.0,5.0+290.0x290.0 | 110.0,105.0+80.0x90.0 
-fitted BoxFit.fill: 0.5x2.0@0.0,0.0 | small 15.0x30.0@0.0,0.0 
-fitted BoxFit.contain: 0.5x0.5@0.0,112.5 | small 15.0x15.0@0.0,75.0 
-fitted BoxFit.cover: 2.0x2.0@-450.0,0.0 | small 30.0x30.0@-150.0,0.0 
-fitted BoxFit.fitWidth: 0.5x0.5@0.0,112.5 | small 15.0x15.0@0.0,75.0 
-fitted BoxFit.fitHeight: 2.0x2.0@-450.0,0.0 | small 30.0x30.0@-150.0,0.0 
-fitted BoxFit.none: 1.0x1.0@-150.0,75.0 | small 1.0x1.0@140.0,145.0 
-fitted BoxFit.scaleDown: 0.5x0.5@0.0,112.5 | small 1.0x1.0@140.0,145.0 
+fitted BoxFit.fill: 0.5x2.0@0.0,0.0 | small 15.0x30.0@0.0,0.0 | tall 30.0x15.0@0.0,0.0 
+fitted BoxFit.contain: 0.5x0.5@0.0,112.5 | small 15.0x15.0@0.0,75.0 | tall 15.0x15.0@75.0,0.0 
+fitted BoxFit.cover: 2.0x2.0@-450.0,0.0 | small 30.0x30.0@-150.0,0.0 | tall 30.0x30.0@0.0,-150.0 
+fitted BoxFit.fitWidth: 0.5x0.5@0.0,112.5 | small 15.0x15.0@0.0,75.0 | tall 30.0x30.0@0.0,-150.0 
+fitted BoxFit.fitHeight: 2.0x2.0@-450.0,0.0 | small 30.0x30.0@-150.0,0.0 | tall 15.0x15.0@75.0,0.0 
+fitted BoxFit.none: 1.0x1.0@-150.0,75.0 | small 1.0x1.0@140.0,145.0 | tall 1.0x1.0@145.0,140.0 
+fitted BoxFit.scaleDown: 0.5x0.5@0.0,112.5 | small 1.0x1.0@140.0,145.0 | tall 1.0x1.0@145.0,140.0 
 fitted sizes: 0.0,112.5+300.0x75.0 | 140.0,145.0+20.0x10.0 | 0.0,112.5+300.0x75.0 | 150.0,150.0+0.0x0.0 | 0.0,75.0+600.0x150.0 
 layout builder: 75.0,100.0+150.0x100.0 | 50.0,50.0+100.0x66.66666666666667 | 75.0,0.0+150.0x7.0 
 default style: 133.2,130.5+33.6x39.0 | 141.6,140.0+16.8x20.0 | 145.8,145.0+8.4x10.0 
-grid: 0.0,0.0+150.0x150.0 150.0,0.0+150.0x150.0 0.0,150.0+150.0x150.0 150.0,150.0+150.0x150.0 0.0,300.0+150.0x150.0 | 0.0,0.0+80.0x40.0 110.0,0.0+80.0x40.0 220.0,0.0+80.0x40.0 0.0,46.0+80.0x40.0 110.0,46.0+80.0x40.0 | 0.0,0.0+300.0x300.0 | 0.0,0.0+300.0x150.0 
+grid: 0.0,0.0+150.0x150.0 150.0,0.0+150.0x150.0 0.0,150.0+150.0x150.0 150.0,150.0+150.0x150.0 0.0,300.0+150.0x150.0 | 0.0,0.0+80.0x40.0 110.0,0.0+80.0x40.0 220.0,0.0+80.0x40.0 0.0,46.0+80.0x40.0 110.0,46.0+80.0x40.0 | 0.0,0.0+300.0x300.0 | 0.0,0.0+300.0x300.0 
 unconstrained: 140.0,145.0+20.0x10.0 | 0.0,150.0+600.0x150.0 | 140.0,145.0+20.0x10.0 
 fill: 0.0,0.0+300.0x300.0 10.0,0.0+290.0x280.0 | 0.0,0.0+300.0x300.0 
-ambient: TextDirection.ltr given false icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
-ambient rtl: TextDirection.rtl given true icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
-ambient icons: TextDirection.ltr given false icons 12.0 4278190080 media 640.0x480.0 primary 4284960932
-ambient icon colour: TextDirection.ltr given false icons 40.0 4278256131 media 640.0x480.0 primary 4284960932
-ambient theme: TextDirection.ltr given false icons 24.0 4278190080 media 640.0x480.0 primary 4287646274
-ambient app: TextDirection.ltr given false icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
+direction of: threw { message: "No Directionality widget found." } | TextDirection.rtl | TextDirection.ltr | TextDirection.ltr
+ambient: no direction icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
+ambient rtl: TextDirection.rtl icons 24.0 4278190080 media 640.0x480.0 primary 4284960932
+ambient icons: no direction icons 12.0 4278190080 media 640.0x480.0 primary 4284960932
+ambient icon colour: no direction icons 40.0 4278256131 media 640.0x480.0 primary 4284960932
+ambient theme: no direction icons 24.0 3707764736 media 640.0x480.0 primary 4287646274
+ambient app: TextDirection.ltr icons 24.0 3707764736 media 640.0x480.0 primary 4284960932
 icon sizes: 138.0,138.0+24.0x24.0 | 130.0,130.0+40.0x40.0 | 145.0,145.0+10.0x10.0 

@@ -23,10 +23,29 @@ class Ambient extends StatelessWidget {
   Widget build(BuildContext context) {
     final icons = IconTheme.of(context);
     final media = MediaQuery.of(context);
-    return Text('${Directionality.of(context)} given ${Directionality.maybeOf(context) != null} '
+    final given = Directionality.maybeOf(context) != null;
+    return Text('${given ? '${Directionality.of(context)}' : 'no direction'} '
         'icons ${icons.size} ${icons.color} media ${media.size.width}x${media.size.height} primary ${Theme.of(context).colorScheme.primary}', softWrap: false);
   }
 }
+
+/// What `Directionality.of` answers, or what it throws: the Flutter SDK's asserts that a `Directionality` is around
+/// (`debugCheckHasDirectionality`), so it cannot answer where `maybeOf` is null.
+class Strict extends StatelessWidget {
+  const Strict();
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      return Text('${Directionality.of(context)}', softWrap: false);
+    } catch (e) {
+      return Text('threw $e', softWrap: false);
+    }
+  }
+}
+
+/// What `Strict` says under `around`.
+_strict(Widget Function(Widget) around) => _texts(runAppWithSize(around(const Strict()), const Size(640.0, 480.0)).root);
 
 /// What `Ambient` says under `around`.
 _ambient(Widget Function(Widget) around) => _texts(runAppWithSize(around(const Ambient()), const Size(640.0, 480.0)).root);
@@ -145,6 +164,10 @@ main() {
         '| ${pk(Center(heightFactor: 1.0, child: dot))}'
         '| ${_placedKind('Align', Center(child: Align(alignment: Alignment.bottomRight, widthFactor: 1.5, child: dot)))}${pk(Center(child: Align(alignment: Alignment.bottomRight, widthFactor: 1.5, child: dot)))}'
         '| ${_placedKind('Center', Row(children: const [Center(heightFactor: 2.0, child: dot), Center(widthFactor: 3.0)]))}');
+    // Cases where doing nothing would be wrong: `StackFit.expand` forces a sized child to the stack's size, and a box
+    // that only paints differently (or pads by nothing) keeps its child's own size and place under a `Center`.
+    print('layout 23 sized: ${pk(Stack(fit: StackFit.expand, children: const [dot]))}| ${pk(Stack(children: const [dot]))}| ${pk(Center(child: Opacity(opacity: 0.5, child: dot)))}'
+        '| ${pk(Center(child: Transform.scale(scale: 0.5, child: dot)))}| ${pk(Center(child: SafeArea(child: dot)))}');
     print('layout 23: ${pk(Stack(fit: StackFit.expand, children: const [Placeholder()]))}| ${pk(Stack(alignment: Alignment.bottomRight, children: const [dot, Positioned(top: 5.0, child: dot)]))}');
     print('layout 24: ${pk(Stack(alignment: Alignment.center, children: const [Positioned(left: 7.0, child: dot), Positioned(bottom: 3.0, child: dot)]))}');
     print('layout 25: ${pk(Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: const [dot, dot]))}');
@@ -170,9 +193,11 @@ main() {
         '| ${_placedKind('Container', Center(child: Container(constraints: const BoxConstraints(maxWidth: 80.0, maxHeight: 90.0))))}');
     // A fitted box draws its child scaled: the child keeps its own size, and the layer says how it is scaled and moved.
     const wideChild = SizedBox(width: 600.0, height: 150.0, child: Placeholder());
+    // A child taller than the box's shape tells `fitWidth` from `contain` and `fitHeight` from `cover` (`applyBoxFit`).
+    const tallChild = SizedBox(width: 10.0, height: 20.0, child: Placeholder());
     final fitted = (fit, child) => _fittedLayers(Center(child: SizedBox(width: 300.0, height: 300.0, child: FittedBox(fit: fit, child: child))));
     foldList([BoxFit.fill, BoxFit.contain, BoxFit.cover, BoxFit.fitWidth, BoxFit.fitHeight, BoxFit.none, BoxFit.scaleDown], 0, (count, fit) {
-      print('fitted $fit: ${fitted(fit, wideChild)}| small ${fitted(fit, dot)}');
+      print('fitted $fit: ${fitted(fit, wideChild)}| small ${fitted(fit, dot)}| tall ${fitted(fit, tallChild)}');
       return satAdd(count, 1);
     });
     print('fitted sizes: ${_placedKind('FittedBox', Center(child: const FittedBox(child: wideChild)))}| ${_placedKind('FittedBox', Center(child: const FittedBox(child: dot)))}'
@@ -187,14 +212,19 @@ main() {
         '| ${_placedKind('Text', Center(child: const DefaultTextStyle(style: TextStyle(fontSize: 28.0), child: Text('ab', style: TextStyle(fontSize: 14.0)))))}'
         '| ${_placedKind('Text', Center(child: const DefaultTextStyle(style: TextStyle(fontSize: 28.0), child: DefaultTextStyle(style: TextStyle(fontSize: 7.0), child: Text('ab')))))}');
     // A grid cuts its width into equal tiles, the spacing between them, and each tile's height from its ratio.
-    final nine = const [dot, dot, dot, dot, dot];
-    print('grid: ${pk(GridView.count(crossAxisCount: 2, children: nine))}'
-        '| ${pk(GridView.count(crossAxisCount: 3, mainAxisSpacing: 6.0, crossAxisSpacing: 30.0, childAspectRatio: 2.0, children: nine))}'
-        '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 4, children: nine)))}| ${_placedKind('GridView', Column(children: [GridView.count(crossAxisCount: 4, children: nine)]))}');
+    final tiles = const [dot, dot, dot, dot, dot];
+    print('grid: ${pk(GridView.count(crossAxisCount: 2, children: tiles))}'
+        '| ${pk(GridView.count(crossAxisCount: 3, mainAxisSpacing: 6.0, crossAxisSpacing: 30.0, childAspectRatio: 2.0, children: tiles))}'
+        '| ${_placedKind('GridView', Center(child: GridView.count(crossAxisCount: 4, children: tiles)))}| ${_placedKind('GridView', Column(children: [Expanded(child: GridView.count(crossAxisCount: 4, children: tiles))]))}');
     print('unconstrained: ${pk(UnconstrainedBox(child: dot))}| ${pk(UnconstrainedBox(alignment: Alignment.bottomLeft, child: wideChild))}| ${_placedKind('UnconstrainedBox', Center(child: const UnconstrainedBox(child: dot)))}');
     print('fill: ${pk(Stack(children: [Positioned.fill(child: const Placeholder()), Positioned.fill(left: 10.0, bottom: 20.0, child: const Placeholder())]))}'
         '| ${pk(AnimatedOpacity(opacity: 0.25, duration: const Duration(milliseconds: 200), child: dot))}');
     // A widget reads the direction, text style, icon theme, media and theme around it from its context.
+    // Nothing gives a bare tree a direction; a `Directionality` does, and so does `MaterialApp`, whose `Localizations`
+    // puts one of the locale's direction around the app. A `Theme` (and so a `MaterialApp`) hands its icon theme down:
+    // `kDefaultIconDarkColor`, 0xDD000000, under a light scheme, with the fallback's size.
+    print('direction of: ${_strict((Widget child) => child)} | ${_strict((Widget child) => Directionality(textDirection: TextDirection.rtl, child: child))} '
+        '| ${_strict((Widget child) => MaterialApp(home: child))} | ${_strict((Widget child) => Directionality(textDirection: TextDirection.rtl, child: MaterialApp(home: child)))}');
     print('ambient: ${_ambient((Widget child) => child)}');
     print('ambient rtl: ${_ambient((Widget child) => Directionality(textDirection: TextDirection.rtl, child: child))}');
     print('ambient icons: ${_ambient((Widget child) => IconTheme(data: const IconThemeData(color: 0xFF010203, size: 40.0), child: IconTheme(data: const IconThemeData(size: 12.0), child: child)))}');
