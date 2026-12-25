@@ -15,7 +15,7 @@ What the released Osprey 0.51.2 compiler still needs written differently:
 | `lib/<dir>/<name>.dart` | `src/<name>_lib.dart`, one flat folder | Keeps flat module naming across the package's `dart_sources` |
 | Untyped `static const` tables (`_srgbToXyz`, `_criticalPlanes`, …) | the same tables with their `List<double>` / `List<List<double>>` type written | Explicit element types on nested constant tables |
 | Instance-field caches: `Cam16._viewedArray`, `DynamicColor._hctCache`, `KeyColor._chromaCache` | none; each answer is computed when asked | Avoids mutable cache stores leaking into pure callers |
-| `ListEquality().equals(asList, other.asList)` from `package:collection` | `asList == other.asList`: Osprey compares lists by value | `package:collection` has no Osprey build ([FLAVOR-DART-FLUTTER-PORT-MATRIX]) |
+| `ListEquality().equals(asList, other.asList)` from `package:collection` | `_listEquals(asList, other.asList)`: the same length, then the same ints in the same order | `package:collection` has no Osprey build ([FLAVOR-DART-FLUTTER-PORT-MATRIX]) |
 | `class SchemeTonalSpot extends DynamicScheme` | capitalized `SchemeTonalSpot(...)` function returning `DynamicScheme` | [osprey#706](https://github.com/Nimblesite/osprey/issues/706): cross-library `extends` with `super` parameters |
 | Two tone closures reaching `HctSolver` (`secondaryContainer`, `tertiaryContainer`) | the same bodies inside `attempt`, read back by `_withoutArith` | Checked integer arithmetic in `HctSolver` performs `Arith.overflow` |
 
