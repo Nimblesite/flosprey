@@ -519,7 +519,9 @@ abstract class BuildContext {
   final TextStyle? textStyle;
   /// The colour of icons that name none, as `IconTheme.of(context).color` gives it.
   final int? iconColor;
-  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor});
+  /// The direction of text and of rows, as `Directionality.maybeOf(context)` gives it.
+  final TextDirection? textDirection;
+  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor, this.textDirection});
   /// Obtains the nearest ancestor inherited widget matching `typeName`.
   Widget? dependOnInheritedWidgetOfExactType(String typeName) {
     final _ = typeName;
@@ -548,7 +550,7 @@ BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 class Element extends BuildContext {
-  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor});
+  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor, super.textDirection});
 }
 
 /// Registers a restorable property with `RestorationMixin` (no-op shim).

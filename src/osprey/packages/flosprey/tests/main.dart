@@ -184,6 +184,35 @@ _flexSpots(RenderNode node, bool vertical) => node.kind == 'Flex'
     ? foldList(node.children, '', (acc, c) => '$acc${vertical ? c.offset.dy : c.offset.dx}+${vertical ? c.size.height : c.size.width} ')
     : foldList(node.children, '', (acc, c) => '$acc${_flexSpots(c, vertical)}');
 
+/// Where a 300.0 square flex puts three children of 50.0, 60.0 and 70.0 along and across itself, under an `ambient`
+/// direction and its `own`, and what it reports.
+_directed(TextDirection ambient, TextDirection? own, bool vertical, CrossAxisAlignment across, double spacing) {
+  final root = runAppWithSize(Center(child: SizedBox(width: 300.0, height: 300.0, child: Directionality(
+    textDirection: ambient,
+    child: Flex(
+      direction: vertical ? Axis.vertical : Axis.horizontal,
+      textDirection: own, crossAxisAlignment: across, spacing: spacing,
+      children: const [SizedBox(width: 50.0, height: 50.0), SizedBox(width: 60.0, height: 60.0), SizedBox(width: 70.0, height: 70.0)],
+    ),
+  ))), const Size(800.0, 600.0)).root;
+  return '${_flexCorners(root)}${firstLayoutError(root)}';
+}
+
+/// The left edge on screen and the width of every `SizedBox` under `node`, whose own left edge is `left`.
+_inkedBoxes(RenderNode node, double left) => foldList(node.children, node.kind == 'SizedBox' ? '${left + node.offset.dx}+${node.size.width} ' : '',
+    (acc, c) => '$acc${_inkedBoxes(c, left + node.offset.dx)}');
+
+/// Where the lines of a text wrapped in 60.0 start, under an `ambient` direction and the text's `own`.
+_wrappedStarts(TextDirection ambient, TextDirection? own, TextAlign? align) => _lineStarts(runAppWithSize(Directionality(textDirection: ambient,
+    child: Center(child: SizedBox(width: 60.0, child: Text('aaaa bbbb ccc', softWrap: true, textAlign: align, textDirection: own)))), const Size(800.0, 600.0)).root);
+
+/// Where each wrapped line under `node` starts in its text box.
+_lineStarts(RenderNode node) => foldList(node.children, node.kind == 'TextLine' ? '${node.offset.dx} ' : '', (acc, c) => '$acc${_lineStarts(c)}');
+
+_flexCorners(RenderNode node) => node.kind == 'Flex'
+    ? foldList(node.children, '', (acc, c) => '$acc${c.offset.dx},${c.offset.dy} ')
+    : foldList(node.children, '', (acc, c) => '$acc${_flexCorners(c)}');
+
 /// Boxes `depth` deep, each a row or column holding the next box at its own size beside a child that takes the rest.
 Widget _nested(int depth, bool vertical) => SizedBox(
   width: 10.0 + toFloat(depth),
@@ -404,6 +433,26 @@ main() {
       }
     }
     print(_flexed(MainAxisAlignment.start, 0.0, true, [Column(children: [Expanded(child: box)])]));
+    // Right to left, a row starts at its right edge and a column's start is its right side; a flex's own direction
+    // wins over the one around it, and a row too long overflows on the left.
+    for (final vertical in [false, true]) {
+      for (final across in [CrossAxisAlignment.start, CrossAxisAlignment.center, CrossAxisAlignment.end]) {
+        print('rtl ${vertical ? 'column' : 'row'}: [${_directed(TextDirection.rtl, null, vertical, across, 0.0)}] [${_directed(TextDirection.ltr, TextDirection.rtl, vertical, across, 10.0)}] [${_directed(TextDirection.rtl, TextDirection.ltr, vertical, across, 0.0)}] [${_directed(TextDirection.ltr, null, vertical, across, 0.0)}]');
+      }
+      print('rtl overflow: ${_directed(TextDirection.rtl, null, vertical, CrossAxisAlignment.start, 70.0)}');
+    }
+    final inner = runAppWithSize(Directionality(textDirection: TextDirection.rtl, child: Row(children: [
+      const SizedBox(width: 100.0, height: 10.0),
+      Directionality(textDirection: TextDirection.ltr, child: SizedBox(width: 200.0, height: 10.0, child: Row(children: const [SizedBox(width: 20.0, height: 10.0)]))),
+      Padding(padding: const EdgeInsets.all(5.0), child: SizedBox(width: 200.0, height: 10.0, child: Row(children: const [SizedBox(width: 20.0, height: 10.0)]))),
+    ])), const Size(800.0, 600.0)).root;
+    print('rtl nested: ${_inkedBoxes(inner, 0.0)}');
+    // Wrapped lines start at the side the direction gives them: 'ccc' is a letter shorter than the lines above it.
+    for (final direction in [TextDirection.ltr, TextDirection.rtl]) {
+      final aligned = foldList([TextAlign.start, TextAlign.end, TextAlign.left, TextAlign.right, TextAlign.center], '', (acc, align) =>
+          '$acc[${_wrappedStarts(direction, null, align)}| ${_wrappedStarts(direction, TextDirection.rtl, align)}]');
+      print('text ${direction == TextDirection.rtl ? 'rtl' : 'ltr'}: [${_wrappedStarts(direction, null, null)}| ${_wrappedStarts(direction, TextDirection.rtl, null)}]$aligned');
+    }
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');

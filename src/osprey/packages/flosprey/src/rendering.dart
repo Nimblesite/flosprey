@@ -291,11 +291,15 @@ RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints const
 
 /// `ctx` with `style` as the style of text that names none.
 BuildContext _withTextStyle(BuildContext ctx, TextStyle style) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: style, iconColor: ctx.iconColor);
+    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: style, iconColor: ctx.iconColor, textDirection: ctx.textDirection);
 
 /// `ctx` with `color` as the colour of icons that name none.
 BuildContext _withIconColor(BuildContext ctx, int color) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: color);
+    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: color, textDirection: ctx.textDirection);
+
+/// `ctx` with `direction` as the direction of text and of rows.
+BuildContext _withDirection(BuildContext ctx, TextDirection direction) =>
+    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: ctx.iconColor, textDirection: direction);
 
 /// `style` with what it leaves unset taken from the default text style, as Flutter merges an inherited style.
 TextStyle _mergedStyle(TextStyle? style, BuildContext ctx) =>
@@ -368,15 +372,23 @@ List<String> _wrapWord(List<String> lines, String word, double Function(String) 
   return listAppend(lines, word);
 }
 
+/// `align` with `start` and `end`, and no alignment at all, as the side `direction` makes them.
+TextAlign _physicalAlign(TextAlign? align, TextDirection? direction) {
+  final rtl = direction == TextDirection.rtl;
+  return switch (align ?? TextAlign.start) {
+    TextAlign.start => rtl ? TextAlign.right : TextAlign.left,
+    TextAlign.end => rtl ? TextAlign.left : TextAlign.right,
+    final physical => physical,
+  };
+}
+
 /// Horizontal inset for a wrapped line of width `lineW` inside `boxW` under `align`.
 double _alignLineX(TextAlign? align, double boxW, double lineW) {
   final spare = boxW - lineW;
   if (spare <= 0.0) {
     return 0.0;
   }
-  return align == TextAlign.center
-      ? spare * 0.5
-      : (align == TextAlign.right || align == TextAlign.end ? spare : 0.0);
+  return align == TextAlign.center ? spare * 0.5 : (align == TextAlign.right ? spare : 0.0);
 }
 
 /// Lays out multi-line wrapped text when `softWrap` is true and the text exceeds `constraints.maxWidth`.
@@ -391,10 +403,11 @@ RenderNode _layoutWrappedText(
 ) {
   final width = (t) => _textMetrics(t, s, spacing, ctx).width;
   final lines = foldList(_wordsOf(data), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth));
-  final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, constraints));
-  final boxW = align == TextAlign.center || align == TextAlign.right || align == TextAlign.end
-      ? constraints.maxWidth
-      : _maxWidth(lineNodes);
+  // Each line is as wide as its own text, so that the room beside it can be shared out.
+  final loose = BoxConstraints(minWidth: 0.0, maxWidth: constraints.maxWidth, minHeight: 0.0, maxHeight: constraints.maxHeight);
+  final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, loose));
+  // A paragraph that wraps is as wide as it may be, as `TextPainter.layout` makes it.
+  final boxW = constraints.maxWidth;
   final placed = _stackLines(lineNodes, align, boxW, 0.0, 0, []);
   return RenderNode(
     widget: w,
@@ -806,7 +819,9 @@ class FlexProps {
   final MainAxisSize mainAxisSize;
   final CrossAxisAlignment crossAxisAlignment;
   final double spacing;
-  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment, {this.spacing = 0.0});
+  /// Its own direction; without one it takes the direction around it.
+  final TextDirection? textDirection;
+  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment, {this.spacing = 0.0, this.textDirection});
 }
 
 /// Children packed at the start of both axes, the flex as small as they are.
@@ -914,14 +929,21 @@ RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps f
   final extent = flex.mainAxisSize == MainAxisSize.max && limit < _unbounded ? limit : used;
   final size = constrainSize(constraints, flex.vertical ? Size(width: thick, height: extent) : Size(width: extent, height: thick));
   final free = (flex.vertical ? size.height : size.width) - used;
+  final placed = _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height);
+  final rtl = (flex.textDirection ?? ctx.textDirection) == TextDirection.rtl;
   return RenderNode(
     widget: w,
     kind: kind,
     size: size,
-    error: _flexError(children, flex, limit, size.width > 0.0 && size.height > 0.0 ? 0.0 - free : 0.0),
-    children: _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height),
+    error: _flexError(children, flex, limit, size.width > 0.0 && size.height > 0.0 ? 0.0 - free : 0.0, rtl),
+    children: rtl ? _mirrored(placed, size.width) : placed,
   );
 }
+
+/// `placed` as a right-to-left flex `width` wide has them: each child as far from the right edge as it was from the
+/// left, which turns a row's order round and swaps the start and end sides of a column, as `RenderFlex` does.
+List<RenderNode> _mirrored(List<RenderNode> placed, double width) =>
+    mapList(placed, (node) => _shiftNode(node, Offset(dx: width - node.size.width - 2.0 * node.offset.dx, dy: 0.0)));
 
 /// A main-axis limit this long or longer stands for Flutter's `double.infinity`.
 const double _unbounded = 100000.0;
@@ -931,11 +953,11 @@ const double _precisionErrorTolerance = 1e-10;
 
 /// What `RenderFlex` reports: a child told to fill endless room, or children `overflow` pixels too long (an empty flex
 /// paints nothing, so its overflow is never reported).
-String _flexError(List<Widget> children, FlexProps flex, double limit, double overflow) {
+String _flexError(List<Widget> children, FlexProps flex, double limit, double overflow, bool rtl) {
   final fills = foldList(children, false, (found, item) => found || _fillsRoom(item, flex));
   return limit >= _unbounded && fills
       ? _unboundedFlexMessage(flex.vertical)
-      : (overflow > _precisionErrorTolerance ? 'A RenderFlex overflowed by ${_formatPixels(overflow)} pixels on the ${flex.vertical ? 'bottom' : 'right'}.' : '');
+      : (overflow > _precisionErrorTolerance ? 'A RenderFlex overflowed by ${_formatPixels(overflow)} pixels on the ${flex.vertical ? 'bottom' : (rtl ? 'left' : 'right')}.' : '');
 }
 
 /// Whether `item` needs a bounded main axis in `flex`.
@@ -1496,7 +1518,7 @@ ThemeData _resolveTheme(ThemeData theme) => switch (theme.colorSchemeSeed) {
 /// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
 BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
   final resolved = _resolveTheme(theme);
-  return Element(resolved, ctx.viewportSize, measure: ctx.measure, textStyle: resolved.textTheme.bodyMedium, iconColor: ctx.iconColor);
+  return Element(resolved, ctx.viewportSize, measure: ctx.measure, textStyle: resolved.textTheme.bodyMedium, iconColor: ctx.iconColor, textDirection: ctx.textDirection);
 }
 
 /// Lay out any verbatim Flutter `Widget` under `ctx` and `constraints`.
@@ -1505,8 +1527,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
     InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
-    Text(data: final d, style: final s, textDirection: _, overflow: final of, textAlign: final ta, softWrap: final sw) =>
-      _layoutText(widget, d, s, of, ta, sw, ctx, constraints),
+    Text(data: final d, style: final s, textDirection: final td, overflow: final of, textAlign: final ta, softWrap: final sw) =>
+      _layoutText(widget, d, s, of, _physicalAlign(ta, td ?? ctx.textDirection), sw, ctx, constraints),
     SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, null, null, ctx, constraints),
     RichText(text: final ts, textAlign: final ta, textDirection: _, softWrap: _, overflow: _) =>
       _layoutRichText(widget, ts, ta, ctx, constraints),
@@ -1541,15 +1563,15 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Container(color: final c, padding: final p, margin: _, width: final w, height: final h, decoration: final d, alignment: final a, constraints: _, child: final ch) =>
       _layoutContainer(widget, 'Container', c, p, w, h, d, a, ch, ctx, constraints),
     DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, null, null, d, null, ch, ctx, constraints),
-    Directionality(textDirection: _, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, ctx, constraints)),
+    Directionality(textDirection: final direction, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, _withDirection(ctx, direction), constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
     SingleChildScrollView(child: final ch, controller: final ctrl) => _layoutScroll(widget, ch, ctrl, ctx, constraints),
-    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
-      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
-    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
-      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
-    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, clipBehavior: _, spacing: final sp, children: final cs) =>
-      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
+    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: final td, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp, textDirection: td), ctx, constraints),
+    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: final td, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp, textDirection: td), ctx, constraints),
+    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: final td, clipBehavior: _, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp, textDirection: td), ctx, constraints),
     Flexible(flex: _, fit: _, child: final ch) => _wrapChild(widget, 'Flexible', layoutWidget(ch, ctx, constraints)),
     Stack(alignment: final al, textDirection: _, fit: final sf, clipBehavior: _, children: final cs) =>
       _layoutStack(widget, al, sf, cs, ctx, constraints),
