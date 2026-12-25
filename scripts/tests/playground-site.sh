@@ -11,9 +11,14 @@ export PORT=${PORT:-8093}
     echo "Build the website first: scripts/website/build.sh target/website" >&2
     exit 1
 }
+if curl --silent --output /dev/null "http://127.0.0.1:$PORT/"; then
+    echo "Port $PORT already has a server: set PORT to a free one" >&2
+    exit 1
+fi
+"$repo/scripts/install-playwright.sh" "$repo/target/playwright"
 bash "$repo/scripts/website/serve.sh" &
 server=$!
 trap 'kill "$server"' EXIT
 curl --silent --show-error --fail --output /dev/null --retry 20 --retry-delay 1 --retry-connrefused \
     "http://127.0.0.1:$PORT/playground.html"
-bash "$repo/scripts/tests/playground.sh" "http://127.0.0.1:$PORT/playground.html"
+NODE_PATH="$repo/target/playwright/node_modules" bash "$repo/scripts/tests/playground.sh" "http://127.0.0.1:$PORT/playground.html"
