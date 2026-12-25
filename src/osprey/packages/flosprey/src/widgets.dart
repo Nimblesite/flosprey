@@ -328,6 +328,24 @@ abstract class Page<T> extends RouteSettings {
 class MediaQuery {
   /// Returns the viewport `Size` of the enclosing media query.
   static Size sizeOf(BuildContext context) => context.viewportSize;
+  /// The media the app is drawn on: its size, with nothing of the system over it.
+  static MediaQueryData of(BuildContext context) => MediaQueryData(size: context.viewportSize);
+}
+
+/// Information about a piece of media, ported from `packages/flutter/lib/src/widgets/media_query.dart`.
+class MediaQueryData {
+  final Size size;
+  final double devicePixelRatio;
+  final EdgeInsets padding;
+  final EdgeInsets viewInsets;
+  final EdgeInsets viewPadding;
+  const MediaQueryData({
+    this.size = const Size(0.0, 0.0),
+    this.devicePixelRatio = 1.0,
+    this.padding = EdgeInsets.zero,
+    this.viewInsets = EdgeInsets.zero,
+    this.viewPadding = EdgeInsets.zero,
+  });
 }
 
 /// Easing curve descriptor, ported from
@@ -521,7 +539,9 @@ abstract class BuildContext {
   final int? iconColor;
   /// The direction of text and of rows, as `Directionality.maybeOf(context)` gives it.
   final TextDirection? textDirection;
-  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor, this.textDirection});
+  /// The size of icons that name none, as `IconTheme.of(context).size` gives it.
+  final double? iconSize;
+  const BuildContext(this.theme, this.viewportSize, {this.mounted = true, this.widget, this.measure, this.textStyle, this.iconColor, this.textDirection, this.iconSize});
   /// Obtains the nearest ancestor inherited widget matching `typeName`.
   Widget? dependOnInheritedWidgetOfExactType(String typeName) {
     final _ = typeName;
@@ -550,7 +570,7 @@ BuildContext stateDefaultContext() => Element(ThemeData.light(), const Size(390.
 /// Instantiation of a `Widget` at a location in the tree, ported from
 /// `packages/flutter/lib/src/widgets/framework.dart`.
 class Element extends BuildContext {
-  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor, super.textDirection});
+  const Element(super.theme, super.viewportSize, {super.mounted = true, super.widget, super.measure, super.textStyle, super.iconColor, super.textDirection, super.iconSize});
 }
 
 /// Registers a restorable property with `RestorationMixin` (no-op shim).
@@ -582,9 +602,29 @@ abstract class RestorableProperty<T> {
 }
 
 /// Theme lookup matching Flutter's `Theme.of(context)`.
-class Theme {
+class Theme extends Widget {
+  final ThemeData data;
+  final Widget child;
+  const Theme({required this.data, required this.child});
   /// Returns the `ThemeData` from the closest enclosing `Theme` context.
   static ThemeData of(BuildContext context) => context.theme;
+}
+
+/// The colour and size of icons, ported from `packages/flutter/lib/src/widgets/icon_theme_data.dart`.
+class IconThemeData {
+  final int? color;
+  final double? size;
+  const IconThemeData({this.color, this.size});
+}
+
+/// The colour and size of the icons under it that name none, ported from
+/// `packages/flutter/lib/src/widgets/icon_theme.dart`.
+class IconTheme extends Widget {
+  final IconThemeData data;
+  final Widget child;
+  const IconTheme({required this.data, required this.child});
+  /// The icon theme around `context`, with `IconThemeData.fallback`'s black and 24.0 for what it leaves out.
+  static IconThemeData of(BuildContext context) => IconThemeData(color: context.iconColor ?? 0xFF000000, size: context.iconSize ?? 24.0);
 }
 
 /// Semantic icon descriptor matching Flutter's `IconData`.
@@ -1064,6 +1104,10 @@ class Directionality extends Widget {
   final TextDirection textDirection;
   final Widget child;
   const Directionality({required this.textDirection, required this.child});
+  /// The direction of text around `context`: left to right where nothing says otherwise.
+  static TextDirection of(BuildContext context) => context.textDirection ?? TextDirection.ltr;
+  /// The direction of text around `context`, if anything gives one.
+  static TextDirection? maybeOf(BuildContext context) => context.textDirection;
 }
 
 /// Insets its child to avoid operating system intrusions.

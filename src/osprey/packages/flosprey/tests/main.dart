@@ -48,6 +48,24 @@ class CounterApp extends StatelessWidget {
   }
 }
 
+/// What a widget is told by the context it is built in.
+class Ambient extends StatelessWidget {
+  const Ambient();
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = IconTheme.of(context);
+    final media = MediaQuery.of(context);
+    return Text('${Directionality.of(context)} given ${Directionality.maybeOf(context) != null} '
+        'icons ${icons.size} ${icons.color} media ${media.size.width}x${media.size.height} at ${media.devicePixelRatio} primary ${Theme.of(context).colorScheme.primary}', softWrap: false);
+  }
+}
+
+/// What `Ambient` says under `around`.
+_ambient(Widget Function(Widget) around) => _texts(runAppWithSize(around(const Ambient()), const Size(640.0, 480.0)).root);
+
+_texts(RenderNode node) => foldList(node.children, switch (node.text) { Some(value: final run) => run.text, null => '' }, (acc, c) => '$acc${_texts(c)}');
+
 /// A stateful app the tap journey drives through `runApp`.
 class TapCounter extends StatefulWidget {
   const TapCounter({super.key});
@@ -663,6 +681,15 @@ main() {
     print('unconstrained: ${pk(UnconstrainedBox(child: dot))}| ${pk(UnconstrainedBox(alignment: Alignment.bottomLeft, child: wideChild))}| ${_placedKind('UnconstrainedBox', Center(child: const UnconstrainedBox(child: dot)))}');
     print('fill: ${pk(Stack(children: [Positioned.fill(child: const Placeholder()), Positioned.fill(left: 10.0, bottom: 20.0, child: const Placeholder())]))}'
         '| ${pk(AnimatedOpacity(opacity: 0.25, duration: const Duration(milliseconds: 200), child: dot))}');
+    // A widget reads the direction, text style, icon theme, media and theme around it from its context.
+    print('ambient: ${_ambient((Widget child) => child)}');
+    print('ambient rtl: ${_ambient((Widget child) => Directionality(textDirection: TextDirection.rtl, child: child))}');
+    print('ambient icons: ${_ambient((Widget child) => IconTheme(data: const IconThemeData(color: 0xFF010203, size: 40.0), child: IconTheme(data: const IconThemeData(size: 12.0), child: child)))}');
+    print('ambient icon colour: ${_ambient((Widget child) => IconTheme(data: const IconThemeData(color: 0xFF010203, size: 40.0), child: child))}');
+    print('ambient theme: ${_ambient((Widget child) => Theme(data: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.red)), child: child))}');
+    print('ambient app: ${_ambient((Widget child) => MaterialApp(home: child))}');
+    print('icon sizes: ${_placedKind('Icon', Center(child: const Icon(Icons.add)))}| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add))))}'
+        '| ${_placedKind('Icon', Center(child: const IconTheme(data: IconThemeData(size: 40.0), child: Icon(Icons.add, size: 10.0))))}');
     // A flex lays each child out once: at twice per level, 40 levels would be a million million layouts.
     for (final depth in [1, 4, 40]) {
       print('nested $depth: ${_flexed(MainAxisAlignment.start, 0.0, true, [_nested(depth, false)])}');

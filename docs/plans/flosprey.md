@@ -38,6 +38,7 @@ The five example apps (`counter`, `calculator`, `stopwatch`, `todo`, `wonderous`
 - [ ] [FLUTTER-RENDERER-HOST] Android on the FerroUI host. Check: the four example apps run from `make`.
 - [ ] [FLUTTER-RENDERER-TEXT] Stock Flutter on Linux, Android and Windows rasterizes text with FreeType, lighter and placed up to 0.75 device pixels from its Core Text frames. Check: a second set of references drawn by Flutter on Linux, and a gate per platform.
 
+- [ ] `DefaultTextStyle.of(context)` is missing: it returns the widget, and a widget's own fields cannot be read from another package ([osprey#859](https://github.com/Nimblesite/osprey/issues/859)), so `DefaultTextStyle.of(context).style` would not compile in an app. `Theme.of`, `IconTheme.of`, `Directionality.of` and `MediaQuery.of` are in. Check: `flosprey/tests` prints the style it reads.
 - [ ] `BuildContext.measure`, `.textStyle` and `.iconColor` stand in for `DefaultTextStyle.of` and `IconTheme.of` until `InheritedWidget` is ported; `layoutRootMeasured` and `TextMeasurer` are the port's own names for the engine's paragraph metrics. Check: both lookups go through `InheritedWidget` and the three fields are gone.
 
 ## Direct port: apps on verbatim Flutter [FLUTTER-DIRECT-PORT]

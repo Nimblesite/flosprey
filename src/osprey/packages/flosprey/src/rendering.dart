@@ -306,17 +306,20 @@ RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints const
   };
 }
 
-/// `ctx` with `style` as the style of text that names none.
-BuildContext _withTextStyle(BuildContext ctx, TextStyle style) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: style, iconColor: ctx.iconColor, textDirection: ctx.textDirection);
+/// `ctx` with what is given in place of its own: the style of text that names none, the colour and size of icons
+/// that name none, and the direction of text and of rows.
+BuildContext _derived(BuildContext ctx, ThemeData theme, TextStyle? style, IconThemeData icons, TextDirection? direction) => Element(theme, ctx.viewportSize,
+    measure: ctx.measure, textStyle: style ?? ctx.textStyle, iconColor: icons.color ?? ctx.iconColor, iconSize: icons.size ?? ctx.iconSize, textDirection: direction ?? ctx.textDirection);
 
-/// `ctx` with `color` as the colour of icons that name none.
-BuildContext _withIconColor(BuildContext ctx, int color) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: color, textDirection: ctx.textDirection);
+/// `ctx` under an `IconTheme` of `icons`, which takes the place of the one around it: what it leaves out is not inherited.
+BuildContext _iconContext(BuildContext ctx, IconThemeData icons) => Element(ctx.theme, ctx.viewportSize,
+    measure: ctx.measure, textStyle: ctx.textStyle, iconColor: icons.color, iconSize: icons.size, textDirection: ctx.textDirection);
 
-/// `ctx` with `direction` as the direction of text and of rows.
-BuildContext _withDirection(BuildContext ctx, TextDirection direction) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: ctx.iconColor, textDirection: direction);
+BuildContext _withTextStyle(BuildContext ctx, TextStyle style) => _derived(ctx, ctx.theme, style, const IconThemeData(), null);
+
+BuildContext _withIconColor(BuildContext ctx, int color) => _derived(ctx, ctx.theme, null, IconThemeData(color: color), null);
+
+BuildContext _withDirection(BuildContext ctx, TextDirection direction) => _derived(ctx, ctx.theme, null, const IconThemeData(), direction);
 
 /// `style` with what it leaves unset taken from the default text style, as Flutter merges an inherited style.
 TextStyle _mergedStyle(TextStyle? style, BuildContext ctx) =>
@@ -696,7 +699,7 @@ RenderNode _layoutRichText(Widget w, TextSpan root, _TextProps props, BuildConte
 
 /// An icon is one glyph of the Material Icons font in a square line box, its baseline at the bottom.
 RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildContext ctx, BoxConstraints constraints) {
-  final dim = size ?? 24.0;
+  final dim = size ?? (ctx.iconSize ?? 24.0);
   return RenderNode(
     widget: w,
     kind: 'Icon',
@@ -1968,7 +1971,7 @@ ThemeData _resolveTheme(ThemeData theme) => switch (theme.colorSchemeSeed) {
 /// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
 BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
   final resolved = _resolveTheme(theme);
-  return Element(resolved, ctx.viewportSize, measure: ctx.measure, textStyle: resolved.textTheme.bodyMedium, iconColor: ctx.iconColor, textDirection: ctx.textDirection);
+  return _derived(ctx, resolved, resolved.textTheme.bodyMedium, const IconThemeData(), null);
 }
 
 /// Lay out any verbatim Flutter `Widget` under `ctx` and `constraints`.
@@ -2011,6 +2014,8 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _placeholderNode(widget, c, _limited(constraints, fw, fh)),
     LimitedBox(maxWidth: final mw, maxHeight: final mh, child: final ch) => _wrapChild(widget, 'LimitedBox', _layoutOptional(ch, ctx, _limited(constraints, mw, mh))),
     AspectRatio(aspectRatio: final ratio, child: final ch) => _layoutAspectRatio(widget, _aspectSize(ratio, constraints), ch, ctx),
+    Theme(data: final data, child: final ch) => _wrapChild(widget, 'Theme', layoutWidget(ch, _derived(ctx, _resolveTheme(data), null, const IconThemeData(), null), constraints)),
+    IconTheme(data: final data, child: final ch) => _wrapChild(widget, 'IconTheme', layoutWidget(ch, _iconContext(ctx, data), constraints)),
     InkWell(onTap: _, borderRadius: _, child: final ch) => _wrapChild(widget, 'InkWell', _layoutOptional(ch, ctx, constraints)),
     Tooltip(message: _, child: final ch) => _wrapChild(widget, 'Tooltip', _layoutOptional(ch, ctx, constraints)),
     LayoutBuilder(builder: final b) => _wrapChild(widget, 'LayoutBuilder', layoutWidget(b(ctx, constraints), ctx, constraints)),
