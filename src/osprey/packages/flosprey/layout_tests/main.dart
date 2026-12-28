@@ -124,8 +124,47 @@ _fittedLayers(Widget app) {
   return foldList(layers, '', (acc, layer) => '$acc$layer');
 }
 
+/// Count actual builder calls, including any rows discarded before painting.
+/// The stock counterpart is scripts/stock-flutter/listview-project/test/listview_test.dart.
+class _Rows {
+  int calls = 0;
+
+  Widget build(int index, double height) {
+    if (index != calls) {
+      print('unexpected index $index at $calls');
+    }
+    calls = satAdd(calls, 1);
+    return SizedBox(height: height);
+  }
+}
+
+void _measureList(String name, int count, double height, double Function(int) row, bool shrink) {
+  final rows = _Rows();
+  final list = ListView.builder(itemCount: count, shrinkWrap: shrink,
+      itemBuilder: (context, index) => rows.build(index, row(index)));
+  runAppWithSize(list, Size(300.0, height));
+  print('lazy $name: ${rows.calls}');
+}
+
+void _listCases() {
+  _measureList('fixed', 1000, 150.0, (i) => 50.0, false);
+  _measureList('partial', 1000, 151.0, (i) => 50.0, false);
+  _measureList('variable', 1000, 150.0, (i) => i % 2 == 0 ? 30.0 : 110.0, false);
+  _measureList('tall', 1000, 150.0, (i) => 500.0, false);
+  _measureList('short', 2, 150.0, (i) => 50.0, false);
+  _measureList('empty', 0, 150.0, (i) => 50.0, false);
+  _measureList('zero', 5, 150.0, (i) => 0.0, false);
+  _measureList('shrink', 1000, 150.0, (i) => 50.0, true);
+  // An unbounded shrink-wrapped list needs every row. The second starts at the first one's bottom.
+  final short = ListView.builder(itemCount: 2, shrinkWrap: true, itemBuilder: (context, index) =>
+      SizedBox(height: index == 0 ? 30.0 : 80.0, child: const Placeholder()));
+  final root = runAppWithSize(Column(children: [short]), const Size(300.0, 150.0)).root;
+  print('row boxes: ${_kindBoxes('ListView', root, 0.0, 0.0)}| ${_kindBoxes('Placeholder', root, 0.0, 0.0)}|');
+}
+
 main() {
   withEstimatedText(() {
+    _listCases();
     // A spacer takes the room left in a row, in proportion to its flex.
     const mark = SizedBox(width: 50.0, height: 50.0, child: Placeholder());
     print('spacer: ${_placedKind('Placeholder', Row(children: const [mark, Spacer(), mark]))}| ${_placedKind('Placeholder', Row(children: const [mark, Spacer(flex: 3), mark, Spacer(), mark]))}| ${_placedKind('Placeholder', Column(children: const [Spacer(), mark]))}');

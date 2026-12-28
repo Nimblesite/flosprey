@@ -59,7 +59,7 @@
 
 <p>To work on this repository from your phone or the web, set up its Claude cloud environment once: <a href="CLOUD-SETUP.md">CLOUD-SETUP.md</a>.</p>
 
-> ⚠️ **Every Make target runs Osprey, except the six <code>_stock-flutter-*</code> ones.** Those run the stock Flutter SDK, quarantined in [scripts/stock-flutter/](scripts/stock-flutter/), only to draw and test the reference the port is compared against. Nothing they run is Osprey.
+> ⚠️ **Every Make target runs Osprey, except the seven <code>_stock-flutter-*</code> ones.** Those run the stock Flutter SDK, quarantined in [scripts/stock-flutter/](scripts/stock-flutter/), only to draw and test the reference the port is compared against. Nothing they run is Osprey.
 
 <p>GitHub CI runs in three cached phases: Phase 1 builds/caches the verified toolchain, FerroUI's C ABI and the native host and runs static analysis and lints; Phase 2 runs golden suites with coverage, upstream suites, the FerroUI fidelity gate on macOS and its Stock Flutter reference frames, which are redrawn only when their inputs change, in parallel; Phase 3 gates merged line coverage against <code>scripts/coverage-thresholds.json</code>. A check in the ledger must still fail; once it passes, CI stays red until its line is deleted, so the list only shrinks.</p>
 
