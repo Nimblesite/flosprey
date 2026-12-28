@@ -33,8 +33,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    # A cold FerroUI C ABI cache compiles FerroUI and Skia, over 15 min, once per pin in scripts/ferroui-capi-version.
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,15 +53,15 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/osprey/ferroui-capi
-          key: ferroui-capi-${{ runner.os }}-${{ hashFiles('scripts/ferroui-capi-version', 'scripts/fetch-ferroui-capi.sh') }}
+          key: ferroui-capi-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ferroui-capi-version', 'scripts/ferroui-capi-macos.sha256', 'scripts/fetch-ferroui-capi.sh', 'scripts/fetch-verified.sh') }}
       - name: Fetch and verify compiler and registry packages
         run: make _setup
       - name: Warm deslop binary cache on Linux
         if: runner.os == 'Linux'
         run: scripts/install-deslop.sh target/bin
-      - name: Build FerroUI's C ABI library on a cache miss
-        if: runner.os == 'macOS' && steps.capi.outputs.cache-hit != 'true'
-        run: scripts/fetch-ferroui-capi.sh >/dev/null
+      - name: Verify the prebuilt FerroUI kit and test cache and checksum handling
+        if: runner.os == 'macOS'
+        run: bash scripts/tests/ferroui-kit.sh
       - name: Save FerroUI's C ABI library
         if: runner.os == 'macOS' && steps.capi.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
