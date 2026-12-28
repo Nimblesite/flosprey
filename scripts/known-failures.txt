@@ -6,7 +6,7 @@ check src/osprey/packages/flosprey                     # osprey#716, osprey#861,
 check src/osprey/packages/flosprey/tests               # osprey#861: for-in without an annotation [warnings: redundant-annotation]
 check src/osprey/packages/flosprey_test                # osprey#716, osprey#861, and port: missing docs and `# Examples` [warnings: redundant-annotation, undocumented-export, unexampled-export]
 check src/osprey/packages/flosprey_test/tests          # port and osprey#863: the upstream suites below, compiled together [error: cascade writes to fields without a declared setter is not supported yet]
-check src/osprey/packages/go_router                    # osprey#716, and port: missing `# Examples` [warnings: undocumented-export, unexampled-export]
+check src/osprey/packages/go_router                    # osprey#716: private _stack exported, plus missing docs in dependencies [warnings: undocumented-export, unexampled-export]
 check src/osprey/packages/material_color_utilities     # osprey#716, osprey#861, and port: missing docs and `# Examples` [warnings: redundant-annotation, undocumented-export, unexampled-export]
 check src/osprey/packages/url_launcher                 # osprey#716, and port: missing `# Examples` [warnings: undocumented-export, unexampled-export]
 check src/osprey/packages/window_size                  # osprey#716, and port: missing `# Examples` [warnings: undocumented-export, unexampled-export]

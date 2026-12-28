@@ -140,6 +140,16 @@ class GoError extends Error {
   /// The error message.
   final String message;
 
+  /// Formats the message with the `GoError` prefix.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// print(GoError('There is nothing to pop').toString());
+  /// ```
+  /// ```output
+  /// GoError: There is nothing to pop
+  /// ```
   @override
   String toString() => 'GoError: $message';
 }
@@ -159,12 +169,25 @@ class InheritedGoRouter extends InheritedWidget {
 /// The route configuration and the navigation stack of an app, ported from
 /// `go_router-16.3.0/lib/src/router.dart`. It holds where the app is: `go`, `push` and `pop` move it.
 class GoRouter {
+  /// Location shown before the first navigation. Defaults to `/`.
   final String initialLocation;
+
+  /// Route tree searched by `resolve` and `stateFor`.
   final List<RouteBase> routes;
+
+  /// Optional redirect callback. This port stores it but does not invoke it yet.
   final GoRouterRedirect? redirect;
+
+  /// Configured maximum number of redirects. Defaults to five.
   final int redirectLimit;
+
+  /// Optional refresh source. This port does not subscribe to it yet.
   final Object? refreshListenable;
+
+  /// Optional key supplied for the navigator.
   final Key? navigatorKey;
+
+  /// Requested diagnostic logging setting. This port stores the flag only.
   final bool debugLogDiagnostics;
 
   /// The locations on the navigation stack, the current one last. Empty until the router is first moved, when it is
@@ -181,7 +204,21 @@ class GoRouter {
     this.debugLogDiagnostics = false,
   }) : _history = [];
 
-  /// Find the current GoRouter in the widget tree.
+  /// Finds the router above `context`. Throws `FlutterError` if none exists.
+  /// Use `maybeOf` when a router is optional.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// try {
+  ///   GoRouter.of(stateDefaultContext());
+  /// } catch (_) {
+  ///   print('No router in this context');
+  /// }
+  /// ```
+  /// ```output
+  /// No router in this context
+  /// ```
   static GoRouter of(BuildContext context) {
     final router = maybeOf(context);
     if (router == null) {
@@ -190,7 +227,16 @@ class GoRouter {
     return router;
   }
 
-  /// The current GoRouter in the widget tree, if any.
+  /// Returns the inherited router, or `null` outside a router subtree.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// print(GoRouter.maybeOf(stateDefaultContext()) == null);
+  /// ```
+  /// ```output
+  /// true
+  /// ```
   static GoRouter? maybeOf(BuildContext context) {
     final inherited = context.dependOnInheritedWidgetOfExactType<InheritedGoRouter>();
     if (inherited != null) {
@@ -202,26 +248,85 @@ class GoRouter {
   /// The navigation stack: `initialLocation` alone until the router is first moved.
   List<String> _stack() => length(_history) == 0 ? [initialLocation] : _history;
 
-  /// Current active location at the top of the navigation stack.
+  /// Returns the top location, starting at `initialLocation`.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(initialLocation: '/books', routes: const []);
+  /// print(router.currentLocation());
+  /// ```
+  /// ```output
+  /// /books
+  /// ```
   String currentLocation() => _stack().last;
 
-  /// Navigate to a URI location, replacing the navigation stack.
+  /// Replaces the entire stack with the normalized location.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(routes: const []);
+  /// router.push('/books');
+  /// router.go('/sign-in');
+  /// print(router.currentLocation());
+  /// print(router.canPop());
+  /// ```
+  /// ```output
+  /// /sign-in
+  /// false
+  /// ```
   void go(String location) {
     _history = [_canonicalOrRoot(location)];
   }
 
-  /// Push a URI location onto the page stack.
+  /// Adds a location above the current one so `pop` can return to it.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(routes: const []);
+  /// router.push('/books');
+  /// print(router.currentLocation());
+  /// print(router.canPop());
+  /// ```
+  /// ```output
+  /// /books
+  /// true
+  /// ```
   void push(String location) {
     _history = listAppend(_stack(), _canonicalOrRoot(location));
   }
 
-  /// Returns `true` if there is at least two or more route can be pop.
+  /// Whether another location remains below the current one.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(routes: const []);
+  /// print(router.canPop());
+  /// router.push('/books');
+  /// print(router.canPop());
+  /// ```
+  /// ```output
+  /// false
+  /// true
+  /// ```
   bool canPop() => length(_history) > 1;
 
-  /// Pop the top-most route off the current screen.
+  /// Returns to the previous location. Throws `GoError` if only one remains.
   ///
-  /// If the top-most route is a pop up or dialog, this method pops it instead
-  /// of any GoRoute under it.
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(routes: const []);
+  /// router.push('/books');
+  /// router.pop();
+  /// print(router.currentLocation());
+  /// ```
+  /// ```output
+  /// /
+  /// ```
   void pop() {
     if (!canPop()) {
       throw GoError('There is nothing to pop');
@@ -229,8 +334,22 @@ class GoRouter {
     _history = _dropLast(_history, satSub(length(_history), 1), 0, []);
   }
 
-  /// Resolve `location` against this router's route tree (including nested
-  /// `ShellRoute` and `GoRoute` sub-routes).
+  /// Matches a location against the route tree without navigating.
+  /// The result contains the matched pattern or an error for an empty or unknown location.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(routes: [GoRoute(path: '/books/:id')]);
+  /// final pattern = switch (router.resolve('/books/42')) {
+  ///   Success(value: final route) => route.fullPath,
+  ///   Error(message: final message) => message,
+  /// };
+  /// print(pattern);
+  /// ```
+  /// ```output
+  /// /books/:id
+  /// ```
   Result<ResolvedRoute, String> resolve(String location) {
     return switch (canonicalUri(location)) {
       Error(message: final msg) => Error(message: msg),
@@ -241,7 +360,22 @@ class GoRouter {
     };
   }
 
-  /// Build a `GoRouterState` for `location` after resolving its route and path parameters.
+  /// Builds state for a location without changing the stack. The state pairs
+  /// `matchedLocation` with the route pattern and its captured parameters.
+  ///
+  /// # Examples
+  ///
+  /// ```osprey
+  /// final router = GoRouter(routes: [GoRoute(path: '/books/:id')]);
+  /// final location = switch (router.stateFor('/books/42')) {
+  ///   Success(value: final state) => state.matchedLocation,
+  ///   Error(message: final message) => message,
+  /// };
+  /// print(location);
+  /// ```
+  /// ```output
+  /// /books/42
+  /// ```
   Result<GoRouterState, String> stateFor(String location) {
     return switch (this.resolve(location)) {
       Error(message: final msg) => Error(message: msg),
