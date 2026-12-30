@@ -52,9 +52,10 @@ jobs:
             *) echo "::error::$COMMIT is not on main (compare status: $cmp)"; exit 1 ;;
           esac
           ci_ok() {
-            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$1&status=completed" -q '[.workflow_runs[].conclusion] | index("success")')" != null ]
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$1&status=completed&event=$2" -q '[.workflow_runs[].conclusion] | index("success")')" != null ]
           }
-          if ci_ok "$COMMIT"; then
+          # A pull request's run tests its merge with main, so for $COMMIT itself only main's own run counts.
+          if ci_ok "$COMMIT" push; then
             echo "CI passed directly on $COMMIT"
             exit 0
           fi
@@ -62,7 +63,7 @@ jobs:
             -q ".[] | select(.merged_at != null and .merge_commit_sha == \"$COMMIT\" and .base.ref == \"main\") | .head.sha" | head -n 1)
           # The PR's CI speaks for this commit only when both hold the same files: main had not moved under the PR.
           tree() { gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" -q .tree.sha; }
-          if [ -n "$pr_head" ] && ci_ok "$pr_head" && [ "$(tree "$COMMIT")" = "$(tree "$pr_head")" ]; then
+          if [ -n "$pr_head" ] && ci_ok "$pr_head" pull_request && [ "$(tree "$COMMIT")" = "$(tree "$pr_head")" ]; then
             echo "CI passed on squash-merged PR head $pr_head for $COMMIT"
             exit 0
           fi

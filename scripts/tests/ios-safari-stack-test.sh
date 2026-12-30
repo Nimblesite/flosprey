@@ -8,8 +8,8 @@ site=${1:-"$repo/target/website"}
 jsc="/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
 
 if [ ! -x "$jsc" ]; then
-    echo "ios-safari-stack-test: skipped (Apple JavaScriptCore jsc not present on this OS)"
-    exit 0
+    echo "ios-safari-stack-test: needs macOS: there is no $jsc here" >&2
+    exit 1
 fi
 
 for req in "$site/wasm/compiler/osprey-browser.wasm" "$site/wasm/compiler/osprey_runtime_wasm_arc.wasm" \
