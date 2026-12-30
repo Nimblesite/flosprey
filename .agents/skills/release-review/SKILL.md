@@ -11,7 +11,7 @@ Assume the release is broken and prove where. A clean verdict needs evidence for
 
 1. 📊 `git fetch --tags && git diff <last tag>...HEAD --stat`. Read **every** changed file beside its old version, riskiest first: `src/osprey/hosts/`, `rendering.dart`, `widgets.dart`, `scripts/test.py`, `.github/workflows/`, goldens. ❌ sampling
 2. 🔒 Memory safety first: GC against ARC, the C host (bounds, bitmap formats, lost captures), no panic or silent fallback ([FAILURE-EXPLICIT])
-3. 🚨 Every removed guard, error path, default or `Result` is guilty until proven safe. A public API that no longer matches the Flutter SDK's is a finding
+3. 🚨 Every removed guard, error path, default or `Result` is a suspect until a run shows it safe. A public API that no longer matches the Flutter SDK's is a finding
 4. 🧪 Weakened proof is a regression: deleted, skipped or hollow tests, dropped assertions, a golden loosened or recorded from our own output, a line added to `scripts/known-failures.txt` or `scripts/proof-guard/allow.txt`, a lowered `coverage-thresholds.json`, raised timeouts, new `if:` skips
 5. 📜 Licences: vendored files byte-identical, notices kept, no wording that implies Flutter or Google endorses this
 6. ⚔️ **Attack every behaviour change** with a repro (empty, huge, unicode, right-to-left, unbounded, off by one) and run it, beside the last release where behaviour should match. ❌ full CI

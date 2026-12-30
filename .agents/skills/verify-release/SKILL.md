@@ -54,7 +54,7 @@ Candidates: every open issue, plus those named in PRs and commits since the prev
 - ✅ `gh issue close <n> --reason completed` only when every step passed
 - 🔴 Keep it open; add `regression` if it was said to be fixed
 - ❌ closing by PR keyword, without evidence, or from a branch build
-- 🧹 Tick or remove what the release proved in `docs/plans/`
+- 🧹 Tick or remove in `docs/plans/` what passed on the release
 
 ## 5. Clean up
 
