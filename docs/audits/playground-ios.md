@@ -21,9 +21,9 @@ The candidate has v0.51.2's compiler, and `_FlexShare` keeps the flex factors as
 
 | Playground revision | SHA-256 of 20-file manifest | SHA-256 of osprey-browser.wasm |
 | --- | --- | --- |
-| `49e1905b7a6c39bc` | `11e5c2d08040310d1ed77caa60e3ae1cb7b1e6e9d974ab27459105046cdfa32f` | `46aff46eb95ae2107e7596201afe52f35f105c8c31a3107b35269097c2041637` |
+| `fb08c6ecea571215` | `d176723b5dfc5d714b9a514d49c9e4d5717887ab3197fd91c73701f32dfc6075` | `46aff46eb95ae2107e7596201afe52f35f105c8c31a3107b35269097c2041637` |
 
-The site was built from Flosprey `b297591` and served over local HTTP. No physical iPhone was used.
+The site was built from Flosprey `2cc453d` and served over local HTTP. No physical iPhone was used.
 
 ## 21 December 2026 · the first regression
 
