@@ -7,6 +7,19 @@
 /// Flutter painting and geometry primitives: colors, offsets, sizes, insets,
 /// typography and box constraints ([FLAVOR-DART-FLUTTER-PAINTING]).
 
+bool isHanCodePoint(int point) => (point >= 0x2E80 && point <= 0x9FFF) ||
+  (point >= 0xF900 && point <= 0xFAFF) || (point >= 0x20000 && point <= 0x323AF);
+
+bool hasHanText(String text) => _containsHan(text, 0, byteLength(text));
+
+bool _containsHan(String text, int offset, int end) {
+  if (offset >= end) return false;
+  return switch (codePointAt(text, offset)) {
+    Success(value: final point) => isHanCodePoint(point) || _containsHan(text, satAdd(offset, 1), end),
+    Error(message: _) => _containsHan(text, satAdd(offset, 1), end),
+  };
+}
+
 /// Packed ARGB color value (`0xAARRGGBB`), matching Flutter's `Color`.
 class Color {
   final int value;

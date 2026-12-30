@@ -358,7 +358,7 @@ List<String> _wordsOf(String data) => switch (split(data, ' ')) {
 };
 
 /// Appends `word` onto the last line of `lines` if it fits in `maxWidth`, else starts a new line.
-List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
+List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth, String separator) {
   final count = listLength(lines);
   if (count == 0) {
     return [word];
@@ -367,11 +367,38 @@ List<String> _wrapWord(List<String> lines, String word, double Function(String) 
     Success(value: final l) => l,
     Error(message: _) => '',
   };
-  final joined = length(last) == 0 ? word : '$last $word';
+  final joined = length(last) == 0 ? word : '$last$separator$word';
   if (width(joined) <= maxWidth) {
     return listAppend(listTake(lines, satSub(count, 1)), joined);
   }
   return listAppend(lines, word);
+}
+
+// Break between Han characters, at spaces, and around Latin runs. Keep closing
+// punctuation with its preceding character and opening punctuation with its following character.
+bool _hanBoundary(int left, int right) {
+  final closes = right == 0x3001 || right == 0x3002 || right == 0xFF0C || right == 0xFF1B ||
+    right == 0xFF1A || right == 0xFF01 || right == 0xFF1F || right == 0xFF09 || right == 0x201D;
+  final opens = left == 0xFF08 || left == 0x201C;
+  return !closes && !opens && right != 32 && (left == 32 || isHanCodePoint(left) || isHanCodePoint(right));
+}
+
+int _utf8ScalarLength(int point) => point < 0x80 ? 1 : (point < 0x800 ? 2 : (point < 0x10000 ? 3 : 4));
+
+List<String> _hanUnits(String text, int end, int at, int start, int previous, List<String> units) {
+  if (at >= end) return listAppend(units, text.substring(start, end));
+  return switch (codePointAt(text, at)) {
+    Success(value: final point) => at > start && _hanBoundary(previous, point)
+      ? _hanUnits(text, end, satAdd(at, _utf8ScalarLength(point)), at, point, listAppend(units, text.substring(start, at)))
+      : _hanUnits(text, end, satAdd(at, _utf8ScalarLength(point)), start, point, units),
+    Error(message: _) => _hanUnits(text, end, satAdd(at, 1), start, previous, units),
+  };
+}
+
+List<String> _textLines(String text, double Function(String) width, double maxWidth) {
+  final han = hasHanText(text);
+  final units = han ? _hanUnits(text, byteLength(text), 0, 0, 0, []) : _wordsOf(text);
+  return foldList(units, <String>[], (acc, word) => _wrapWord(acc, word, width, maxWidth, han ? '' : ' '));
 }
 
 /// Horizontal inset for a wrapped line of width `lineW` inside `boxW` under `align`.
@@ -396,7 +423,7 @@ RenderNode _layoutWrappedText(
   BoxConstraints constraints,
 ) {
   final width = (String t) => _textMetrics(t, s, spacing, ctx).width;
-  final lines = foldList(_wordsOf(data), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth));
+  final lines = _textLines(data, width, constraints.maxWidth);
   final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, constraints));
   final boxW = align == TextAlign.center || align == TextAlign.right || align == TextAlign.end
       ? constraints.maxWidth
