@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Paragraph string string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Scroll float string string | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
+type Step = Check string int string | Expect List<string> List<string> string | Paragraph string string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Scroll float string string | Below float string string | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
 
 type Probe =
     probeKind : int
@@ -191,6 +191,17 @@ scroll (st, dy, label, step) =
             satAdd (st.fails, 1)
     RunState(snap = second.snap, fails = fails)
 
+// `label` is painted under the phone's status bar, whose `inset` points at the top take no touches.
+below (st, inset, label, step) =
+    shown = runFrame (st.snap, false, 0.0, 0.0)
+    at = offsetOf (shown.ops, label) ?: -1.0
+    fails = match at >= inset
+        true => st.fails
+        false =>
+            _ = print "FAIL [${step}]: '${label}' at ${at} is not below ${inset}"
+            satAdd (st.fails, 1)
+    RunState(snap = shown.snap, fails = fails)
+
 keyboard (st, text, key) = App::AppState_scope (\() =>
     _ = App::AppState_restore st.snap
     handle Errors::DartThrow
@@ -220,6 +231,7 @@ runStep (st, step) = match step
     TapAt x y name => tapHit (st, At x y, name)
     Swipe dx dy => swipe (st, dx, dy)
     Scroll dy label name => scroll (st, dy, label, name)
+    Below inset label name => below (st, inset, label, name)
     DragAt x y dx dy moving => dragAt (st, x, y, dx, dy, moving)
     TypeText text => keyboard (st, text, "")
     Key name => keyboard (st, "", name)
