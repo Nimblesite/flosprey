@@ -1155,14 +1155,15 @@ BoxConstraints _allocatedFlexBox(FlexProps flex, BoxConstraints base, double sha
       : BoxConstraints(minWidth: minMain, maxWidth: share, minHeight: base.minHeight, maxHeight: base.maxHeight);
 }
 
-/// What the children of one flex share: the box of a fixed child, the room the flexible ones divide by `totalFlex`,
-/// and the fixed children as already laid out, in order.
+/// What the children of one flex share: the box of a fixed child, the room the flexible ones divide by `totalFlex`, the
+/// flex factor of every child and the fixed children as already laid out, both in order.
 class _FlexShare {
   final BoxConstraints base;
   final double free;
   final int totalFlex;
+  final List<int> factors;
   final List<RenderNode> fixed;
-  const _FlexShare(this.base, this.free, this.totalFlex, this.fixed);
+  const _FlexShare(this.base, this.free, this.totalFlex, this.factors, this.fixed);
 }
 
 List<RenderNode> _layoutFlexChildren(
@@ -1182,7 +1183,7 @@ List<RenderNode> _layoutFlexChildren(
   // As `RenderFlex` does, lay each fixed child out once, then give the flexible ones what is left.
   final fixed = foldList(children, <RenderNode>[], (laid, item) => _childFlexFactor(item) > 0 ? laid : listAppend(laid, layoutWidget(item, ctx, base)));
   final free = _max0(limit - (flex.vertical ? _sumHeight(fixed) : _sumWidth(fixed)) - gaps);
-  return _placeFlexChildren(children, flex, ctx, _FlexShare(base: base, free: free, totalFlex: totalFlex, fixed: fixed), 0.0, []);
+  return _placeFlexChildren(children, flex, ctx, _FlexShare(base: base, free: free, totalFlex: totalFlex, factors: mapList(children, _childFlexFactor), fixed: fixed), 0.0, []);
 }
 
 /// The children of a flex in order, each fixed child as `share` holds it and each flexible one laid out in its part of
@@ -1190,17 +1191,19 @@ List<RenderNode> _layoutFlexChildren(
 List<RenderNode> _placeFlexChildren(List<Widget> items, FlexProps flex, BuildContext ctx, _FlexShare share, double cursor, List<RenderNode> acc) {
   return switch (listGet(items, listLength(acc))) {
     Error(message: _) => acc,
-    Success(value: final item) => _placeOneFlex(items, flex, ctx, share, cursor, acc, _flexChild(items, item, flex, ctx, share, listLength(acc))),
+    Success(value: final item) => _placeOneFlex(items, flex, ctx, share, cursor, acc, _flexChild(item, flex, ctx, share, listLength(acc))),
   };
 }
 
-/// The node of `item`, the child at `index` of `items`.
-RenderNode _flexChild(List<Widget> items, Widget item, FlexProps flex, BuildContext ctx, _FlexShare share, int index) {
+/// The node of `item`, the child at `index` of its flex.
+RenderNode _flexChild(Widget item, FlexProps flex, BuildContext ctx, _FlexShare share, int index) {
   final f = _childFlexFactor(item);
   if (f > 0) {
     return layoutWidget(item, ctx, _allocatedFlexBox(flex, share.base, share.free * toFloat(f) / toFloat(share.totalFlex), _childFlexTight(item)));
   }
-  final fixedBefore = foldList(listTake(items, index), 0, (count, earlier) => _childFlexFactor(earlier) > 0 ? count : satAdd(count, 1));
+  // Counted from the factors: a sub-list of widgets makes the browser compiler copy every kind of widget, deeper than
+  // an iPhone's worker stack ([WEB-FLAVORS-IOS]).
+  final fixedBefore = foldList(listTake(share.factors, index), 0, (count, int factor) => factor > 0 ? count : satAdd(count, 1));
   return switch (listGet(share.fixed, fixedBefore)) {
     Success(value: final laid) => laid,
     Error(message: _) => layoutWidget(item, ctx, share.base),
