@@ -432,33 +432,36 @@ TextAlign _physicalAlign(TextAlign? align, TextDirection? direction) {
   };
 }
 
-// Break between Han characters, at spaces, and around Latin runs. Keep closing
-// punctuation with its preceding character and opening punctuation with its following character.
+/// Whether `point` is one of the paired brackets U+3008 to U+301B, where each opening one is even: 《》「」『』【】.
+bool _isHanBracket(int point) => (point >= 0x3008 && point <= 0x3011) || (point >= 0x3014 && point <= 0x301B);
+
+/// Whether a line may break in a word between `left` and `right`: beside a Han character, but never before closing
+/// punctuation or after opening punctuation.
 bool _hanBoundary(int left, int right) {
-  final closes = right == 0x3001 || right == 0x3002 || right == 0xFF0C || right == 0xFF1B ||
-    right == 0xFF1A || right == 0xFF01 || right == 0xFF1F || right == 0xFF09 || right == 0x201D;
-  final opens = left == 0xFF08 || left == 0x201C;
-  return !closes && !opens && right != 32 && (left == 32 || isHanCodePoint(left) || isHanCodePoint(right));
+  final closes = right == 0x3001 || right == 0x3002 || right == 0xFF0C || right == 0xFF1B || right == 0xFF1A ||
+    right == 0xFF01 || right == 0xFF1F || right == 0xFF09 || right == 0x201D || (_isHanBracket(right) && right % 2 == 1);
+  final opens = left == 0xFF08 || left == 0x201C || (_isHanBracket(left) && left % 2 == 0);
+  return !closes && !opens && (isHanCodePoint(left) || isHanCodePoint(right));
 }
 
-/// `text` from byte `at` on as the pieces a line may break between; the piece being read starts at byte `start`.
-List<String> _hanUnits(String text, int at, int start, int previous, List<String> units) {
-  if (at >= length(text)) return listAppend(units, _bytes(text, start, length(text)));
-  final next = _charAfter(text, at);
-  return switch (codePointAt(text, at)) {
+/// `lines` and then `word`, whose Han characters may each go to the next line. The character read is at byte `at`, the
+/// one before it is `previous`, and the piece being read starts at byte `start`.
+List<String> _wrapUnits(List<String> lines, String word, int at, int start, int previous, double Function(String) width, double maxWidth) {
+  final separator = start == 0 ? ' ' : '';
+  if (at >= length(word)) return _wrapWord(lines, _bytes(word, start, length(word)), width, maxWidth, separator);
+  final next = _charAfter(word, at);
+  return switch (codePointAt(word, at)) {
     Success(value: final point) => at > start && _hanBoundary(previous, point)
-      ? _hanUnits(text, next, at, point, listAppend(units, _bytes(text, start, at)))
-      : _hanUnits(text, next, start, point, units),
-    Error(message: _) => _hanUnits(text, next, start, previous, units),
+      ? _wrapUnits(_wrapWord(lines, _bytes(word, start, at), width, maxWidth, separator), word, next, at, point, width, maxWidth)
+      : _wrapUnits(lines, word, next, start, point, width, maxWidth),
+    Error(message: _) => _wrapUnits(lines, word, next, start, previous, width, maxWidth),
   };
 }
 
-/// `text` wrapped at `maxWidth`: between Han characters when it has any, and otherwise at its spaces.
-List<String> _textLines(String text, double Function(String) width, double maxWidth) {
-  final han = hasHanText(text);
-  final units = han ? _hanUnits(text, 0, 0, 0, []) : _wordsOf(text);
-  return foldList(units, <String>[], (acc, word) => _wrapWord(acc, word, width, maxWidth, han ? '' : ' '));
-}
+/// `text` wrapped at `maxWidth`, at its spaces and between its Han characters. A line does not keep the space it is
+/// broken at.
+List<String> _textLines(String text, double Function(String) width, double maxWidth) =>
+    foldList(_wordsOf(text), <String>[], (acc, word) => _wrapUnits(acc, word, 0, 0, 0, width, maxWidth));
 
 /// Horizontal inset for a wrapped line of width `lineW` inside `boxW` under `align`.
 double _alignLineX(TextAlign? align, double boxW, double lineW) {
