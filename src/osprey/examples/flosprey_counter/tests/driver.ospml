@@ -15,7 +15,7 @@ import flutter_app::App
 
 type Hit = NoHit | At float float
 
-type Step = Check string int string | Expect List<string> List<string> string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Scroll float string string | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
+type Step = Check string int string | Expect List<string> List<string> string | Paragraph string string | Tap string string | Taps List<string> string | Fab string | TapAt float float string | Swipe float float | Scroll float string string | DragAt float float float float bool | Asset string string | Page string string | Tick int bool string bool | TypeText string | Key string
 
 type Probe =
     probeKind : int
@@ -30,6 +30,8 @@ type Frame =
 type RunState =
     snap : App::AppState_Snapshot
     fails : int
+
+type ParagraphProgress = ParagraphProgress(rest : string, rows : int, lastY : float)
 
 plainProbe (x, y) = Probe(probeKind = 0, probeText = "", probeX = x, probeY = y)
 
@@ -122,6 +124,22 @@ expectMany (st, present, absent, step) =
     shownOnce = tally (shown.ops, present, 1, st.fails, step)
     RunState(snap = shown.snap, fails = tally (shown.ops, absent, 0, shownOnce, step))
 
+paragraph (st, text, name) =
+    shown = runFrame (st.snap, false, 0.0, 0.0)
+    progress = foldList (extract shown.ops, ParagraphProgress(rest = text, rows = 0, lastY = 0.0), paragraphPart)
+    failures = match progress.rest == "" && progress.rows > 1
+        true => st.fails
+        false =>
+            _ = print "FAIL [${name}]: paragraph painted across ${progress.rows} rows, ${length progress.rest} bytes missing"
+            satAdd (st.fails, 1)
+    RunState(snap = shown.snap, fails = failures)
+
+paragraphPart (cur, p) =
+    match p.probeKind == 1 && p.probeText != "" && startsWith (cur.rest, p.probeText) && (cur.rows == 0 || p.probeY > cur.lastY)
+        true => ParagraphProgress(rest = substring (cur.rest, length p.probeText, length cur.rest) ?: cur.rest,
+            rows = satAdd (cur.rows, 1), lastY = p.probeY)
+        false => cur
+
 motionFrame (ms, x, y, dx, dy, moving) =
     failed = flosprey_display_list::Frame(ops = [], scheduled = false, textFocus = false)
     handle Errors::DartThrow
@@ -195,6 +213,7 @@ expectAsset (st, asset, step) =
 runStep (st, step) = match step
     Check label expected name => expectText (st, label, expected, name)
     Expect present absent name => expectMany (st, present, absent, name)
+    Paragraph text name => paragraph (st, text, name)
     Tap label name => tapLabel (st, label, name)
     Taps labels name => foldList (labels, st, \(acc, label) => tapLabel (acc, label, name))
     Fab name => tapFab (st, name)

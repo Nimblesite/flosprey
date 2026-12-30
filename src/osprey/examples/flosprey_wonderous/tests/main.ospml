@@ -211,6 +211,8 @@ switchLanguage () = flutter_tap_tests::runJourney ("Wonderous native language sw
     flutter_tap_tests::Swipe 0.0 -150.0,
     flutter_tap_tests::Tap "信息和历史" "open the translated Giza story",
     flutter_tap_tests::Expect ["吉薩金字塔", "历史与细节"] [factsAndHistory] "translated editorial header",
+    flutter_tap_tests::Swipe 0.0 -1040.0,
+    flutter_tap_tests::Paragraph "吉萨金字塔群，又名吉萨墓地，位于埃及大开罗地区的吉萨高原，包括吉萨大金字塔、卡夫拉金字塔、孟卡拉金字塔，以及与其相关的金字塔群和吉萨狮身人面像。这些建筑都建于埃及古王国第四王朝时期，即公元前2600年至公元前2500年之间。" "Giza history preserves the whole paragraph on separate lines",
     flutter_tap_tests::TapAt 271.0 788.0 "open the translated Artifacts tab",
     flutter_tap_tests::Tap "游览所有文物" "browse the translated catalog",
     flutter_tap_tests::Expect ["游览文物", "搜索词", "日期范围"] [searchPrompt] "localized search controls",

@@ -398,13 +398,13 @@ List<String> _wordsOf(String data) => switch (split(data, ' ')) {
 };
 
 /// Appends `word` onto the last line of `lines` if it fits in `maxWidth`, else starts a new line.
-List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
+List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth, String separator) {
   final count = listLength(lines);
   final last = switch (listGet(lines, satSub(count, 1))) {
     Success(value: final l) => l,
     Error(message: _) => '',
   };
-  final joined = length(last) == 0 ? word : '$last $word';
+  final joined = length(last) == 0 ? word : '$last$separator$word';
   if (count > 0 && width(joined) <= maxWidth) {
     return listAppend(listTake(lines, satSub(count, 1)), joined);
   }
@@ -431,6 +431,37 @@ TextAlign _physicalAlign(TextAlign? align, TextDirection? direction) {
     final physical => physical,
   };
 }
+
+/// Whether `point` is one of the paired brackets U+3008 to U+301B, where each opening one is even: 《》「」『』【】.
+bool _isHanBracket(int point) => (point >= 0x3008 && point <= 0x3011) || (point >= 0x3014 && point <= 0x301B);
+
+/// Whether a line may break in a word between `left` and `right`: beside a Han character, but never before closing
+/// punctuation or after opening punctuation.
+bool _hanBoundary(int left, int right) {
+  final closes = right == 0x3001 || right == 0x3002 || right == 0xFF0C || right == 0xFF1B || right == 0xFF1A ||
+    right == 0xFF01 || right == 0xFF1F || right == 0xFF09 || right == 0x201D || (_isHanBracket(right) && right % 2 == 1);
+  final opens = left == 0xFF08 || left == 0x201C || (_isHanBracket(left) && left % 2 == 0);
+  return !closes && !opens && (isHanCodePoint(left) || isHanCodePoint(right));
+}
+
+/// `lines` and then `word`, whose Han characters may each go to the next line. The character read is at byte `at`, the
+/// one before it is `previous`, and the piece being read starts at byte `start`.
+List<String> _wrapUnits(List<String> lines, String word, int at, int start, int previous, double Function(String) width, double maxWidth) {
+  final separator = start == 0 ? ' ' : '';
+  if (at >= length(word)) return _wrapWord(lines, _bytes(word, start, length(word)), width, maxWidth, separator);
+  final next = _charAfter(word, at);
+  return switch (codePointAt(word, at)) {
+    Success(value: final point) => at > start && _hanBoundary(previous, point)
+      ? _wrapUnits(_wrapWord(lines, _bytes(word, start, at), width, maxWidth, separator), word, next, at, point, width, maxWidth)
+      : _wrapUnits(lines, word, next, start, point, width, maxWidth),
+    Error(message: _) => _wrapUnits(lines, word, next, start, previous, width, maxWidth),
+  };
+}
+
+/// `text` wrapped at `maxWidth`, at its spaces and between its Han characters. A line does not keep the space it is
+/// broken at.
+List<String> _textLines(String text, double Function(String) width, double maxWidth) =>
+    foldList(_wordsOf(text), <String>[], (acc, word) => _wrapUnits(acc, word, 0, 0, 0, width, maxWidth));
 
 /// Horizontal inset for a wrapped line of width `lineW` inside `boxW` under `align`.
 double _alignLineX(TextAlign? align, double boxW, double lineW) {
@@ -528,7 +559,7 @@ RenderNode _layoutText(Widget w, String data, TextStyle? style, _TextProps props
   // An ellipsis needs the width, so it wraps even text told not to.
   final wrap = (props.softWrap != false || ellipsis) && constraints.maxWidth < _unbounded;
   final paragraphs = mapList(_splitNewlines(data), (text) => _Paragraph(text: text, lines: wrap
-      ? foldList(_wordsOf(text), <String>[], (acc, word) => _wrapWord(acc, word, width, constraints.maxWidth))
+      ? _textLines(text, width, constraints.maxWidth)
       : [text]));
   final count = foldList(paragraphs, 0, (sum, _Paragraph paragraph) => satAdd(sum, listLength(paragraph.lines)));
   // An ellipsis with no `maxLines` keeps one line, as Flutter's paragraph does.
@@ -1127,14 +1158,15 @@ BoxConstraints _allocatedFlexBox(FlexProps flex, BoxConstraints base, double sha
       : BoxConstraints(minWidth: minMain, maxWidth: share, minHeight: base.minHeight, maxHeight: base.maxHeight);
 }
 
-/// What the children of one flex share: the box of a fixed child, the room the flexible ones divide by `totalFlex`,
-/// and the fixed children as already laid out, in order.
+/// What the children of one flex share: the box of a fixed child, the room the flexible ones divide by `totalFlex`, the
+/// flex factor of every child and the fixed children as already laid out, both in order.
 class _FlexShare {
   final BoxConstraints base;
   final double free;
   final int totalFlex;
+  final List<int> factors;
   final List<RenderNode> fixed;
-  const _FlexShare(this.base, this.free, this.totalFlex, this.fixed);
+  const _FlexShare(this.base, this.free, this.totalFlex, this.factors, this.fixed);
 }
 
 List<RenderNode> _layoutFlexChildren(
@@ -1154,7 +1186,7 @@ List<RenderNode> _layoutFlexChildren(
   // As `RenderFlex` does, lay each fixed child out once, then give the flexible ones what is left.
   final fixed = foldList(children, <RenderNode>[], (laid, item) => _childFlexFactor(item) > 0 ? laid : listAppend(laid, layoutWidget(item, ctx, base)));
   final free = _max0(limit - (flex.vertical ? _sumHeight(fixed) : _sumWidth(fixed)) - gaps);
-  return _placeFlexChildren(children, flex, ctx, _FlexShare(base: base, free: free, totalFlex: totalFlex, fixed: fixed), 0.0, []);
+  return _placeFlexChildren(children, flex, ctx, _FlexShare(base: base, free: free, totalFlex: totalFlex, factors: mapList(children, _childFlexFactor), fixed: fixed), 0.0, []);
 }
 
 /// The children of a flex in order, each fixed child as `share` holds it and each flexible one laid out in its part of
@@ -1162,17 +1194,19 @@ List<RenderNode> _layoutFlexChildren(
 List<RenderNode> _placeFlexChildren(List<Widget> items, FlexProps flex, BuildContext ctx, _FlexShare share, double cursor, List<RenderNode> acc) {
   return switch (listGet(items, listLength(acc))) {
     Error(message: _) => acc,
-    Success(value: final item) => _placeOneFlex(items, flex, ctx, share, cursor, acc, _flexChild(items, item, flex, ctx, share, listLength(acc))),
+    Success(value: final item) => _placeOneFlex(items, flex, ctx, share, cursor, acc, _flexChild(item, flex, ctx, share, listLength(acc))),
   };
 }
 
-/// The node of `item`, the child at `index` of `items`.
-RenderNode _flexChild(List<Widget> items, Widget item, FlexProps flex, BuildContext ctx, _FlexShare share, int index) {
+/// The node of `item`, the child at `index` of its flex.
+RenderNode _flexChild(Widget item, FlexProps flex, BuildContext ctx, _FlexShare share, int index) {
   final f = _childFlexFactor(item);
   if (f > 0) {
     return layoutWidget(item, ctx, _allocatedFlexBox(flex, share.base, share.free * toFloat(f) / toFloat(share.totalFlex), _childFlexTight(item)));
   }
-  final fixedBefore = foldList(listTake(items, index), 0, (count, earlier) => _childFlexFactor(earlier) > 0 ? count : satAdd(count, 1));
+  // Counted from the factors: a sub-list of widgets makes the browser compiler copy every kind of widget, deeper than
+  // an iPhone's worker stack ([WEB-FLAVORS-IOS]).
+  final fixedBefore = foldList(listTake(share.factors, index), 0, (count, int factor) => factor > 0 ? count : satAdd(count, 1));
   return switch (listGet(share.fixed, fixedBefore)) {
     Success(value: final laid) => laid,
     Error(message: _) => layoutWidget(item, ctx, share.base),
