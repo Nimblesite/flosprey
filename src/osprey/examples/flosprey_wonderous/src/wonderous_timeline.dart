@@ -111,7 +111,7 @@ class WonderTimeline {
       Positioned(left: 75.0, top: 0.0, bottom: 0.0, width: 1.0, child: Container(color: Colors.white)),
     ]));
 
-  Widget events(double offset, Widget hidden) => SingleChildScrollView(controller: ScrollController(initialScrollOffset: offset),
+  Widget events(ScrollController scroll, Widget hidden) => SingleChildScrollView(controller: scroll,
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(height: headerHeight()),
       Container(color: AppColors.black, padding: EdgeInsets.fromLTRB(24.0, 8.0, 24.0, 32.0),
@@ -127,7 +127,7 @@ class WonderTimeline {
 Widget _historyButton(Widget child, double radius) => Container(alignment: Alignment.center,
   decoration: BoxDecoration(color: AppColors.greyStrong, borderRadius: BorderRadius.circular(radius)), child: child);
 
-Widget wonderHistory(WonderData wonder, Size size, double elapsed, double scroll, bool chinese,
+Widget wonderHistory(WonderData wonder, Size size, double elapsed, ScrollController scroll, bool chinese,
     Widget hidden, Widget Function(Widget) action) {
   final view = WonderTimeline(wonder, Size(size.width, size.height - 16.0), elapsed, chinese);
   final fade = easeOut(unit((elapsed - 100.0) / 600.0));

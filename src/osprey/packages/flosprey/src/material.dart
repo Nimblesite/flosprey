@@ -9,6 +9,7 @@ import 'gestures.dart';
 import 'painting.dart';
 import 'widgets.dart';
 import 'rendering.dart';
+import 'theme_text.dart';
 import 'text_engine.dart';
 
 /// Barrel exports matching `packages/flutter/lib/material.dart`.
@@ -120,13 +121,13 @@ MountedApp runAppWithSize(Widget app, Size viewportSize) {
 
 /// The render tree of `app` filling a viewport of `viewportSize`, its text estimated.
 RenderNode layoutRoot(Widget app, Size viewportSize) {
-  return layoutWidget(app, Element(ThemeData.light(), viewportSize), BoxConstraints.tight(viewportSize));
+  return layoutWidget(app, Element(fallbackTheme(), viewportSize), BoxConstraints.tight(viewportSize));
 }
 
 /// The render tree of `app` filling a viewport of `viewportSize`, its text measured by the host's
 /// text engine `measure` ([FLUTTER-RENDERER-TEXT]).
 RenderNode layoutRootMeasured(Widget app, Size viewportSize, TextMeasurer measure) {
-  return layoutWidget(app, Element(ThemeData.light(), viewportSize, measure: measure), BoxConstraints.tight(viewportSize));
+  return layoutWidget(app, Element(fallbackTheme(), viewportSize, measure: measure), BoxConstraints.tight(viewportSize));
 }
 
 /// Rebuild a mounted `MountedApp` frame.

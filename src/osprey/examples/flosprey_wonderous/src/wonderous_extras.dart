@@ -93,7 +93,7 @@ Widget _collectionTile(MuseumObject item, double width, List<String> discovered,
     child: museumImage(item, width - inset * 2.0, 194.0 - inset * 2.0, BoxFit.cover)));
 }
 
-Widget wonderCollection(Size size, double top, double scroll, List<String> discovered, List<String> explored, double elapsed, bool chinese,
+Widget wonderCollection(Size size, double top, ScrollController scroll, List<String> discovered, List<String> explored, double elapsed, bool chinese,
     Widget Function(Widget) back, Widget Function(MuseumObject, Widget) open, Widget Function(String, Widget) seek) {
   final count = listLength(discovered);
   final unseen = filterList(discovered, (id) => !collectionContains(explored, id));
@@ -109,17 +109,17 @@ Widget wonderCollection(Size size, double top, double scroll, List<String> disco
   ]);
 }
 
-Widget _collectionSections(Size size, double top, double scroll, double width, List<String> discovered,
+Widget _collectionSections(Size size, double top, ScrollController scroll, double width, List<String> discovered,
     List<String> unseen, Widget Function(MuseumObject, Widget) open) =>
-  placed(24.0, top, size.width - 48.0, size.height - top - 80.0, ClipRect(child:
-    Transform.translate(offset: Offset(0.0, -scroll), child: Column(spacing: collectionSectionGap, children: [
+  placed(24.0, top, size.width - 48.0, size.height - top - 80.0, SingleChildScrollView(
+    controller: scroll, child: Column(mainAxisSize: MainAxisSize.min, spacing: collectionSectionGap, children: [
         for (final wonder in allWonders()) SizedBox(height: collectionSectionHeight, child: Column(spacing: 20.0, children: [
           Text(wonder.title, style: TextStyle(fontFamily: 'Tenor', fontSize: 20.0, color: AppColors.offWhite)),
           Row(spacing: 12.0, children: [
             for (final item in wonderCollectibles(wonder.id)) _collectionTile(item, width, discovered, unseen, open),
           ]),
         ])),
-    ]))));
+    ])));
 
 Widget _unseenButton(double width, double top, List<String> unseen, bool chinese, Widget Function(String, Widget) seek) {
   final count = listLength(unseen);

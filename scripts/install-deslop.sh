@@ -16,19 +16,7 @@ asset="deslop-$version-$target.tar.gz"
 url="https://github.com/Nimblesite/Deslop/releases/download/v$version/$asset"
 cache="$HOME/.cache/flosprey/deslop"
 archive="$cache/$asset"
-mkdir -p "$cache"
-verify() {
-    if command -v sha256sum >/dev/null; then
-        echo "$sha  $1" | sha256sum -c - >/dev/null 2>&1
-    else
-        echo "$sha  $1" | shasum -a 256 -c - >/dev/null 2>&1
-    fi
-}
-if ! verify "$archive"; then
-    curl -sSfL --retry 3 -o "$archive.part" "$url"
-    verify "$archive.part" || { rm -f "$archive.part"; echo "install-deslop: SHA-256 mismatch for $asset" >&2; exit 1; }
-    mv "$archive.part" "$archive"
-fi
+"$(dirname "$0")/fetch-verified.sh" "$url" "$sha" "$archive"
 tmp=$(mktemp -d)
 trap 'rm -rf "${tmp:?}"' EXIT
 tar -xzf "$archive" -C "$tmp"

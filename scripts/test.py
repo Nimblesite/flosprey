@@ -3,8 +3,8 @@
 
 A check passes when its program exits 0 and prints its golden byte for byte, and under ARC exits with zero live
 objects. A check named in known-failures.txt must still fail: once it passes, CI goes red until its line is deleted,
-so the ledger only shrinks. Passing `--coverage-dir` records line coverage during the GC pass of every golden suite
-without re-running any suite.
+so the ledger only shrinks. A line that quotes `[error: X]` must still fail with X. Passing `--coverage-dir` records line
+coverage during the GC pass of every golden suite without re-running any suite.
 
     scripts/test.py --compiler BIN [--group all|checks|suites|upstream] [--only go_router] [--workers 4] [--coverage-dir target/coverage]
 """
@@ -28,6 +28,7 @@ TIMEOUT = 600
 COVERAGE_SUMMARY_LINES = 2
 WARNING = re.compile(r"^\s*(?:\d+:\d+\s+warning:|\d+ warnings? \()", re.MULTILINE)
 WARNING_SUMMARY = re.compile(r"\b\d+ warnings? \(([^)]+)\)")
+LEDGER_ERROR = re.compile(r"\[error: (.+)\]")
 LEDGER_WARNINGS = re.compile(r"\[warnings:\s*([^\]]+)\]")
 FLUTTER_TESTS = Path("src/osprey/packages/flosprey_test/tests")
 
@@ -132,7 +133,15 @@ def warnings_allowed(problems: list[str], reason: str) -> bool:
     return bool(found) and found <= allowed
 
 
+def error_quoted(problems: list[str], reason: str) -> bool:
+    """A line quoting `[error: X]` still fails for its stated reason, so a broken harness cannot hide behind it."""
+    quoted = LEDGER_ERROR.search(reason)
+    return not quoted or any(quoted.group(1) in problem for problem in problems)
+
+
 def verdict(name: str, problems: list[str], known: dict[str, str]) -> tuple[bool, str]:
+    if name in known and problems and not error_quoted(problems, known[name]):
+        return True, f"STALE {name}: it no longer fails with the error {LEDGER.name} quotes" + "".join(f"\n  {problem}" for problem in problems)
     if name in known and warnings_allowed(problems, known[name]):
         return (False, f"KNOWN {name} ({known[name]})") if problems else (True, f"FIXED {name}: it passes now, so delete its line from {LEDGER.name}")
     return (bool(problems), f"{'FAIL' if problems else 'PASS'} {name}" + "".join(f"\n  {problem}" for problem in problems))
@@ -155,6 +164,9 @@ def main() -> int:
     known, jobs = ledger(), checks(compiler, args.group, coverage_dir)
     stale = sorted(set(known) - {name for name, _ in checks(compiler, "all")})
     jobs = [(name, job) for name, job in jobs if not args.only or any(word in name for word in args.only)]
+    if not jobs:
+        print(f"no check matches {' '.join(args.only)}" if args.only else f"group {args.group} has no checks")
+        return 1
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         results = [(name, pool.submit(job)) for name, job in jobs]  # type: ignore[arg-type]
         failed = 0

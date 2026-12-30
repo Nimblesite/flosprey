@@ -7,6 +7,8 @@
 import 'foundation.dart';
 import 'painting.dart';
 import 'widgets.dart';
+import 'theme_text.dart';
+import 'inherited_scopes.dart';
 
 export 'widgets.dart' show RenderView;
 
@@ -194,7 +196,9 @@ class TextRun {
   final int weight;
   final double letterSpacing;
   final double baseline;
-  const TextRun(this.text, this.codePoint, this.fontFamily, this.weight, this.letterSpacing, this.baseline);
+  /// On the first line of a `Text` that wrapped with nothing cut: all of its text. Empty everywhere else.
+  final String paragraph;
+  const TextRun(this.text, this.codePoint, this.fontFamily, this.weight, this.letterSpacing, this.baseline, this.paragraph);
 }
 
 /// Laid-out render box node carrying its originating `Widget` (1 node per element).
@@ -218,6 +222,8 @@ class RenderNode {
   final double opacity;
   final bool enabled;
   final bool checked;
+  /// What Flutter would report about this node's layout, empty when nothing went wrong.
+  final String error;
   final List<RenderNode> children;
   const RenderNode({
     required this.widget,
@@ -239,17 +245,33 @@ class RenderNode {
     this.opacity = 1.0,
     this.enabled = false,
     this.checked = false,
+    this.error = '',
     this.children = const [],
   });
 }
 
 bool _isPresent<T>(T? value) => value != null;
 
-RenderNode _shiftNode(RenderNode node, Offset delta) {
+RenderNode _shiftNode(RenderNode node, Offset delta) =>
+    _remade(node, Offset(dx: node.offset.dx + delta.dx, dy: node.offset.dy + delta.dy), node.text, node.children);
+
+/// The lines of a wrapped `Text`, the first one saying that it starts `paragraph`.
+RenderNode _headed(RenderNode lines, String paragraph) => switch (listGet(lines.children, 0)) {
+  Error(message: _) => lines,
+  Success(value: final first) => _remade(lines, lines.offset, lines.text, listConcat([_headLine(first, paragraph)], listDrop(lines.children, 1))),
+};
+
+RenderNode _headLine(RenderNode line, String paragraph) => switch (line.text) {
+  null => line,
+  Some(value: final r) => _remade(line, line.offset, TextRun(text: r.text, codePoint: r.codePoint, fontFamily: r.fontFamily, weight: r.weight, letterSpacing: r.letterSpacing, baseline: r.baseline, paragraph: paragraph), line.children),
+};
+
+/// `node` at `offset`, with `text` and `children` in place of its own.
+RenderNode _remade(RenderNode node, Offset offset, TextRun? text, List<RenderNode> children) {
   return RenderNode(
     widget: node.widget,
     kind: node.kind,
-    offset: Offset(dx: node.offset.dx + delta.dx, dy: node.offset.dy + delta.dy),
+    offset: offset,
     size: node.size,
     color: node.color,
     fontSize: node.fontSize,
@@ -258,7 +280,7 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     radius: node.radius,
     borderColor: node.borderColor,
     borderWidth: node.borderWidth,
-    text: node.text,
+    text: text,
     textShadows: node.textShadows,
     image: node.image,
     gradient: node.gradient,
@@ -266,7 +288,8 @@ RenderNode _shiftNode(RenderNode node, Offset delta) {
     opacity: node.opacity,
     enabled: node.enabled,
     checked: node.checked,
-    children: node.children,
+    error: node.error,
+    children: children,
   );
 }
 
@@ -285,33 +308,29 @@ RenderNode _layoutOptional(Widget? child, BuildContext ctx, BoxConstraints const
   };
 }
 
-/// `ctx` with `style` as the style of text that names none.
-BuildContext _withTextStyle(BuildContext ctx, TextStyle style) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: style, iconColor: ctx.iconColor);
+/// `ctx` with what is given in place of its own: the style of text that names none, the colour and size of icons
+/// that name none, and the direction of text and of rows.
+BuildContext _derived(BuildContext ctx, ThemeData theme, TextStyle? style, IconThemeData icons, TextDirection? direction) =>
+    contextWith(ctx, theme, style ?? ctx.textStyle, IconThemeData(color: icons.color ?? ctx.iconColor, size: icons.size ?? ctx.iconSize), direction ?? ctx.textDirection, ctx.scopes);
 
-/// `ctx` with `color` as the colour of icons that name none.
-BuildContext _withIconColor(BuildContext ctx, int color) =>
-    Element(ctx.theme, ctx.viewportSize, measure: ctx.measure, textStyle: ctx.textStyle, iconColor: color);
+/// `ctx` under an `IconTheme` of `icons`, which takes the place of the one around it: what it leaves out is not inherited.
+BuildContext _iconContext(BuildContext ctx, IconThemeData icons) => contextWith(ctx, ctx.theme, ctx.textStyle, icons, ctx.textDirection, ctx.scopes);
+
+BuildContext _withTextStyle(BuildContext ctx, TextStyle style) => _derived(ctx, ctx.theme, style, const IconThemeData(), null);
+
+BuildContext _withIconColor(BuildContext ctx, int color) => _derived(ctx, ctx.theme, null, IconThemeData(color: color), null);
+
+BuildContext _withDirection(BuildContext ctx, TextDirection direction) => _derived(ctx, ctx.theme, null, const IconThemeData(), direction);
 
 /// `style` with what it leaves unset taken from the default text style, as Flutter merges an inherited style.
-TextStyle _mergedStyle(TextStyle style, BuildContext ctx) {
-  final inherited = ctx.textStyle ?? defaultTextStyle();
-  return TextStyle(
-    fontSize: style.fontSize,
-    color: style.color,
-    weight: style.weight,
-    fontWeight: style.fontWeight,
-    fontFamily: style.fontFamily ?? inherited.fontFamily,
-    letterSpacing: style.letterSpacing ?? inherited.letterSpacing,
-    height: style.height ?? inherited.height,
-    leadingDistribution: style.leadingDistribution ?? inherited.leadingDistribution,
-    shadows: style.shadows ?? inherited.shadows,
-  );
-}
+TextStyle _mergedStyle(TextStyle? style, BuildContext ctx) =>
+    defaultTextStyle().merge(ctx.textStyle).merge(style);
+
+double _sizeOf(TextStyle s) => s.fontSize ?? 14.0;
 
 /// The metrics of `text` set in `s` with `spacing` after each glyph, from the host's text engine.
 TextMetrics _textMetrics(String text, TextStyle s, double spacing, BuildContext ctx) =>
-    (ctx.measure ?? estimateTextMetrics)(text, s.fontFamily ?? 'Roboto', s.weight, s.fontSize, spacing);
+    (ctx.measure ?? estimateTextMetrics)(text, s.fontFamily ?? 'Roboto', s.weight ?? 400, _sizeOf(s), spacing);
 
 /// One line of `text` set in `s` as the node of `w`, `kind`, in a box at most as large as `constraints` allow.
 RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spacing, BuildContext ctx, BoxConstraints constraints) {
@@ -320,30 +339,51 @@ RenderNode _textRun(Widget w, String kind, String text, TextStyle s, double spac
     widget: w,
     kind: kind,
     size: constrainSize(constraints, Size(width: line.width, height: line.height)),
-    color: s.color,
-    fontSize: s.fontSize,
-    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight, letterSpacing: spacing, baseline: line.baseline),
+    color: s.color ?? Colors.black,
+    fontSize: _sizeOf(s),
+    text: TextRun(text: text, codePoint: 0, fontFamily: s.fontFamily ?? 'Roboto', weight: s.weight ?? 400, letterSpacing: spacing, baseline: line.baseline, paragraph: ''),
     textShadows: s.shadows ?? const [],
   );
 }
 
-/// The longest start of `text`, of at most `count` characters, no wider than `room`: Flutter's paragraph
-/// takes characters off the end of an overflowing line until the rest and the ellipsis fit.
-String _fitted(String text, int count, double Function(String) width, double room) =>
-    count <= 0 || width(text.substring(0, count)) <= room ? text.substring(0, count) : _fitted(text, satSub(count, 1), width, room);
+/// The bytes of `text` from `start` up to `end`. Text is measured and cut in bytes of UTF-8 here, with Osprey's own
+/// `length` and `substring`: Dart's count UTF-16 units, so the two are never mixed.
+String _bytes(String text, int start, int end) => switch (substring(text, start, end)) {
+  Success(value: final part) => part,
+  Error(message: _) => '',
+};
 
-/// A line too long for `constraints`, cut for `TextOverflow.ellipsis`: what fits, then `…` in the same
-/// style, in a box as wide as the constraints allow.
-RenderNode _ellipsized(Widget w, String data, TextStyle s, BuildContext ctx, BoxConstraints constraints) {
+/// Whether a character of `text` starts at byte `at`, or the text ends there.
+bool _isBoundary(String text, int at) => at <= 0 || at >= length(text) || switch (codePointAt(text, at)) {
+  Success(value: _) => true,
+  Error(message: _) => false,
+};
+
+/// Where the character that ends at byte `end` of `text` starts.
+int _charBefore(String text, int end) => _isBoundary(text, satSub(end, 1)) ? satSub(end, 1) : _charBefore(text, satSub(end, 1));
+
+/// Where the character that starts at byte `start` of `text` ends.
+int _charAfter(String text, int start) => _isBoundary(text, satAdd(start, 1)) ? satAdd(start, 1) : _charAfter(text, satAdd(start, 1));
+
+/// The longest start of `text`, of at most `end` bytes, no wider than `room`: Flutter's paragraph
+/// takes characters off the end of an overflowing line until the rest and the ellipsis fit.
+String _fitted(String text, int end, double Function(String) width, double room) {
+  final start = _bytes(text, 0, end);
+  return end <= 0 || width(start) <= room ? start : _fitted(text, _charBefore(text, end), width, room);
+}
+
+/// A line too long for `constraints`, cut for `TextOverflow.ellipsis`: what fits, then `…` in the same style. A
+/// `Text` is as wide as the constraints allow, and a line of one as wide as what it holds.
+RenderNode _ellipsized(Widget w, String kind, String data, TextStyle s, BuildContext ctx, BoxConstraints constraints) {
   final spacing = s.letterSpacing ?? 0.0;
-  final width = (String text) => _textMetrics(text, s, spacing, ctx).width;
+  final width = (text) => _textMetrics(text, s, spacing, ctx).width;
   final kept = _fitted(data, length(data), width, constraints.maxWidth - width('…'));
-  final line = _textRun(w, 'Text', kept, s, spacing, ctx, constraints);
+  final line = _textRun(w, kind, kept, s, spacing, ctx, constraints);
   final dots = _textRun(SizedBox(), 'Ellipsis', '…', s, spacing, ctx, constraints);
   return RenderNode(
     widget: w,
-    kind: 'Text',
-    size: Size(width: constraints.maxWidth, height: line.size.height),
+    kind: kind,
+    size: Size(width: kind == 'Text' && constraints.maxWidth < _unbounded ? constraints.maxWidth : width(kept) + dots.size.width, height: line.size.height),
     color: line.color,
     fontSize: line.fontSize,
     text: line.text,
@@ -360,18 +400,36 @@ List<String> _wordsOf(String data) => switch (split(data, ' ')) {
 /// Appends `word` onto the last line of `lines` if it fits in `maxWidth`, else starts a new line.
 List<String> _wrapWord(List<String> lines, String word, double Function(String) width, double maxWidth, String separator) {
   final count = listLength(lines);
-  if (count == 0) {
-    return [word];
-  }
   final last = switch (listGet(lines, satSub(count, 1))) {
     Success(value: final l) => l,
     Error(message: _) => '',
   };
   final joined = length(last) == 0 ? word : '$last$separator$word';
-  if (width(joined) <= maxWidth) {
+  if (count > 0 && width(joined) <= maxWidth) {
     return listAppend(listTake(lines, satSub(count, 1)), joined);
   }
-  return listAppend(lines, word);
+  return _breakWord(lines, word, width, maxWidth);
+}
+
+/// `lines` and then `word`, which is broken wherever it stops fitting in `maxWidth` when it is too long for a line of
+/// its own, as Flutter's paragraph breaks it.
+List<String> _breakWord(List<String> lines, String word, double Function(String) width, double maxWidth) {
+  if (_charAfter(word, 0) >= length(word) || width(word) <= maxWidth) {
+    return listAppend(lines, word);
+  }
+  final fits = length(_fitted(word, length(word), width, maxWidth));
+  final cut = fits > 0 ? fits : _charAfter(word, 0);
+  return _breakWord(listAppend(lines, _bytes(word, 0, cut)), _bytes(word, cut, length(word)), width, maxWidth);
+}
+
+/// `align` with `start` and `end`, and no alignment at all, as the side `direction` makes them.
+TextAlign _physicalAlign(TextAlign? align, TextDirection? direction) {
+  final rtl = direction == TextDirection.rtl;
+  return switch (align ?? TextAlign.start) {
+    TextAlign.start => rtl ? TextAlign.right : TextAlign.left,
+    TextAlign.end => rtl ? TextAlign.left : TextAlign.right,
+    final physical => physical,
+  };
 }
 
 // Break between Han characters, at spaces, and around Latin runs. Keep closing
@@ -383,21 +441,22 @@ bool _hanBoundary(int left, int right) {
   return !closes && !opens && right != 32 && (left == 32 || isHanCodePoint(left) || isHanCodePoint(right));
 }
 
-int _utf8ScalarLength(int point) => point < 0x80 ? 1 : (point < 0x800 ? 2 : (point < 0x10000 ? 3 : 4));
-
-List<String> _hanUnits(String text, int end, int at, int start, int previous, List<String> units) {
-  if (at >= end) return listAppend(units, text.substring(start, end));
+/// `text` from byte `at` on as the pieces a line may break between; the piece being read starts at byte `start`.
+List<String> _hanUnits(String text, int at, int start, int previous, List<String> units) {
+  if (at >= length(text)) return listAppend(units, _bytes(text, start, length(text)));
+  final next = _charAfter(text, at);
   return switch (codePointAt(text, at)) {
     Success(value: final point) => at > start && _hanBoundary(previous, point)
-      ? _hanUnits(text, end, satAdd(at, _utf8ScalarLength(point)), at, point, listAppend(units, text.substring(start, at)))
-      : _hanUnits(text, end, satAdd(at, _utf8ScalarLength(point)), start, point, units),
-    Error(message: _) => _hanUnits(text, end, satAdd(at, 1), start, previous, units),
+      ? _hanUnits(text, next, at, point, listAppend(units, _bytes(text, start, at)))
+      : _hanUnits(text, next, start, point, units),
+    Error(message: _) => _hanUnits(text, next, start, previous, units),
   };
 }
 
+/// `text` wrapped at `maxWidth`: between Han characters when it has any, and otherwise at its spaces.
 List<String> _textLines(String text, double Function(String) width, double maxWidth) {
   final han = hasHanText(text);
-  final units = han ? _hanUnits(text, byteLength(text), 0, 0, 0, []) : _wordsOf(text);
+  final units = han ? _hanUnits(text, 0, 0, 0, []) : _wordsOf(text);
   return foldList(units, <String>[], (acc, word) => _wrapWord(acc, word, width, maxWidth, han ? '' : ' '));
 }
 
@@ -407,35 +466,70 @@ double _alignLineX(TextAlign? align, double boxW, double lineW) {
   if (spare <= 0.0) {
     return 0.0;
   }
-  return align == TextAlign.center
-      ? spare * 0.5
-      : (align == TextAlign.right || align == TextAlign.end ? spare : 0.0);
+  return align == TextAlign.center ? spare * 0.5 : (align == TextAlign.right ? spare : 0.0);
 }
 
-/// Lays out multi-line wrapped text when `softWrap` is true and the text exceeds `constraints.maxWidth`.
-RenderNode _layoutWrappedText(
-  Widget w,
-  String data,
-  TextStyle s,
-  double spacing,
-  TextAlign? align,
-  BuildContext ctx,
-  BoxConstraints constraints,
-) {
-  final width = (String t) => _textMetrics(t, s, spacing, ctx).width;
-  final lines = _textLines(data, width, constraints.maxWidth);
-  final lineNodes = mapList(lines, (line) => _textRun(SizedBox(), 'TextLine', line, s, spacing, ctx, constraints));
-  final boxW = align == TextAlign.center || align == TextAlign.right || align == TextAlign.end
-      ? constraints.maxWidth
-      : _maxWidth(lineNodes);
-  final placed = _stackLines(lineNodes, align, boxW, 0.0, 0, []);
+/// How a `Text` asks to be set: what becomes of text that does not fit, where its lines start, whether it wraps and how
+/// many lines it may take.
+class _TextProps {
+  final TextOverflow? overflow;
+  final TextAlign align;
+  final bool? softWrap;
+  final int? maxLines;
+  const _TextProps(this.overflow, this.align, this.softWrap, this.maxLines);
+}
+
+/// One stretch of text between line feeds, and the lines it is set in.
+class _Paragraph {
+  final String text;
+  final List<String> lines;
+  const _Paragraph(this.text, this.lines);
+}
+
+/// A line as it is drawn: its text, and whether an ellipsis follows it.
+class _SetLine {
+  final String text;
+  final bool cut;
+  const _SetLine(this.text, this.cut);
+}
+
+/// What is left of `paragraph` from the start of its line `index`: each earlier line took its own letters, and the
+/// space it was broken at when there was one.
+String _restFrom(_Paragraph paragraph, int index) {
+  final start = foldList(listTake(paragraph.lines, index), 0, (at, String line) {
+    final end = satAdd(at, length(line));
+    return _bytes(paragraph.text, end, satAdd(end, 1)) == ' ' ? satAdd(end, 1) : end;
+  });
+  return _bytes(paragraph.text, start, length(paragraph.text));
+}
+
+/// The first `limit` lines of `paragraphs`. When `cut` says that more follow and an ellipsis is wanted, the last one
+/// holds all that is left of its paragraph, to be cut where the ellipsis goes.
+List<_SetLine> _keptLines(List<_Paragraph> paragraphs, int limit, bool cut) =>
+    foldList(paragraphs, <_SetLine>[], (kept, _Paragraph paragraph) => foldList(paragraph.lines, kept, (acc, String line) {
+      final index = listLength(acc);
+      if (index >= limit) {
+        return acc;
+      }
+      final last = cut && satAdd(index, 1) == limit;
+      return listAppend(acc, _SetLine(text: last ? _restFrom(paragraph, satSub(index, listLength(kept))) : line, cut: last));
+    }));
+
+/// Several lines of one `Text`, each as wide as its own text so that the room beside it can be shared out by `align`,
+/// in a box `boxW` wide.
+RenderNode _layoutLines(Widget w, List<_SetLine> lines, TextStyle s, TextAlign align, double boxW, BuildContext ctx, BoxConstraints constraints) {
+  final spacing = s.letterSpacing ?? 0.0;
+  final loose = BoxConstraints(minWidth: 0.0, maxWidth: constraints.maxWidth, minHeight: 0.0, maxHeight: constraints.maxHeight);
+  final lineNodes = mapList(lines, (line) => line.cut
+      ? _ellipsized(SizedBox(), 'TextLine', line.text, s, ctx, loose)
+      : _textRun(SizedBox(), 'TextLine', line.text, s, spacing, ctx, loose));
   return RenderNode(
     widget: w,
     kind: 'Text',
-    size: constrainSize(constraints, Size(width: boxW, height: _sumHeight(lineNodes))),
+    size: constrainSize(constraints, Size(width: boxW < _unbounded ? boxW : _maxWidth(lineNodes), height: _sumHeight(lineNodes))),
     color: Colors.transparent,
-    fontSize: s.fontSize,
-    children: placed,
+    fontSize: _sizeOf(s),
+    children: _stackLines(lineNodes, align, boxW, 0.0, 0, []),
   );
 }
 
@@ -453,29 +547,27 @@ List<RenderNode> _stackLines(List<RenderNode> nodes, TextAlign? align, double bo
   };
 }
 
-RenderNode _layoutText(
-  Widget w,
-  String data,
-  TextStyle? style,
-  TextOverflow? overflow,
-  TextAlign? textAlign,
-  bool? softWrap,
-  BuildContext ctx,
-  BoxConstraints constraints,
-) {
-  final s = switch (style) {
-    Some(value: final own) => _mergedStyle(own, ctx),
-    null => ctx.textStyle ?? defaultTextStyle(),
+/// Sets `data` as Flutter's `RenderParagraph` does: wrapped at the width it may take unless `softWrap` is false, cut
+/// at `maxLines`, and with an ellipsis after the last line when text was cut and `overflow` asks for one.
+RenderNode _layoutText(Widget w, String data, TextStyle? style, _TextProps props, BuildContext ctx, BoxConstraints constraints) {
+  final s = _mergedStyle(style, ctx);
+  final width = (text) => _textMetrics(text, s, s.letterSpacing ?? 0.0, ctx).width;
+  final ellipsis = props.overflow == TextOverflow.ellipsis;
+  // An ellipsis needs the width, so it wraps even text told not to.
+  final wrap = (props.softWrap != false || ellipsis) && constraints.maxWidth < _unbounded;
+  final paragraphs = mapList(_splitNewlines(data), (text) => _Paragraph(text: text, lines: wrap
+      ? _textLines(text, width, constraints.maxWidth)
+      : [text]));
+  final count = foldList(paragraphs, 0, (sum, _Paragraph paragraph) => satAdd(sum, listLength(paragraph.lines)));
+  // An ellipsis with no `maxLines` keeps one line, as Flutter's paragraph does.
+  final limit = props.maxLines ?? (ellipsis ? 1 : count);
+  final lines = _keptLines(paragraphs, limit, ellipsis && count > limit);
+  return switch (listGet(lines, 0)) {
+    Success(value: final only) => listLength(lines) > 1
+        ? _headed(_layoutLines(w, lines, s, props.align, wrap ? constraints.maxWidth : _unbounded, ctx, constraints), count > limit ? '' : data)
+        : (only.cut ? _ellipsized(w, 'Text', only.text, s, ctx, constraints) : _textRun(w, 'Text', only.text, s, s.letterSpacing ?? 0.0, ctx, constraints)),
+    Error(message: _) => _textRun(w, 'Text', '', s, 0.0, ctx, constraints),
   };
-  final spacing = s.letterSpacing ?? 0.0;
-  final wide = _textMetrics(data, s, spacing, ctx).width > constraints.maxWidth;
-  if (overflow == TextOverflow.ellipsis && wide) {
-    return _ellipsized(w, data, s, ctx, constraints);
-  }
-  if (softWrap == true && wide && constraints.maxWidth < 100000.0) {
-    return _layoutWrappedText(w, data, s, spacing, textAlign, ctx, constraints);
-  }
-  return _textRun(w, 'Text', data, s, spacing, ctx, constraints);
 }
 
 class _StyledPiece {
@@ -496,23 +588,8 @@ class _PlacedRowAcc {
   const _PlacedRowAcc(this.nodes, this.x);
 }
 
-TextStyle _mergeSpanStyle(TextStyle parent, TextStyle? own) => switch (own) {
-  Some(value: final s) => TextStyle(
-    fontSize: s.fontSize,
-    color: s.color,
-    weight: s.weight,
-    fontWeight: s.fontWeight ?? parent.fontWeight,
-    fontFamily: s.fontFamily ?? parent.fontFamily,
-    letterSpacing: s.letterSpacing ?? parent.letterSpacing,
-    height: s.height ?? parent.height,
-    leadingDistribution: s.leadingDistribution ?? parent.leadingDistribution,
-    shadows: s.shadows ?? parent.shadows,
-  ),
-  null => parent,
-};
-
 List<_StyledPiece> _flattenSpan(TextSpan span, TextStyle inherited, List<_StyledPiece> acc) {
-  final style = _mergeSpanStyle(inherited, span.style);
+  final style = inherited.merge(span.style);
   final withOwn = switch (span.text) {
     Some(value: final t) => length(t) > 0 ? listAppend(acc, _StyledPiece(t, style)) : acc,
     null => acc,
@@ -552,13 +629,101 @@ List<List<_StyledPiece>> _splitSpanLines(List<_StyledPiece> pieces) {
       : splitAcc.lines;
 }
 
+/// The lines a paragraph of spans is wrapped into so far: those that are full, the one being filled and its width.
+class _SpanWrap {
+  final List<List<_StyledPiece>> lines;
+  final List<_StyledPiece> cur;
+  final double width;
+  const _SpanWrap(this.lines, this.cur, this.width);
+}
+
+/// `line` wrapped at `room`, breaking only at the spaces inside its spans, as Flutter's paragraph does.
+List<List<_StyledPiece>> _wrapSpanLine(List<_StyledPiece> line, BuildContext ctx, double room) {
+  final wrapped = foldList(line, const _SpanWrap([], [], 0.0), (_SpanWrap acc, _StyledPiece piece) =>
+      _wrapPieceWords(acc, _wordsOf(piece.text), piece.style, ctx, room, 0));
+  // A span that opens with a space leaves an empty run where the line broke at it.
+  return mapList(listAppend(wrapped.lines, wrapped.cur), (List<_StyledPiece> pieces) => filterList(pieces, (_StyledPiece piece) => piece.text != ''));
+}
+
+/// `acc` with the words of one span from `index` on: a word joins the line while it fits, and otherwise starts the next.
+_SpanWrap _wrapPieceWords(_SpanWrap acc, List<String> words, TextStyle style, BuildContext ctx, double room, int index) {
+  return switch (listGet(words, index)) {
+    Error(message: _) => acc,
+    Success(value: final word) => _wrapPieceWords(_wrapSpanWord(acc, word, style, ctx, room, index > 0), words, style, ctx, room, satAdd(index, 1)),
+  };
+}
+
+/// Whether the last of `pieces` ends with a space.
+bool _endsWithSpace(List<_StyledPiece> pieces) => switch (listGet(pieces, satSub(listLength(pieces), 1))) {
+  Success(value: final last) => last.text.endsWith(' '),
+  Error(message: _) => false,
+};
+
+/// `acc` with `word`, which follows a space of its own span when `spaced`: the line may break there, or after a span
+/// that ends with a space.
+_SpanWrap _wrapSpanWord(_SpanWrap acc, String word, TextStyle style, BuildContext ctx, double room, bool spaced) {
+  final width = (text) => _textMetrics(text, style, style.letterSpacing ?? 0.0, ctx).width;
+  final joined = spaced ? ' $word' : word;
+  final count = listLength(acc.cur);
+  if ((spaced || _endsWithSpace(acc.cur)) && count > 0 && acc.width + width(joined) > room) {
+    return _SpanWrap(listAppend(acc.lines, acc.cur), [_StyledPiece(word, style)], width(word));
+  }
+  return switch (listGet(acc.cur, satSub(count, 1))) {
+    // The words of one span stay one run.
+    Success(value: final last) => spaced
+        ? _SpanWrap(acc.lines, listAppend(listTake(acc.cur, satSub(count, 1)), _StyledPiece('${last.text}$joined', style)), acc.width + width(joined))
+        : _SpanWrap(acc.lines, listAppend(acc.cur, _StyledPiece(joined, style)), acc.width + width(joined)),
+    Error(message: _) => _SpanWrap(acc.lines, [_StyledPiece(joined, style)], width(joined)),
+  };
+}
+
+/// The start of `line` that fits in `room` with an ellipsis in the style of the span it is cut in.
+List<_StyledPiece> _ellipsizedSpans(List<_StyledPiece> line, BuildContext ctx, double room) {
+  final cut = foldList(line, const _SpanWrap([], [], 0.0), (_SpanWrap acc, _StyledPiece piece) {
+    if (listLength(acc.lines) > 0) {
+      return acc;
+    }
+    final width = (text) => _textMetrics(text, piece.style, piece.style.letterSpacing ?? 0.0, ctx).width;
+    if (acc.width + width(piece.text) + width('…') <= room) {
+      return _SpanWrap(acc.lines, listAppend(acc.cur, piece), acc.width + width(piece.text));
+    }
+    final kept = _fitted(piece.text, length(piece.text), width, room - acc.width - width('…'));
+    return _SpanWrap([listAppend(acc.cur, _StyledPiece('$kept…', piece.style))], [], acc.width);
+  });
+  return switch (listGet(cut.lines, 0)) {
+    Success(value: final shortened) => shortened,
+    Error(message: _) => cut.cur,
+  };
+}
+
+/// How wide `pieces` are side by side.
+double _piecesWidth(List<_StyledPiece> pieces, BuildContext ctx) =>
+    foldList(pieces, 0.0, (sum, _StyledPiece piece) => sum + _textMetrics(piece.text, piece.style, piece.style.letterSpacing ?? 0.0, ctx).width);
+
+/// The lines of spans a `RichText` shows: its paragraphs wrapped at `room` when it wraps, or with an ellipsis the first
+/// line alone, cut when more follows or it is too long.
+List<List<_StyledPiece>> _richLines(List<List<_StyledPiece>> paragraphs, bool softWrap, bool ellipsis, BuildContext ctx, double room) {
+  final bounded = room < _unbounded;
+  final lines = softWrap && bounded
+      ? foldList(paragraphs, <List<_StyledPiece>>[], (List<List<_StyledPiece>> all, List<_StyledPiece> paragraph) =>
+          foldList(_wrapSpanLine(paragraph, ctx, room), all, (List<List<_StyledPiece>> out, List<_StyledPiece> line) => listAppend(out, line)))
+      : paragraphs;
+  if (!ellipsis || !bounded) {
+    return lines;
+  }
+  return switch (listGet(paragraphs, 0)) {
+    Success(value: final first) => listLength(paragraphs) <= 1 && _piecesWidth(first, ctx) <= room ? lines : [_ellipsizedSpans(first, ctx, room)],
+    Error(message: _) => lines,
+  };
+}
+
 double _runBaseline(RenderNode r) => switch (r.text) {
   Some(value: final run) => run.baseline,
   null => r.size.height,
 };
 
 RenderNode _layoutSpanLine(Widget w, List<_StyledPiece> line, BuildContext ctx, BoxConstraints loose) {
-  final List<RenderNode> runs = mapList(line, (p) => _textRun(w, 'RichTextSpan', p.text, p.style, p.style.letterSpacing ?? 0.0, ctx, loose));
+  final runs = mapList(line, (p) => _textRun(w, 'RichTextSpan', p.text, p.style, p.style.letterSpacing ?? 0.0, ctx, loose));
   final lineW = _sumWidth(runs);
   final maxBase = foldList(runs, 0.0, (double m, RenderNode r) => _runBaseline(r) > m ? _runBaseline(r) : m);
   final maxDesc = foldList(runs, 0.0, (double m, RenderNode r) => (r.size.height - _runBaseline(r)) > m ? (r.size.height - _runBaseline(r)) : m);
@@ -568,14 +733,14 @@ RenderNode _layoutSpanLine(Widget w, List<_StyledPiece> line, BuildContext ctx, 
 }
 
 /// `RichText` starts from the root span's own style: unlike `Text`, Flutter's never merges `DefaultTextStyle`.
-RenderNode _layoutRichText(Widget w, TextSpan root, TextAlign textAlign, BuildContext ctx, BoxConstraints constraints) {
+RenderNode _layoutRichText(Widget w, TextSpan root, _TextProps props, BuildContext ctx, BoxConstraints constraints) {
   final pieces = _flattenSpan(root, defaultTextStyle(), []);
-  final lines = _splitSpanLines(pieces);
+  final lines = _richLines(_splitSpanLines(pieces), props.softWrap != false, props.overflow == TextOverflow.ellipsis, ctx, constraints.maxWidth);
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
-  final List<RenderNode> lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
+  final lineNodes = mapList(lines, (line) => _layoutSpanLine(w, line, ctx, loose));
   final maxW = _maxWidth(lineNodes);
   final boxW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : maxW;
-  final placed = _stackLines(lineNodes, textAlign, boxW, 0.0, 0, []);
+  final placed = _stackLines(lineNodes, props.align, boxW, 0.0, 0, []);
   return RenderNode(
     widget: w,
     kind: 'RichText',
@@ -587,14 +752,14 @@ RenderNode _layoutRichText(Widget w, TextSpan root, TextAlign textAlign, BuildCo
 
 /// An icon is one glyph of the Material Icons font in a square line box, its baseline at the bottom.
 RenderNode _layoutIcon(Widget w, IconData icon, double? size, int? color, BuildContext ctx, BoxConstraints constraints) {
-  final dim = size ?? 24.0;
+  final dim = size ?? (ctx.iconSize ?? 24.0);
   return RenderNode(
     widget: w,
     kind: 'Icon',
     size: constrainSize(constraints, Size(width: dim, height: dim)),
     color: color ?? (ctx.iconColor ?? Colors.black),
     fontSize: dim,
-    text: TextRun(text: '', codePoint: icon.codePoint, fontFamily: 'MaterialIcons', weight: 400, letterSpacing: 0.0, baseline: dim),
+    text: TextRun(text: '', codePoint: icon.codePoint, fontFamily: 'MaterialIcons', weight: 400, letterSpacing: 0.0, baseline: dim, paragraph: ''),
   );
 }
 
@@ -633,10 +798,34 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
   final inner = _layoutOptional(child, ctx, BoxConstraints(minWidth: box.minWidth, maxWidth: box.maxWidth));
   final size = constrainSize(box, inner.size);
   final maxScroll = _max0(inner.size.height - size.height);
-  final requested = _max0((controller ?? const ScrollController()).initialScrollOffset);
+  final held = controller ?? const ScrollController();
+  final requested = _max0(held.initialScrollOffset);
   final pixels = requested > maxScroll ? maxScroll : requested;
+  held.onAttach?.call(ScrollPosition(pixels: pixels, maxScrollExtent: maxScroll));
   return RenderNode(widget: w, kind: 'SingleChildScrollView', size: size, layer: const _NodeClipRect(),
     children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
+}
+
+/// A list's children: those it was given, or what `itemBuilder` builds for each index with the list's own context, so an
+/// item sees the theme, media and inherited widgets around the list (`SliverChildBuilderDelegate`,
+/// `packages/flutter/lib/src/widgets/scroll_delegate.dart`). Every item is built at every layout, near the viewport or not.
+List<Widget> _listChildren(BuildContext ctx, List<Widget> children, int itemCount, Widget Function(BuildContext, int)? itemBuilder) => switch (itemBuilder) {
+  Some(value: final build) => [for (var i = 0; i < itemCount; i++) build(ctx, i)],
+  null => children,
+};
+
+/// How tall a vertical viewport is before `box` constrains it: all the height it is given, or its content's where it
+/// shrink-wraps (`RenderShrinkWrappingViewport`) or is given no bound (the Flutter SDK throws there; see the plan).
+double _viewportHeight(BoxConstraints box, bool shrink, double content) => shrink || box.maxHeight >= _unbounded ? content : box.maxHeight;
+
+/// A list's viewport: as large as it is allowed to be, its children one under the other and each as wide as it is,
+/// clipped to it, as `RenderViewport` and `RenderSliverList` lay a `ListView` out.
+RenderNode _layoutListView(Widget w, List<Widget> children, bool shrink, BuildContext ctx, BoxConstraints box) {
+  final wide = box.maxWidth < _unbounded;
+  final column = FlexProps(vertical: true, mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, crossAxisAlignment: wide ? CrossAxisAlignment.stretch : CrossAxisAlignment.start);
+  final inner = _layoutFlex(w, 'ListView', children, column, ctx, BoxConstraints(minWidth: box.minWidth, maxWidth: box.maxWidth));
+  final size = constrainSize(box, Size(width: wide ? box.maxWidth : inner.size.width, height: _viewportHeight(box, shrink, inner.size.height)));
+  return RenderNode(widget: w, kind: 'ListView', size: size, layer: const _NodeClipRect(), children: inner.children);
 }
 
 RenderNode _layoutFractionallySized(
@@ -663,11 +852,27 @@ RenderNode _layoutFractionallySized(
   return RenderNode(widget: w, kind: 'FractionallySizedBox', size: outer, children: [_shiftNode(inner, Offset(dx: dx, dy: dy))]);
 }
 
-RenderNode _layoutAlign(Widget w, String kind, Alignment alignment, Widget? child, BuildContext ctx, BoxConstraints constraints) {
+/// The constraints an `Align` was given and the factors of its child's size that it shrinks to.
+class _AlignBox {
+  final BoxConstraints constraints;
+  final double? widthFactor;
+  final double? heightFactor;
+  const _AlignBox(this.constraints, this.widthFactor, this.heightFactor);
+}
+
+/// One side of an `Align`, as `RenderPositionedBox` sizes it: the child's side times the factor when there is one or
+/// the side has no limit, else all the room there is.
+double _alignSide(double child, double? factor, double limit) => switch (factor) {
+  Some(value: final f) => child * f,
+  null => limit < _unbounded ? limit : child,
+};
+
+RenderNode _layoutAlign(Widget w, String kind, Alignment alignment, Widget? child, BuildContext ctx, _AlignBox box) {
+  final constraints = box.constraints;
   final loose = BoxConstraints.loose(Size(width: constraints.maxWidth, height: constraints.maxHeight));
   final inner = _layoutOptional(child, ctx, loose);
-  final prefW = constraints.maxWidth < 100000.0 ? constraints.maxWidth : inner.size.width;
-  final prefH = constraints.maxHeight < 100000.0 ? constraints.maxHeight : inner.size.height;
+  final prefW = _alignSide(inner.size.width, box.widthFactor, constraints.maxWidth);
+  final prefH = _alignSide(inner.size.height, box.heightFactor, constraints.maxHeight);
   final outer = constrainSize(constraints, Size(width: prefW, height: prefH));
   final dx = (outer.width - inner.size.width) * (alignment.x + 1.0) * 0.5;
   final dy = (outer.height - inner.size.height) * (alignment.y + 1.0) * 0.5;
@@ -730,36 +935,90 @@ RenderNode _wrapSized(Widget w, RenderNode inner, BoxConstraints constraints) {
   );
 }
 
+/// The constraints a container was given, and `target`: those narrowed by its own width, height and constraints.
+class _ContainerBox {
+  final BoxConstraints given;
+  final BoxConstraints target;
+  const _ContainerBox(this.given, this.target);
+}
+
+/// `own` kept within `given`, as `BoxConstraints.enforce` does.
+BoxConstraints _enforced(BoxConstraints own, BoxConstraints given) => BoxConstraints(
+  minWidth: _clampRange(own.minWidth, given.minWidth, given.maxWidth),
+  maxWidth: _clampRange(own.maxWidth, given.minWidth, given.maxWidth),
+  minHeight: _clampRange(own.minHeight, given.minHeight, given.maxHeight),
+  maxHeight: _clampRange(own.maxHeight, given.minHeight, given.maxHeight),
+);
+
+/// A container's `constraints` made tight for its `width` and `height`, as `BoxConstraints.tighten` does.
+BoxConstraints _tightened(BoxConstraints? bounds, double? width, double? height) {
+  final own = bounds ?? const BoxConstraints();
+  final w = switch (width) { Some(value: final v) => _clampRange(v, own.minWidth, own.maxWidth), null => -1.0 };
+  final h = switch (height) { Some(value: final v) => _clampRange(v, own.minHeight, own.maxHeight), null => -1.0 };
+  return BoxConstraints(
+    minWidth: w < 0.0 ? own.minWidth : w,
+    maxWidth: w < 0.0 ? own.maxWidth : w,
+    minHeight: h < 0.0 ? own.minHeight : h,
+    maxHeight: h < 0.0 ? own.maxHeight : h,
+  );
+}
+
+/// A container's padding with the widths of its decoration's border added, as `Container` pads by `decoration.padding`.
+EdgeInsets _paddedByBorder(EdgeInsets? padding, BoxDecoration? decoration) => switch ((decoration ?? const BoxDecoration()).border) {
+  null => padding ?? EdgeInsets.all(0.0),
+  Some(value: final border) => _plusBorder(padding ?? EdgeInsets.all(0.0), border),
+};
+
+EdgeInsets _plusBorder(EdgeInsets padding, Border border) => EdgeInsets.fromLTRB(
+  padding.left + border.left.width,
+  padding.top + border.top.width,
+  padding.right + border.right.width,
+  padding.bottom + border.bottom.width,
+);
+
+/// A container with no child and no tight size of its own holds a box that takes all the room it is given, and none
+/// where there is no limit, as `Container.build` gives it one.
+Widget? _containerChild(Widget? child, BoxConstraints own) {
+  final tight = own.minWidth >= own.maxWidth && own.minHeight >= own.maxHeight;
+  return _isPresent(child) || tight ? child : LimitedBox(maxWidth: 0.0, maxHeight: 0.0, child: ConstrainedBox(constraints: BoxConstraints.expand()));
+}
+
+/// What `layout` makes in the room `margin` leaves, inside a `Padding` of that margin as `Container` builds one.
+RenderNode _withMargin(EdgeInsets? margin, BoxConstraints constraints, RenderNode Function(BoxConstraints) layout) => switch (margin) {
+  null => layout(constraints),
+  Some(value: final m) => _marginNode(m, constraints, layout(deflateConstraints(constraints, m))),
+};
+
+RenderNode _marginNode(EdgeInsets margin, BoxConstraints constraints, RenderNode inner) => RenderNode(
+  widget: Padding(padding: margin),
+  kind: 'Padding',
+  size: constrainSize(constraints, Size(width: inner.size.width + edgeInsetsHorizontal(margin), height: inner.size.height + edgeInsetsVertical(margin))),
+  children: [_shiftNode(inner, Offset(dx: margin.left, dy: margin.top))],
+);
+
 RenderNode _layoutContainer(
   Widget w,
   String kind,
   int? color,
   EdgeInsets? padding,
-  double? width,
-  double? height,
   BoxDecoration? decoration,
   Alignment? alignment,
   Widget? child,
   BuildContext ctx,
-  BoxConstraints constraints,
+  _ContainerBox box,
 ) {
   final pad = padding ?? EdgeInsets.all(0.0);
-  final target = BoxConstraints(
-    minWidth: width ?? constraints.minWidth,
-    maxWidth: width ?? constraints.maxWidth,
-    minHeight: height ?? constraints.minHeight,
-    maxHeight: height ?? constraints.maxHeight,
-  );
+  final target = box.target;
   final innerBox = deflateConstraints(target, pad);
   final childBox = _isPresent(alignment)
       ? BoxConstraints.loose(Size(width: innerBox.maxWidth, height: innerBox.maxHeight))
       : innerBox;
   final inner = _layoutOptional(child, ctx, childBox);
-  final expandW = _isPresent(alignment) && constraints.maxWidth < 100000.0;
-  final expandH = _isPresent(alignment) && constraints.maxHeight < 100000.0;
-  final boxW = width ?? (expandW ? constraints.maxWidth : inner.size.width + edgeInsetsHorizontal(pad));
-  final boxH = height ?? (expandH ? constraints.maxHeight : inner.size.height + edgeInsetsVertical(pad));
-  final outSize = constrainSize(constraints, Size(width: boxW, height: boxH));
+  final expandW = _isPresent(alignment) && box.given.maxWidth < 100000.0;
+  final expandH = _isPresent(alignment) && box.given.maxHeight < 100000.0;
+  final boxW = expandW ? target.maxWidth : inner.size.width + edgeInsetsHorizontal(pad);
+  final boxH = expandH ? target.maxHeight : inner.size.height + edgeInsetsVertical(pad);
+  final outSize = constrainSize(target, Size(width: boxW, height: boxH));
   final shift = _containerChildShift(alignment, outSize, pad, inner.size);
   final border = _decorBorder(decoration);
   return RenderNode(
@@ -855,7 +1114,9 @@ class FlexProps {
   final MainAxisSize mainAxisSize;
   final CrossAxisAlignment crossAxisAlignment;
   final double spacing;
-  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment, {this.spacing = 0.0});
+  /// Its own direction; without one it takes the direction around it.
+  final TextDirection? textDirection;
+  const FlexProps(this.vertical, this.mainAxisAlignment, this.mainAxisSize, this.crossAxisAlignment, {this.spacing = 0.0, this.textDirection});
 }
 
 /// Children packed at the start of both axes, the flex as small as they are.
@@ -867,13 +1128,15 @@ FlexProps _packed(bool vertical) => FlexProps(
 );
 
 int _childFlexFactor(Widget item) => switch (item) {
-  Expanded(flex: final f, child: _) => f > 0 ? f : 1,
-  Flexible(flex: final f, fit: _, child: _) => f > 0 ? f : 1,
+  Expanded(flex: final f, child: _) => f,
+  Spacer(flex: final f) => f,
+  Flexible(flex: final f, fit: _, child: _) => f,
   _ => 0,
 };
 
 bool _childFlexTight(Widget item) => switch (item) {
   Expanded(flex: _, child: _) => true,
+  Spacer(flex: _) => true,
   Flexible(flex: _, fit: final fit, child: _) => fit == FlexFit.tight,
   _ => false,
 };
@@ -892,6 +1155,16 @@ BoxConstraints _allocatedFlexBox(FlexProps flex, BoxConstraints base, double sha
       : BoxConstraints(minWidth: minMain, maxWidth: share, minHeight: base.minHeight, maxHeight: base.maxHeight);
 }
 
+/// What the children of one flex share: the box of a fixed child, the room the flexible ones divide by `totalFlex`,
+/// and the fixed children as already laid out, in order.
+class _FlexShare {
+  final BoxConstraints base;
+  final double free;
+  final int totalFlex;
+  final List<RenderNode> fixed;
+  const _FlexShare(this.base, this.free, this.totalFlex, this.fixed);
+}
+
 List<RenderNode> _layoutFlexChildren(
   List<Widget> children,
   FlexProps flex,
@@ -901,56 +1174,43 @@ List<RenderNode> _layoutFlexChildren(
 ) {
   final base = _flexChildBox(flex, constraints);
   final totalFlex = foldList(children, 0, (sum, item) => satAdd(sum, _childFlexFactor(item)));
-  if (totalFlex == 0) {
+  final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
+  // No room to share out: endless room leaves flexible children at their own size, as in Flutter.
+  if (totalFlex == 0 || limit >= _unbounded) {
     return _layoutChildrenList(children, ctx, base, flex.vertical, flex.spacing, 0.0, 0, []);
   }
-  final fixed = foldList(children, 0.0, (sum, item) {
-    if (_childFlexFactor(item) > 0) {
-      return sum;
-    }
-    final laid = layoutWidget(item, ctx, base);
-    return sum + (flex.vertical ? laid.size.height : laid.size.width);
-  });
-  final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
-  final free = _max0(limit - fixed - gaps);
-  return _placeFlexChildren(children, flex, ctx, base, free, totalFlex, 0.0, 0, []);
+  // As `RenderFlex` does, lay each fixed child out once, then give the flexible ones what is left.
+  final fixed = foldList(children, <RenderNode>[], (laid, item) => _childFlexFactor(item) > 0 ? laid : listAppend(laid, layoutWidget(item, ctx, base)));
+  final free = _max0(limit - (flex.vertical ? _sumHeight(fixed) : _sumWidth(fixed)) - gaps);
+  return _placeFlexChildren(children, flex, ctx, _FlexShare(base: base, free: free, totalFlex: totalFlex, fixed: fixed), 0.0, []);
 }
 
-List<RenderNode> _placeFlexChildren(
-  List<Widget> items,
-  FlexProps flex,
-  BuildContext ctx,
-  BoxConstraints base,
-  double free,
-  int totalFlex,
-  double cursor,
-  int index,
-  List<RenderNode> acc,
-) {
-  return switch (listGet(items, index)) {
+/// The children of a flex in order, each fixed child as `share` holds it and each flexible one laid out in its part of
+/// the free room, placed one after another from `cursor`.
+List<RenderNode> _placeFlexChildren(List<Widget> items, FlexProps flex, BuildContext ctx, _FlexShare share, double cursor, List<RenderNode> acc) {
+  return switch (listGet(items, listLength(acc))) {
     Error(message: _) => acc,
-    Success(value: final item) => _placeOneFlex(items, item, flex, ctx, base, free, totalFlex, cursor, index, acc),
+    Success(value: final item) => _placeOneFlex(items, flex, ctx, share, cursor, acc, _flexChild(items, item, flex, ctx, share, listLength(acc))),
   };
 }
 
-List<RenderNode> _placeOneFlex(
-  List<Widget> items,
-  Widget item,
-  FlexProps flex,
-  BuildContext ctx,
-  BoxConstraints base,
-  double free,
-  int totalFlex,
-  double cursor,
-  int index,
-  List<RenderNode> acc,
-) {
+/// The node of `item`, the child at `index` of `items`.
+RenderNode _flexChild(List<Widget> items, Widget item, FlexProps flex, BuildContext ctx, _FlexShare share, int index) {
   final f = _childFlexFactor(item);
-  final box = f > 0 ? _allocatedFlexBox(flex, base, free * toFloat(f) / toFloat(totalFlex), _childFlexTight(item)) : base;
-  final laid = layoutWidget(item, ctx, box);
+  if (f > 0) {
+    return layoutWidget(item, ctx, _allocatedFlexBox(flex, share.base, share.free * toFloat(f) / toFloat(share.totalFlex), _childFlexTight(item)));
+  }
+  final fixedBefore = foldList(listTake(items, index), 0, (count, earlier) => _childFlexFactor(earlier) > 0 ? count : satAdd(count, 1));
+  return switch (listGet(share.fixed, fixedBefore)) {
+    Success(value: final laid) => laid,
+    Error(message: _) => layoutWidget(item, ctx, share.base),
+  };
+}
+
+List<RenderNode> _placeOneFlex(List<Widget> items, FlexProps flex, BuildContext ctx, _FlexShare share, double cursor, List<RenderNode> acc, RenderNode laid) {
   final placed = flex.vertical ? _shiftNode(laid, Offset(dx: 0.0, dy: cursor)) : _shiftNode(laid, Offset(dx: cursor, dy: 0.0));
   final nextCursor = (flex.vertical ? cursor + laid.size.height : cursor + laid.size.width) + flex.spacing;
-  return _placeFlexChildren(items, flex, ctx, base, free, totalFlex, nextCursor, satAdd(index, 1), listAppend(acc, placed));
+  return _placeFlexChildren(items, flex, ctx, share, nextCursor, listAppend(acc, placed));
 }
 
 /// Lays a flex out as Flutter's `RenderFlex` does: children at their own size along the main axis,
@@ -963,16 +1223,65 @@ RenderNode _layoutFlex(Widget w, String kind, List<Widget> children, FlexProps f
   final used = (flex.vertical ? _sumHeight(laid) : _sumWidth(laid)) + gaps;
   final thick = flex.vertical ? _maxWidth(laid) : _maxHeight(laid);
   final limit = flex.vertical ? constraints.maxHeight : constraints.maxWidth;
-  final extent = flex.mainAxisSize == MainAxisSize.max && limit < 100000.0 ? limit : used;
+  final extent = flex.mainAxisSize == MainAxisSize.max && limit < _unbounded ? limit : used;
   final size = constrainSize(constraints, flex.vertical ? Size(width: thick, height: extent) : Size(width: extent, height: thick));
   final free = (flex.vertical ? size.height : size.width) - used;
+  final placed = _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height);
+  final rtl = (flex.textDirection ?? ctx.textDirection) == TextDirection.rtl;
   return RenderNode(
     widget: w,
     kind: kind,
     size: size,
-    children: _alignFlex(laid, flex, free < 0.0 ? 0.0 : free, flex.vertical ? size.width : size.height),
+    error: _flexError(children, flex, limit, size.width > 0.0 && size.height > 0.0 ? 0.0 - free : 0.0, rtl),
+    children: rtl ? _mirrored(placed, size.width) : placed,
   );
 }
+
+/// `placed` as a right-to-left flex `width` wide has them: each child as far from the right edge as it was from the
+/// left, which turns a row's order round and swaps the start and end sides of a column, as `RenderFlex` does.
+List<RenderNode> _mirrored(List<RenderNode> placed, double width) =>
+    mapList(placed, (node) => _shiftNode(node, Offset(dx: width - node.size.width - 2.0 * node.offset.dx, dy: 0.0)));
+
+/// A main-axis limit this long or longer stands for Flutter's `double.infinity`.
+const double _unbounded = 100000.0;
+
+/// Flutter's `precisionErrorTolerance`: an overflow no larger is rounding.
+const double _precisionErrorTolerance = 1e-10;
+
+/// What `RenderFlex` reports: a child told to fill endless room, or children `overflow` pixels too long (an empty flex
+/// paints nothing, so its overflow is never reported).
+String _flexError(List<Widget> children, FlexProps flex, double limit, double overflow, bool rtl) {
+  final fills = foldList(children, false, (found, item) => found || _fillsRoom(item, flex));
+  return limit >= _unbounded && fills
+      ? _unboundedFlexMessage(flex.vertical)
+      : (overflow > _precisionErrorTolerance ? 'A RenderFlex overflowed by ${_formatPixels(overflow)} pixels on the ${flex.vertical ? 'bottom' : (rtl ? 'left' : 'right')}.' : '');
+}
+
+/// Whether `item` needs a bounded main axis in `flex`.
+bool _fillsRoom(Widget item, FlexProps flex) =>
+    _childFlexFactor(item) > 0 && (flex.mainAxisSize == MainAxisSize.max || _childFlexTight(item));
+
+/// The opening of the error `RenderFlex` throws in unbounded constraints, from
+/// `packages/flutter/lib/src/rendering/flex.dart`.
+String _unboundedFlexMessage(bool vertical) {
+  final identity = vertical ? 'column' : 'row';
+  final axis = vertical ? 'vertical' : 'horizontal';
+  final dimension = vertical ? 'height' : 'width';
+  return 'RenderFlex children have non-zero flex but incoming $dimension constraints are unbounded.\n'
+      'When a $identity is in a parent that does not provide a finite $dimension constraint, for example '
+      'if it is in a $axis scrollable, it will try to shrink-wrap its children along the $axis '
+      'axis. Setting a flex on a child (e.g. using Expanded) indicates that the child is to '
+      'expand to fill the remaining space in the $axis direction.\n'
+      'See also: https://flutter.dev/unbounded-constraints';
+}
+
+/// Pixels as `DebugOverflowIndicatorMixin` words them, but without the zeros it pads values up to 1.0 with.
+String _formatPixels(double value) => value > 10.0
+    ? '${value.round()}'
+    : (value > 1.0 ? '${toFloat((value * 10.0).round()) / 10.0}' : '${toFloat((value * 1000.0).round()) / 1000.0}');
+
+/// The first layout error under `node`, parents before children, or `''`.
+String firstLayoutError(RenderNode node) => foldList(node.children, node.error, (found, child) => found == '' ? firstLayoutError(child) : found);
 
 bool _isPositioned(Widget w) => switch (w) {
   Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: _) => true,
@@ -988,16 +1297,23 @@ RenderNode _layoutStack(Widget w, Alignment alignment, StackFit fit, List<Widget
   final stackW = fit == StackFit.expand ? constraints.maxWidth : _maxWidth(nonPos);
   final stackH = fit == StackFit.expand ? constraints.maxHeight : _maxHeight(nonPos);
   final stackSize = constrainSize(constraints, Size(width: stackW, height: stackH));
-  final placed = mapList(children, (c) => _placeStackChild(c, alignment, stackSize, childBox, ctx));
-  return RenderNode(widget: w, kind: 'Stack', size: stackSize, children: placed);
+  // The children that sized the stack keep that layout: laying them out again would double the work at every level.
+  final placed = foldList(children, const _StackPlaced([], 0), (_StackPlaced acc, Widget c) => switch (c) {
+    Positioned(left: final l, top: final t, right: final r, bottom: final b, width: final pw, height: final ph, child: final ch) =>
+      _StackPlaced(listAppend(acc.nodes, _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, alignment, ctx)), acc.sized),
+    _ => switch (listGet(nonPos, acc.sized)) {
+      Success(value: final laid) => _StackPlaced(listAppend(acc.nodes, _alignInBox(laid, alignment, stackSize)), satAdd(acc.sized, 1)),
+      Error(message: _) => acc,
+    },
+  });
+  return RenderNode(widget: w, kind: 'Stack', size: stackSize, children: placed.nodes);
 }
 
-RenderNode _placeStackChild(Widget c, Alignment alignment, Size stackSize, BoxConstraints nonPosBox, BuildContext ctx) {
-  return switch (c) {
-    Positioned(left: final l, top: final t, right: final r, bottom: final b, width: final pw, height: final ph, child: final ch) =>
-      _placePositioned(c, l, t, r, b, pw, ph, ch, stackSize, ctx),
-    _ => _alignInBox(layoutWidget(c, ctx, nonPosBox), alignment, stackSize),
-  };
+/// The children of a stack placed so far, and how many of them were laid out to size it.
+class _StackPlaced {
+  final List<RenderNode> nodes;
+  final int sized;
+  const _StackPlaced(this.nodes, this.sized);
 }
 
 RenderNode _alignInBox(RenderNode node, Alignment alignment, Size box) {
@@ -1016,6 +1332,7 @@ RenderNode _placePositioned(
   double? height,
   Widget child,
   Size stackSize,
+  Alignment alignment,
   BuildContext ctx,
 ) {
   final tightW = width ?? (_isPresent(left) && _isPresent(right) ? _max0(stackSize.width - (left ?? 0.0) - (right ?? 0.0)) : null);
@@ -1027,25 +1344,40 @@ RenderNode _placePositioned(
     maxHeight: tightH ?? stackSize.height,
   );
   final laid = layoutWidget(child, ctx, box);
-  final x = left ?? (_isPresent(right) ? stackSize.width - (right ?? 0.0) - laid.size.width : 0.0);
-  final y = top ?? (_isPresent(bottom) ? stackSize.height - (bottom ?? 0.0) - laid.size.height : 0.0);
+  // A side with neither edge given is placed by the stack's alignment, as `RenderStack.layoutPositionedChild` does.
+  final x = left ?? (_isPresent(right) ? stackSize.width - (right ?? 0.0) - laid.size.width : (stackSize.width - laid.size.width) * (alignment.x + 1.0) * 0.5);
+  final y = top ?? (_isPresent(bottom) ? stackSize.height - (bottom ?? 0.0) - laid.size.height : (stackSize.height - laid.size.height) * (alignment.y + 1.0) * 0.5);
   return _shiftNode(_wrapChild(w, 'Positioned', laid), Offset(dx: x, dy: y));
 }
 
 /// Moves laid-out flex children to where the alignments put them: `free` is the room left along the
 /// main axis and `cross` the flex's extent across it.
 List<RenderNode> _alignFlex(List<RenderNode> laid, FlexProps flex, double free, double cross) {
-  final count = listLength(laid);
-  final lead = flex.mainAxisAlignment == MainAxisAlignment.center
-      ? free * 0.5
-      : (flex.mainAxisAlignment == MainAxisAlignment.end ? free : 0.0);
-  final gap = flex.mainAxisAlignment == MainAxisAlignment.spaceBetween && count > 1 ? free / toFloat(satSub(count, 1)) : 0.0;
+  final gap = _spaceBetween(flex.mainAxisAlignment, free, toFloat(listLength(laid)));
+  final lead = _leadingSpace(flex.mainAxisAlignment, free, gap);
   return foldList(laid, <RenderNode>[], (placed, node) {
     final along = lead + gap * toFloat(listLength(placed));
     final across = _crossOffset(flex, cross, node);
     return listAppend(placed, _shiftNode(node, flex.vertical ? Offset(dx: across, dy: along) : Offset(dx: along, dy: across)));
   });
 }
+
+/// The room added between `count` children, as Flutter's `MainAxisAlignment._distributeSpace` shares `free` out.
+double _spaceBetween(MainAxisAlignment alignment, double free, double count) => switch (alignment) {
+  MainAxisAlignment.spaceBetween => count > 1.0 ? free / (count - 1.0) : 0.0,
+  MainAxisAlignment.spaceAround => count > 0.0 ? free / count : 0.0,
+  MainAxisAlignment.spaceEvenly => free / (count + 1.0),
+  _ => 0.0,
+};
+
+/// The room before the first child.
+double _leadingSpace(MainAxisAlignment alignment, double free, double gap) => switch (alignment) {
+  MainAxisAlignment.center => free / 2.0,
+  MainAxisAlignment.end => free,
+  MainAxisAlignment.spaceAround => gap / 2.0,
+  MainAxisAlignment.spaceEvenly => gap,
+  _ => 0.0,
+};
 
 /// How far across the flex a child starts.
 double _crossOffset(FlexProps flex, double cross, RenderNode node) {
@@ -1462,6 +1794,219 @@ List<RenderNode> _tileText(TileSlots slots, Offset place, BuildContext ctx, doub
   ];
 }
 
+/// `constraints` with each side that has no limit given one, as `RenderLimitedBox` does.
+BoxConstraints _limited(BoxConstraints constraints, double maxWidth, double maxHeight) => BoxConstraints(
+  minWidth: constraints.minWidth,
+  maxWidth: constraints.maxWidth < _unbounded ? constraints.maxWidth : _clampRange(maxWidth, constraints.minWidth, constraints.maxWidth),
+  minHeight: constraints.minHeight,
+  maxHeight: constraints.maxHeight < _unbounded ? constraints.maxHeight : _clampRange(maxHeight, constraints.minHeight, constraints.maxHeight),
+);
+
+/// A placeholder is as large as it is allowed to be: its fallback size only stands in for a limit it was not given.
+RenderNode _placeholderNode(Widget w, int color, BoxConstraints limited) =>
+    RenderNode(widget: w, kind: 'Placeholder', size: Size(width: limited.maxWidth, height: limited.maxHeight), color: color);
+
+Size _ofWidth(double width, double ratio) => Size(width: width, height: width / ratio);
+
+Size _ofHeight(double height, double ratio) => Size(width: height * ratio, height: height);
+
+/// `start` kept to its `ratio` of width to height while it is brought within `c`, as
+/// `BoxConstraints.constrainSizeAndAttemptToPreserveAspectRatio` does.
+Size _keptRatio(Size start, double ratio, BoxConstraints c) {
+  final narrowed = start.width > c.maxWidth ? _ofWidth(c.maxWidth, ratio) : start;
+  final lowered = narrowed.height > c.maxHeight ? _ofHeight(c.maxHeight, ratio) : narrowed;
+  final widened = lowered.width < c.minWidth ? _ofWidth(c.minWidth, ratio) : lowered;
+  final raised = widened.height < c.minHeight ? _ofHeight(c.minHeight, ratio) : widened;
+  return constrainSize(c, raised);
+}
+
+bool _isTight(BoxConstraints c) => c.minWidth >= c.maxWidth && c.minHeight >= c.maxHeight;
+
+/// The size `RenderAspectRatio` takes: the widest `ratio` of width to height that the constraints allow, and when they
+/// are tight, their own size whatever its ratio.
+Size _aspectSize(double ratio, BoxConstraints c) => _isTight(c)
+    ? Size(width: c.minWidth, height: c.minHeight)
+    : _keptRatio(c.maxWidth < _unbounded ? _ofWidth(c.maxWidth, ratio) : _ofHeight(c.maxHeight, ratio), ratio, c);
+
+/// The size `RenderFittedBox` takes around a child of size `child`: the child's, brought within the constraints at
+/// its own ratio, and for `BoxFit.scaleDown` never larger than the child.
+Size _fittedSize(BoxFit fit, Size child, BoxConstraints c) {
+  if (child.width <= 0.0 || child.height <= 0.0) {
+    return constrainSize(c, const Size(width: 0.0, height: 0.0));
+  }
+  final ratio = child.width / child.height;
+  final loose = BoxConstraints.loose(Size(width: c.maxWidth, height: c.maxHeight));
+  return fit == BoxFit.scaleDown
+      ? constrainSize(c, _keptRatio(child, ratio, loose))
+      : (_isTight(c) ? Size(width: c.minWidth, height: c.minHeight) : _keptRatio(child, ratio, c));
+}
+
+/// How much `applyBoxFit` scales a child of size `child` to fit a box of size `box`, across and down.
+Offset _fitScale(BoxFit fit, Size child, Size box) {
+  final across = box.width / child.width;
+  final down = box.height / child.height;
+  final least = across < down ? across : down;
+  final most = across > down ? across : down;
+  return switch (fit) {
+    BoxFit.fill => Offset(dx: across, dy: down),
+    BoxFit.contain => Offset(dx: least, dy: least),
+    BoxFit.cover => Offset(dx: most, dy: most),
+    BoxFit.fitWidth => Offset(dx: across, dy: across),
+    BoxFit.fitHeight => Offset(dx: down, dy: down),
+    BoxFit.none => const Offset(dx: 1.0, dy: 1.0),
+    BoxFit.scaleDown => least < 1.0 ? Offset(dx: least, dy: least) : const Offset(dx: 1.0, dy: 1.0),
+  };
+}
+
+/// A fitted box: its child at its own size, drawn scaled by `fit` and placed by `alignment`.
+RenderNode _layoutFitted(Widget w, BoxFit fit, Alignment alignment, RenderNode child, BoxConstraints constraints) {
+  final size = _fittedSize(fit, child.size, constraints);
+  if (child.size.width <= 0.0 || child.size.height <= 0.0) {
+    return RenderNode(widget: w, kind: 'FittedBox', size: size, children: [child]);
+  }
+  final scale = _fitScale(fit, child.size, size);
+  final dx = (size.width - child.size.width * scale.dx) * (alignment.x + 1.0) * 0.5;
+  final dy = (size.height - child.size.height * scale.dy) * (alignment.y + 1.0) * 0.5;
+  return RenderNode(widget: w, kind: 'FittedBox', size: size, layer: _NodeTransform(scale.dx, scale.dy, dx, dy, 0.0, const Alignment(-1.0, -1.0)), children: [child]);
+}
+
+/// A child at the size it wants, placed by `alignment` in a box as near that size as the constraints allow.
+RenderNode _layoutUnconstrained(Widget w, Alignment alignment, RenderNode child, BoxConstraints constraints) {
+  final size = constrainSize(constraints, child.size);
+  final dx = (size.width - child.size.width) * (alignment.x + 1.0) * 0.5;
+  final dy = (size.height - child.size.height) * (alignment.y + 1.0) * 0.5;
+  return RenderNode(widget: w, kind: 'UnconstrainedBox', size: size, children: [_shiftNode(child, Offset(dx: dx, dy: dy))]);
+}
+
+/// How a grid is cut up: tiles across, the spacing down and across it, and each tile's ratio of width to height.
+class _GridProps {
+  final int count;
+  final double down;
+  final double across;
+  final double ratio;
+  final bool shrink;
+  const _GridProps(this.count, this.down, this.across, this.ratio, this.shrink);
+}
+
+/// The tiles placed so far, and the column and row of the next.
+class _GridPlaced {
+  final List<RenderNode> nodes;
+  final int column;
+  final int row;
+  const _GridPlaced(this.nodes, this.column, this.row);
+}
+
+/// A grid's viewport, as large as it is allowed to be, with its tiles in rows of `count`, each the same size, as
+/// `SliverGridDelegateWithFixedCrossAxisCount` cuts the width up.
+RenderNode _layoutGrid(Widget w, List<Widget> tiles, _GridProps grid, BuildContext ctx, BoxConstraints box) {
+  final count = grid.count < 1 ? 1 : grid.count;
+  final width = box.maxWidth < _unbounded ? box.maxWidth : box.minWidth;
+  final tileW = _max0(width - grid.across * toFloat(satSub(count, 1))) / toFloat(count);
+  final tileH = tileW / grid.ratio;
+  final placed = foldList(tiles, const _GridPlaced([], 0, 0), (_GridPlaced acc, Widget tile) {
+    final at = Offset(dx: toFloat(acc.column) * (tileW + grid.across), dy: toFloat(acc.row) * (tileH + grid.down));
+    final node = _shiftNode(layoutWidget(tile, ctx, BoxConstraints.tightFor(width: tileW, height: tileH)), at);
+    final wraps = satAdd(acc.column, 1) >= count;
+    return _GridPlaced(listAppend(acc.nodes, node), wraps ? 0 : satAdd(acc.column, 1), wraps ? satAdd(acc.row, 1) : acc.row);
+  });
+  final rows = placed.column > 0 ? satAdd(placed.row, 1) : placed.row;
+  final tall = rows > 0 ? toFloat(rows) * tileH + toFloat(satSub(rows, 1)) * grid.down : 0.0;
+  final size = constrainSize(box, Size(width: width, height: _viewportHeight(box, grid.shrink, tall)));
+  return RenderNode(widget: w, kind: 'GridView', size: size, layer: const _NodeClipRect(), children: placed.nodes);
+}
+
+RenderNode _layoutAspectRatio(Widget w, Size size, Widget? child, BuildContext ctx) =>
+    RenderNode(widget: w, kind: 'AspectRatio', size: size, children: [_layoutOptional(child, ctx, BoxConstraints.tightFor(width: size.width, height: size.height))]);
+
+/// How a `Wrap` lays out: down or across, how its children and runs are spaced and aligned, and from which side.
+class _WrapProps {
+  final bool vertical;
+  final WrapAlignment alignment;
+  final double spacing;
+  final WrapAlignment runAlignment;
+  final double runSpacing;
+  final WrapCrossAlignment cross;
+  final bool rtl;
+  const _WrapProps(this.vertical, this.alignment, this.spacing, this.runAlignment, this.runSpacing, this.cross, this.rtl);
+}
+
+/// One run of a wrap: its children, how long they are with the spacing between them, and how thick the thickest is.
+class _WrapRun {
+  final List<RenderNode> nodes;
+  final double length;
+  final double thick;
+  const _WrapRun(this.nodes, this.length, this.thick);
+}
+
+/// Where the next run starts across the wrap, and the children placed so far.
+class _WrapPlaced {
+  final double across;
+  final List<RenderNode> nodes;
+  const _WrapPlaced(this.across, this.nodes);
+}
+
+double _alongOf(RenderNode node, bool vertical) => vertical ? node.size.height : node.size.width;
+
+double _acrossOf(RenderNode node, bool vertical) => vertical ? node.size.width : node.size.height;
+
+MainAxisAlignment _wrapSpread(WrapAlignment alignment) => switch (alignment) {
+  WrapAlignment.start => MainAxisAlignment.start,
+  WrapAlignment.end => MainAxisAlignment.end,
+  WrapAlignment.center => MainAxisAlignment.center,
+  WrapAlignment.spaceBetween => MainAxisAlignment.spaceBetween,
+  WrapAlignment.spaceAround => MainAxisAlignment.spaceAround,
+  WrapAlignment.spaceEvenly => MainAxisAlignment.spaceEvenly,
+};
+
+/// `node` put on the end of the last run when it fits within `limit` after the spacing, else in a run of its own.
+List<_WrapRun> _wrapRunsWith(List<_WrapRun> runs, RenderNode node, _WrapProps wrap, double limit) {
+  final length = _alongOf(node, wrap.vertical);
+  final thick = _acrossOf(node, wrap.vertical);
+  final before = satSub(listLength(runs), 1);
+  return switch (listGet(runs, before)) {
+    Error(message: _) => [_WrapRun([node], length, thick)],
+    Success(value: final last) => last.length + wrap.spacing + length > limit
+        ? listAppend(runs, _WrapRun([node], length, thick))
+        : listAppend(listTake(runs, before), _WrapRun(listAppend(last.nodes, node), last.length + wrap.spacing + length, thick > last.thick ? thick : last.thick)),
+  };
+}
+
+double _wrapCrossShift(WrapCrossAlignment cross, double free) => switch (cross) {
+  WrapCrossAlignment.start => 0.0,
+  WrapCrossAlignment.end => free,
+  WrapCrossAlignment.center => free / 2.0,
+};
+
+/// The children of `run` placed along a wrap `length` long, the run starting `across` it.
+List<RenderNode> _placeWrapRun(_WrapRun run, _WrapProps wrap, double length, double across) {
+  final free = length > run.length ? length - run.length : 0.0;
+  final spread = _wrapSpread(wrap.alignment);
+  final gap = _spaceBetween(spread, free, toFloat(listLength(run.nodes)));
+  return foldList(run.nodes, _WrapPlaced(_leadingSpace(spread, free, gap), <RenderNode>[]), (_WrapPlaced placed, RenderNode node) {
+    final at = across + _wrapCrossShift(wrap.cross, run.thick - _acrossOf(node, wrap.vertical));
+    final moved = _shiftNode(node, wrap.vertical ? Offset(dx: at, dy: placed.across) : Offset(dx: placed.across, dy: at));
+    return _WrapPlaced(placed.across + _alongOf(node, wrap.vertical) + gap + wrap.spacing, listAppend(placed.nodes, moved));
+  }).nodes;
+}
+
+/// Runs of children, as `RenderWrap` lays them out: each child at its own size, a new run when the next does not fit.
+RenderNode _layoutWrap(Widget w, List<Widget> children, _WrapProps wrap, BuildContext ctx, BoxConstraints constraints) {
+  final limit = wrap.vertical ? constraints.maxHeight : constraints.maxWidth;
+  final room = wrap.vertical ? BoxConstraints(maxHeight: limit) : BoxConstraints(maxWidth: limit);
+  final runs = foldList(children, <_WrapRun>[], (List<_WrapRun> acc, Widget child) => _wrapRunsWith(acc, layoutWidget(child, ctx, room), wrap, limit));
+  final count = listLength(runs);
+  final longest = foldList(runs, 0.0, (double most, _WrapRun run) => run.length > most ? run.length : most);
+  final thick = foldList(runs, 0.0, (double sum, _WrapRun run) => sum + run.thick) + (count > 1 ? wrap.runSpacing * toFloat(satSub(count, 1)) : 0.0);
+  final size = constrainSize(constraints, wrap.vertical ? Size(width: thick, height: longest) : Size(width: longest, height: thick));
+  final across = wrap.vertical ? size.width : size.height;
+  final free = across > thick ? across - thick : 0.0;
+  final spread = _wrapSpread(wrap.runAlignment);
+  final gap = _spaceBetween(spread, free, toFloat(count));
+  final placed = foldList(runs, _WrapPlaced(_leadingSpace(spread, free, gap), <RenderNode>[]), (_WrapPlaced acc, _WrapRun run) =>
+      _WrapPlaced(acc.across + run.thick + gap + wrap.runSpacing, listConcat(acc.nodes, _placeWrapRun(run, wrap, wrap.vertical ? size.height : size.width, acc.across)))).nodes;
+  return RenderNode(widget: w, kind: 'Wrap', size: size, children: wrap.rtl ? _mirrored(placed, size.width) : placed);
+}
+
 RenderNode _wrapChild(Widget w, String kind, RenderNode child) {
   return RenderNode(widget: w, kind: kind, size: child.size, children: [child]);
 }
@@ -1479,36 +2024,39 @@ RenderNode _wrapMaterial(Widget w, MaterialProps mp, BuildContext ctx, BoxConstr
 }
 
 /// Resolves `ThemeData.colorSchemeSeed` through `ColorScheme.fromSeed` when given.
-ThemeData _resolveTheme(ThemeData theme) => switch (theme.colorSchemeSeed) {
+ThemeData _resolveTheme(ThemeData theme) => onSurfaceText(switch (theme.colorSchemeSeed) {
   Some(value: final seed) => ThemeData(
     colorScheme: ColorScheme.fromSeed(seedColor: seed.value),
     textTheme: theme.textTheme,
     useMaterial3: theme.useMaterial3,
     defaultFontSize: theme.defaultFontSize,
+    iconTheme: theme.iconTheme,
   ),
   null => theme,
-};
+});
 
-/// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`.
+/// The context under a `MaterialApp` of `theme`: text that names no style is `bodyMedium`, as under `Material`, and text
+/// runs left to right, as `Localizations` puts a `Directionality` of the locale's direction around the app.
 BuildContext _materialContext(ThemeData theme, BuildContext ctx) {
   final resolved = _resolveTheme(theme);
-  return Element(resolved, ctx.viewportSize, measure: ctx.measure, textStyle: resolved.textTheme.bodyMedium, iconColor: ctx.iconColor);
+  return themedContext(ctx, resolved, resolved.textTheme.bodyMedium, TextDirection.ltr);
 }
 
 /// Lay out any verbatim Flutter `Widget` under `ctx` and `constraints`.
 RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constraints) {
   return switch (widget) {
     Stateless(typeName: final tn, build: final b) => _wrapChild(widget, tn, layoutWidget(b(ctx), ctx, constraints)),
-    InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, ctx, constraints)),
+    InheritedScope(typeName: final tn, data: _, child: final ch) => _wrapChild(widget, tn, layoutWidget(ch, scopedContext(ctx, widget), constraints)),
     Builder(builder: final b) => _wrapChild(widget, 'Builder', layoutWidget(b(ctx), ctx, constraints)),
-    Text(data: final d, style: final s, textDirection: _, overflow: final of, textAlign: final ta, softWrap: final sw) =>
-      _layoutText(widget, d, s, of, ta, sw, ctx, constraints),
-    SelectableText(data: final d, style: final s) => _layoutText(widget, d, s, null, null, null, ctx, constraints),
-    RichText(text: final ts, textAlign: final ta, textDirection: _, softWrap: _, overflow: _) =>
-      _layoutRichText(widget, ts, ta, ctx, constraints),
+    Text(data: final d, style: final s, textDirection: final td, overflow: final of, textAlign: final ta, softWrap: final sw, maxLines: final ml) =>
+      _layoutText(widget, d, s, _TextProps(overflow: of, align: _physicalAlign(ta, td ?? ctx.textDirection), softWrap: sw, maxLines: ml), ctx, constraints),
+    SelectableText(data: final d, style: final s) =>
+      _layoutText(widget, d, s, _TextProps(overflow: null, align: _physicalAlign(null, ctx.textDirection), softWrap: null, maxLines: null), ctx, constraints),
+    RichText(text: final ts, textAlign: final ta, textDirection: final td, softWrap: final sw, overflow: final of) =>
+      _layoutRichText(widget, ts, _TextProps(overflow: of, align: _physicalAlign(ta, td ?? ctx.textDirection), softWrap: sw, maxLines: null), ctx, constraints),
     Icon(icon: final ic, size: final sz, color: final c) => _layoutIcon(widget, ic, sz, c, ctx, constraints),
     Image(asset: final path, width: final w, height: final h, opacity: final op, color: final c, colorBlendMode: final bm, fit: final f, repeat: final rep, alignment: final al) =>
-      _layoutImage(widget, ImagePaint(path, c?.value ?? 0, _blendCode(bm ?? BlendMode.srcIn), _fitCode(f ?? BoxFit.fill), _repeatCode(rep), al.x, al.y), w, h, op, constraints),
+      _layoutImage(widget, ImagePaint(path, c?.value ?? 0, _blendCode(bm ?? BlendMode.srcIn), _fitCode(f ?? BoxFit.scaleDown), _repeatCode(rep), al.x, al.y), w, h, op, constraints),
     Opacity(opacity: final op, child: final ch) =>
       _layoutLayer(widget, 'Opacity', _NodeOpacity(_clampRange(op, 0.0, 1.0)), ch, ctx, constraints),
     ClipRect(clipBehavior: final cb, child: final ch) =>
@@ -1526,33 +2074,52 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
       _layoutFractionallySized(widget, al, wf, hf, ch, ctx, constraints),
     FadeTransition(opacity: final op, child: final ch) =>
       _layoutLayer(widget, 'FadeTransition', _NodeOpacity(_clampRange(op.value, 0.0, 1.0)), ch, ctx, constraints),
-    Center(child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, constraints),
-    Align(alignment: final a, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, constraints),
+    Center(widthFactor: final wf, heightFactor: final hf, child: final ch) => _layoutAlign(widget, 'Center', Alignment.center, ch, ctx, _AlignBox(constraints, wf, hf)),
+    Align(alignment: final a, widthFactor: final wf, heightFactor: final hf, child: final ch) => _layoutAlign(widget, 'Align', a, ch, ctx, _AlignBox(constraints, wf, hf)),
     Padding(padding: final p, child: final ch) => _layoutPadding(widget, p, ch, ctx, constraints),
     SizedBox(key: _, width: final w, height: final h, child: final ch) => _layoutSizedBox(widget, w, h, ch, ctx, constraints),
     Placeholder(color: final c, strokeWidth: _, fallbackWidth: final fw, fallbackHeight: final fh, child: _) =>
-      _sizedNode(widget, 'Placeholder', fw, fh, constraints, color: c),
-    ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, c)),
+      _placeholderNode(widget, c, _limited(constraints, fw, fh)),
+    LimitedBox(maxWidth: final mw, maxHeight: final mh, child: final ch) => _wrapChild(widget, 'LimitedBox', _layoutOptional(ch, ctx, _limited(constraints, mw, mh))),
+    AspectRatio(aspectRatio: final ratio, child: final ch) => _layoutAspectRatio(widget, _aspectSize(ratio, constraints), ch, ctx),
+    Theme(data: final data, child: final ch) => _wrapChild(widget, 'Theme', layoutWidget(ch, themedContext(ctx, _resolveTheme(data), null, null), constraints)),
+    IconTheme(data: final data, child: final ch) => _wrapChild(widget, 'IconTheme', layoutWidget(ch, _iconContext(ctx, data), constraints)),
+    InkWell(onTap: _, borderRadius: _, child: final ch) => _wrapChild(widget, 'InkWell', _layoutOptional(ch, ctx, constraints)),
+    Tooltip(message: _, child: final ch) => _wrapChild(widget, 'Tooltip', _layoutOptional(ch, ctx, constraints)),
+    LayoutBuilder(builder: final b) => _wrapChild(widget, 'LayoutBuilder', layoutWidget(b(ctx, constraints), ctx, constraints)),
+    DefaultTextStyle(style: final st, child: final ch) => _wrapChild(widget, 'DefaultTextStyle', layoutWidget(ch, _withTextStyle(ctx, st), constraints)),
+    AnimatedOpacity(opacity: final op, duration: _, child: final ch) =>
+      _layoutLayer(widget, 'AnimatedOpacity', _NodeOpacity(_clampRange(op, 0.0, 1.0)), ch, ctx, constraints),
+    FittedBox(fit: final fit, alignment: final al, child: final ch) => _layoutFitted(widget, fit, al, _layoutOptional(ch, ctx, const BoxConstraints()), constraints),
+    UnconstrainedBox(alignment: final al, child: final ch) => _layoutUnconstrained(widget, al, _layoutOptional(ch, ctx, const BoxConstraints()), constraints),
+    GridView(crossAxisCount: final n, mainAxisSpacing: final down, crossAxisSpacing: final across, childAspectRatio: final ratio, children: final tiles, shrinkWrap: final shrink) =>
+      _layoutGrid(widget, tiles, _GridProps(n, down, across, ratio, shrink), ctx, constraints),
+    IgnorePointer(ignoring: _, child: final ch) => _wrapChild(widget, 'IgnorePointer', _layoutOptional(ch, ctx, constraints)),
+    AbsorbPointer(absorbing: _, child: final ch) => _wrapChild(widget, 'AbsorbPointer', _layoutOptional(ch, ctx, constraints)),
+    Visibility(child: final ch, replacement: final other, visible: final shown) => _wrapChild(widget, 'Visibility', layoutWidget(shown ? ch : other, ctx, constraints)),
+    Wrap(direction: final d, alignment: final a, spacing: final gap, runAlignment: final ra, runSpacing: final runGap, crossAxisAlignment: final ca, textDirection: final td, children: final items) =>
+      _layoutWrap(widget, items, _WrapProps(d == Axis.vertical, a, gap, ra, runGap, ca, (td ?? ctx.textDirection) == TextDirection.rtl), ctx, constraints),
+    ConstrainedBox(constraints: final c, child: final ch) => _wrapChild(widget, 'ConstrainedBox', _layoutOptional(ch, ctx, _enforced(c, constraints))),
     Expanded(flex: _, child: final ch) => _wrapChild(widget, 'Expanded', layoutWidget(ch, ctx, constraints)),
-    Container(color: final c, padding: final p, margin: _, width: final w, height: final h, decoration: final d, alignment: final a, constraints: _, child: final ch) =>
-      _layoutContainer(widget, 'Container', c, p, w, h, d, a, ch, ctx, constraints),
-    DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, null, null, d, null, ch, ctx, constraints),
-    Directionality(textDirection: _, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, ctx, constraints)),
+    Container(color: final c, padding: final p, margin: final m, width: final w, height: final h, decoration: final d, alignment: final a, constraints: final bounds, child: final ch) =>
+      _withMargin(m, constraints, (BoxConstraints inside) => _layoutContainer(widget, 'Container', c, _paddedByBorder(p, d), d, a, _containerChild(ch, _tightened(bounds, w, h)), ctx, _ContainerBox(inside, _enforced(_tightened(bounds, w, h), inside)))),
+    DecoratedBox(decoration: final d, child: final ch) => _layoutContainer(widget, _kindDecoratedBox, d.color, null, d, null, ch, ctx, _ContainerBox(constraints, constraints)),
+    Directionality(textDirection: final direction, child: final ch) => _wrapChild(widget, 'Directionality', layoutWidget(ch, _withDirection(ctx, direction), constraints)),
     SafeArea(child: final ch) => _wrapChild(widget, 'SafeArea', layoutWidget(ch, ctx, constraints)),
     SingleChildScrollView(child: final ch, controller: final ctrl) => _layoutScroll(widget, ch, ctrl, ctx, constraints),
-    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
-      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
-    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, spacing: final sp, children: final cs) =>
-      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
-    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: _, clipBehavior: _, spacing: final sp, children: final cs) =>
-      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp), ctx, constraints),
+    Column(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: final td, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Column', cs, FlexProps(vertical: true, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp, textDirection: td), ctx, constraints),
+    Row(mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: final td, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Row', cs, FlexProps(vertical: false, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp, textDirection: td), ctx, constraints),
+    Flex(direction: final dir, mainAxisAlignment: final ma, mainAxisSize: final ms, crossAxisAlignment: final ca, textDirection: final td, clipBehavior: _, spacing: final sp, children: final cs) =>
+      _layoutFlex(widget, 'Flex', cs, FlexProps(vertical: dir == Axis.vertical, mainAxisAlignment: ma, mainAxisSize: ms, crossAxisAlignment: ca, spacing: sp, textDirection: td), ctx, constraints),
     Flexible(flex: _, fit: _, child: final ch) => _wrapChild(widget, 'Flexible', layoutWidget(ch, ctx, constraints)),
     Stack(alignment: final al, textDirection: _, fit: final sf, clipBehavior: _, children: final cs) =>
       _layoutStack(widget, al, sf, cs, ctx, constraints),
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
-    ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, null, null, ch, ctx, constraints),
+    ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, ch, ctx, _ContainerBox(constraints, constraints)),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
-    ListView(children: final cs) => _layoutFlex(widget, 'ListView', cs, _packed(true), ctx, constraints),
+    ListView(children: final cs, shrinkWrap: final shrink, itemCount: final n, itemBuilder: final build) => _layoutListView(widget, _listChildren(ctx, cs, n, build), shrink, ctx, constraints),
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
@@ -1734,7 +2301,7 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Offstage(offstage: final off, child: final ch) => off ? _emptyNode(constraints) : _layoutOptional(ch, ctx, constraints),
     IndexedStack(index: final idx, children: final chs) => switch (idx) {
       Some(value: final i) => switch (listGet(chs, i)) {
-        Success(value: final shown) => layoutWidget(shown, ctx, constraints),
+        Success(value: final shown) => _layoutStack(widget, const Alignment(-1.0, -1.0), StackFit.loose, [shown], ctx, constraints),
         Error(message: _) => _emptyNode(constraints),
       },
       null => _emptyNode(constraints),
@@ -1837,6 +2404,62 @@ CanvasLayer _transformLayer(
   final m21 = -sy * s;
   final m22 = sy * c;
   return CanvasLayer(4, m11, m12, m21, m22, px + tx - (m11 * px + m21 * py), py + ty - (m12 * px + m22 * py), 0.0, 0.0, 0);
+}
+
+Offset _nowhere() => const Offset(dx: -1000000000.0, dy: -1000000000.0);
+
+bool _covers(Size size, double x, double y, Offset p) =>
+    p.dx >= x && p.dx <= x + size.width && p.dy >= y && p.dy <= y + size.height;
+
+/// Where a pointer at `p` falls among the children of `node`, laid out at `(x, y)`: a clip keeps off what it hides, and
+/// a transform is undone, as in Flutter's `RenderTransform.hitTestChildren`.
+Offset childPointer(RenderNode node, double x, double y, Offset p) => _deaf(node.widget) ? _nowhere() : _layerPointer(node, x, y, p);
+
+/// Whether `widget` keeps pointers from its child, as an ignoring `IgnorePointer` and an absorbing `AbsorbPointer` do.
+bool _deaf(Widget widget) => switch (widget) {
+  IgnorePointer(ignoring: final ignoring, child: _) => ignoring,
+  AbsorbPointer(absorbing: final absorbing, child: _) => absorbing,
+  _ => false,
+};
+
+Offset _layerPointer(RenderNode node, double x, double y, Offset p) => switch (node.layer) {
+  Some(value: final layer) => switch (layer) {
+    _NodeTransform(scaleX: final sx, scaleY: final sy, offsetX: final tx, offsetY: final ty, angle: final a, alignment: final al) =>
+      _unmapped(_transformLayer(sx, sy, tx, ty, a, al, x, y, node.size), p),
+    _NodeOpacity(opacity: _) => p,
+    _NodeClipRect() => _covers(node.size, x, y, p) ? p : _nowhere(),
+    _NodeClipRRect(borderRadius: final br) => _covers(node.size, x, y, p) && _insideCorner(node.size, br, p.dx - x, p.dy - y) ? p : _nowhere(),
+    _NodeClipOval() => _insideOval(node.size, p.dx - x, p.dy - y) ? p : _nowhere(),
+  },
+  null => p,
+};
+
+/// Whether `(px, py)`, inside a box of `size`, is within the round of the corner it is nearest to.
+bool _insideCorner(Size size, BorderRadius radii, double px, double py) {
+  final left = px * 2.0 < size.width;
+  final asked = py * 2.0 < size.height ? (left ? radii.topLeft : radii.topRight) : (left ? radii.bottomLeft : radii.bottomRight);
+  final most = min(size.width, size.height) * 0.5;
+  final r = asked.x < most ? asked.x : most;
+  final dx = r - (left ? px : size.width - px);
+  final dy = r - (py * 2.0 < size.height ? py : size.height - py);
+  return dx <= 0.0 || dy <= 0.0 || dx * dx + dy * dy <= r * r;
+}
+
+bool _insideOval(Size size, double px, double py) {
+  final rx = size.width * 0.5;
+  final ry = size.height * 0.5;
+  if (rx <= 0.0 || ry <= 0.0) return false;
+  final dx = (px - rx) / rx;
+  final dy = (py - ry) / ry;
+  return dx * dx + dy * dy <= 1.0;
+}
+
+Offset _unmapped(CanvasLayer m, Offset p) {
+  final det = m.a * m.d - m.b * m.c;
+  if (det == 0.0) return _nowhere();
+  final dx = p.dx - m.e;
+  final dy = p.dy - m.f;
+  return Offset(dx: (m.d * dx - m.c * dy) / det, dy: (m.a * dy - m.b * dx) / det);
 }
 
 List<DrawOp> _wrapLayer(RenderNode node, CanvasLayer push, double x, double y, List<DrawOp> acc) =>

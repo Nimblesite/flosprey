@@ -3,12 +3,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
+import os
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import coverage
 import test
@@ -62,10 +69,111 @@ class Ledger(unittest.TestCase):
                 self.assertEqual(failed, bad)
                 self.assertTrue(line.startswith(word), line)
 
+    def test_a_known_failure_must_still_stop_at_the_error_its_line_quotes(self):
+        known = {"upstream a_test.dart [gc]": "not ported [error: `is SemanticsFlags`]"}
+        cases = [
+            (["a.dart:7:1: Dart flavor: `is SemanticsFlags` is not supported yet"], False, "KNOWN"),
+            (["b.dart:1:0: unknown import target `material_color_utilities::HctLib`"], True, "STALE"),
+            ([], True, "FIXED"),
+        ]
+        for problems, bad, word in cases:
+            with self.subTest(problems=problems):
+                got_bad, line = test.verdict("upstream a_test.dart [gc]", problems, known)
+                self.assertEqual((got_bad, line.split()[0]), (bad, word))
+
+    def test_every_upstream_line_quotes_its_error(self):
+        lines = {name: why for name, why in test.ledger().items() if name.startswith("upstream ")}
+        self.assertEqual([name for name, why in lines.items() if not test.LEDGER_ERROR.search(why)], [])
+
+    def test_a_filter_that_matches_no_check_fails(self):
+        run = [sys.executable, str(test.ROOT / "scripts/test.py"), "--compiler", "/bin/false", "--only", "no_such_check"]
+        result = subprocess.run(run, capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("no check matches no_such_check", result.stdout)
+
+    def test_a_group_with_no_checks_says_so(self):
+        out = io.StringIO()
+        argv = mock.patch.object(sys, "argv", ["test.py", "--compiler", "x", "--group", "suites"])
+        with argv, mock.patch.object(test, "checks", return_value=[]), contextlib.redirect_stdout(out):
+            self.assertEqual(test.main(), 1)
+        self.assertEqual(out.getvalue(), "group suites has no checks\n")
+
+    def test_no_line_quotes_an_error_any_unsupported_feature_would_match(self):
+        quotes = {name: found.group(1) for name, why in test.ledger().items() if (found := test.LEDGER_ERROR.search(why))}
+        self.assertEqual([name for name, quote in quotes.items() if quote.startswith("is not")], [])
+
     def test_the_ledger_names_only_real_checks(self):
         names = {name for name, _ in test.checks(test.ROOT / "missing-compiler")}
         self.assertEqual(set(test.ledger()) - names, set())
         self.assertTrue(test.ledger())
+
+
+class UpstreamSuite(unittest.TestCase):
+    """flutter-upstream-suites.sh, with a compiler that only prints a log and exits 0, on center_test.dart's two cases."""
+
+    PASSES = "PASS: Can be placed in an infinite box\nPASS: Center does not crash at zero area\n"
+
+    def run_suite(self, log: str, root: Path = test.ROOT, suite: str = "widgets/center_test.dart") -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            compiler = Path(tmp) / "osprey"
+            emit = "root=$PWD\nwhile IFS= read -r line; do printf '%s\\n' \"${line/ROOT/$root}\"; done"
+            compiler.write_text(f"#!/usr/bin/env bash\n{emit} <<'LOG'\n{log}LOG\n", encoding="utf-8")
+            compiler.chmod(0o755)
+            runner = str(root / "scripts/tests/flutter-upstream-suites.sh")
+            found = test.script(["bash", runner, str(compiler), "--vendored", suite], "gc")
+        return len(found), "".join(found)
+
+    def test_a_suite_with_no_case_the_runner_can_count_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(test.ROOT / "scripts/tests", root / "scripts/tests")
+            for source in (
+                "flosprey/src/a.dart",
+                "flosprey/src/a.ospml",
+                "material_color_utilities/src/a.dart",
+                "flosprey_test/src/a.dart",
+                "flosprey_test/tests/material/a.dart",
+                "flosprey_test/tests/widgets/odd_test.dart",
+            ):
+                path = root / "src/osprey/packages" / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("void main() { }\n", encoding="utf-8")
+            failed, output = self.run_suite("PASS: helper\n", root, "widgets/odd_test.dart")
+            self.assertEqual(failed, 1, output)
+            self.assertIn("1 of 0 cases passed.", output)
+            path.write_text("void main() {\n  test('helper', () {});\n}\n", encoding="utf-8")
+            self.assertEqual(self.run_suite("PASS: helper\n", root, "widgets/odd_test.dart"), (0, ""))
+
+    def test_only_a_run_of_every_case_with_no_new_warning_passes(self):
+        needless = "  9:50  warning: The type `T` on parameter `t` of `<lambda>` is not needed because Osprey already infers it. Remove it.\n"
+        unused = "  30:0  warning: The private function `TestHarness::%s` is never used. Delete it.\n"
+        center = "ROOT/lib/widgets/center_test.dart\n"
+        cases = [
+            ("every case passes", self.PASSES, None),
+            ("one case is missing", self.PASSES.splitlines()[0] + "\n", "1 of 2 cases passed."),
+            ("an exception after a pass", self.PASSES + "Unhandled exception:\nan unfilled member slot was read\n", "an unfilled member slot was read"),
+            ("a case fails", self.PASSES + "FAIL: x -> y\n", "FAIL: x -> y"),
+            ("a false warning osprey#861 names", center + needless + self.PASSES, None),
+            ("the same warning in another file", "ROOT/flutter/widgets.dart\n" + needless + self.PASSES, "flutter/widgets.dart:"),
+            ("a function we wrote", "ROOT/flutter_test/test_harness.dart\n" + unused % "helper" + self.PASSES, "TestHarness::helper"),
+            ("an unused variable", center + "  9:4  warning: The variable `a` is never used. Remove it.\n" + self.PASSES, "`a` is never used"),
+        ]
+        for name, log, said in cases:
+            with self.subTest(name):
+                failed, output = self.run_suite(log)
+                self.assertEqual(failed, 0 if said is None else 1, output)
+                self.assertIn(said or "", output)
+
+
+class HostLogic(unittest.TestCase):
+    def test_pointers_and_tints_on_this_machine(self):
+        native = test.ROOT / "src/osprey/hosts/ferroui/native"
+        flags = ["-std=gnu17", "-Wall", "-Wextra", "-Werror", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = f"{tmp}/host-test"
+            for command in (["cc", *flags, "-I", str(native), "scripts/tests/host-test.c", "-o", binary], [binary]):
+                run = subprocess.run(command, cwd=test.ROOT, capture_output=True, text=True, check=False)
+                self.assertEqual(run.returncode, 0, run.stderr)
 
 
 class CoverageGate(unittest.TestCase):
@@ -128,6 +236,57 @@ class CiContract(unittest.TestCase):
         self.assertIn("scripts/fidelity/run.sh", jobs["test-fidelity"])
         self.assertNotIn("_stock-flutter-", jobs["test-fidelity"])
         self.assertIn("enable-cache: false", jobs["analyze"])
+
+    def test_macos_runs_every_suite_but_waits_for_few_runners(self):
+        """Each macOS job waits for its own runner, up to 35 minutes, so a run asks for at most four."""
+        jobs = workflow_jobs(WORKFLOW.read_text(encoding="utf-8"))
+        macos = {name for name, block in jobs.items() if "macos-latest" in re.sub(r"(?m)#.*$", "", block)}
+        self.assertEqual(macos, {"build", "test-suites", "test-fidelity-reference", "test-fidelity"})
+        self.assertRegex(jobs["test-suites"], r"runner\.os == 'macOS'\n        run: python3 scripts/test\.py .*--group upstream")
+        self.assertIn("--group upstream", jobs["test-upstream"])
+        reference = jobs["test-fidelity-reference"]
+        self.assertIn("needs.find-reference.outputs.drawn == 'true' && 'ubuntu-latest' || 'macos-latest'", reference)
+        self.assertRegex(reference, r"frames\.outputs\.cache-hit != 'true'\n        run: .*make _stock-flutter-fidelity")
+
+    def test_only_macos_draws_or_keeps_reference_frames(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        jobs = workflow_jobs(text)
+        reference = jobs["test-fidelity-reference"]
+        restore = reference.split("id: frames\n", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("uses: actions/cache/restore@", restore)
+        self.assertIn("fail-on-cache-miss: ${{ runner.os != 'macOS' }}", restore)
+        keep = r"if: runner\.os == 'macOS' && steps\.frames\.outputs\.cache-hit != 'true'\n        uses: actions/cache/save@"
+        self.assertRegex(reference, keep)
+        self.assertEqual(text.count("key: *reference-key"), 2)
+        self.assertNotIn("matrix", jobs["find-reference"])
+        drawn = subprocess.run(
+            ["bash", "scripts/stock-flutter/fidelity.sh"],
+            cwd=test.ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "PATH": f"{self.fake_uname()}:{os.environ['PATH']}"},
+        )
+        self.assertEqual(drawn.returncode, 1)
+        self.assertIn("only on macOS", drawn.stderr)
+
+    def fake_uname(self) -> str:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        uname = Path(folder.name) / "uname"
+        uname.write_text("#!/bin/sh\necho Linux\n", encoding="utf-8")
+        uname.chmod(0o755)
+        return folder.name
+
+    def test_one_flutter_version_names_the_clone_and_every_cache(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        version = re.search(r'(?m)^  FLUTTER_VERSION: "(.+)"$', text).group(1)
+        self.assertEqual(text.count(version), 1)
+        self.assertEqual(re.findall(r"ref: (refs/tags/.*)", text), ["refs/tags/${{ env.FLUTTER_VERSION }}"] * 2)
+        keys = re.findall(r"(?:flutter-sdk|fidelity-reference)-.*", text)
+        self.assertTrue(keys)
+        for key in keys:
+            self.assertIn("${{ env.FLUTTER_VERSION }}", key)
 
 
 class EditorGate(unittest.TestCase):

@@ -42,4 +42,6 @@ verdict pass src/osprey/examples/flosprey_wonderous/NOTICE.md "Wonderous by gski
 live="<div data-wonderous-wasm></div><p>A port of the Flutter™ framework. $notice"
 verdict fail src/website/index.html "$live</p>"
 verdict pass src/website/index.html "$live Our port of Wonderous by gskinner, independent of gskinner. © 2022 gskinner.com, MIT; photography from Unsplash.</p>"
-echo "check-brand: 16 verdicts as expected"
+verdict fail docs.md "Demo and Cards are official Flutter SDK samples."
+verdict pass docs.md "This is not an official Flutter package."
+echo "check-brand: 18 verdicts as expected"

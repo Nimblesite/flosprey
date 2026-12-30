@@ -474,6 +474,39 @@ async function instantiateWasm(url, imports) {
   return (await WebAssembly.instantiate(await res.arrayBuffer(), imports)).instance;
 }
 
+/** Turns the pointer events of `canvas` into the taps and drags `dispatch` sends to the app. */
+export function listenToPointer(canvas, toLogical, dispatch) {
+  let down = false, dragged = false, startX = 0, startY = 0, dx = 0, dy = 0;
+  const moveTo = (e) => {
+    const pt = toLogical(e);
+    dx = pt.x - startX; dy = pt.y - startY;
+    dragged ||= dx * dx + dy * dy >= DRAG_SQ;
+    return pt;
+  };
+  canvas.addEventListener("pointerdown", (e) => {
+    const pt = toLogical(e);
+    startX = pt.x; startY = pt.y; down = true; dragged = false;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    moveTo(e);
+    if (dragged) dispatch(false, 0, 0, dx, dy, true);
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!down) return;
+    down = false;
+    const pt = moveTo(e);
+    if (dragged) dispatch(false, 0, 0, dx, dy, false);
+    else dispatch(true, pt.x, pt.y, 0, 0, false);
+  });
+  // The browser took the pointer away: a drag ends where it is, and a press is no tap.
+  canvas.addEventListener("pointercancel", () => {
+    if (down && dragged) dispatch(false, 0, 0, dx, dy, false);
+    down = false;
+  });
+}
+
 export async function mountWonderous(root, options = {}) {
   const canvas = root.querySelector("canvas");
   const progress = root.querySelector("progress");
@@ -632,7 +665,6 @@ export async function mountWonderous(root, options = {}) {
   }
 
   // Pointer drag and tap matching src/osprey/hosts/ferroui/native/host.c.
-  let down = false, dragged = false, startX = 0, startY = 0;
   const toLogical = (e) => {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -640,28 +672,7 @@ export async function mountWonderous(root, options = {}) {
       y: ((e.clientY - rect.top) / rect.height) * logicalH,
     };
   };
-  canvas.addEventListener("pointerdown", (e) => {
-    const pt = toLogical(e);
-    startX = pt.x; startY = pt.y; down = true; dragged = false;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!down) return;
-    const pt = toLogical(e);
-    const dx = pt.x - startX, dy = pt.y - startY;
-    dragged ||= dx * dx + dy * dy >= DRAG_SQ;
-    if (dragged) dispatch(false, 0, 0, dx, dy, true);
-  });
-  const finishPointer = (e) => {
-    if (!down) return;
-    down = false;
-    const pt = toLogical(e);
-    const dx = pt.x - startX, dy = pt.y - startY;
-    if (dragged) dispatch(false, 0, 0, dx, dy, false);
-    else dispatch(true, pt.x, pt.y, 0, 0, false);
-  };
-  canvas.addEventListener("pointerup", finishPointer);
-  canvas.addEventListener("pointercancel", () => { down = false; });
+  listenToPointer(canvas, toLogical, dispatch);
 
   // Mouse wheel / trackpad scroll translates into smooth drag offsets for scrollable apps.
   if (dragWheel) {

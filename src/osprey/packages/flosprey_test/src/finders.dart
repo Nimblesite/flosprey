@@ -146,14 +146,17 @@ bool _isInside(PlacedNode placed, Offset point) {
 /// Mirrors Flutter's `_MatchTextFinder` matching `Text.data` directly on `candidate.widget`.
 bool _matchesTextExact(RenderNode candidate, String expected) =>
     switch (candidate.widget) {
-      Text(data: final data, style: _, textDirection: _, overflow: _, textAlign: _, softWrap: _) => data == expected,
+      Text(data: final data, style: _, textDirection: _, overflow: _, textAlign: _, softWrap: _, maxLines: _) => data == expected,
       _ => false,
     };
+
+/// Whether [text] contains [part]. `flutter_test.dart` cannot ask itself: its `contains` matcher hides `String.contains`.
+bool includesText(String text, String part) => text.contains(part);
 
 /// Mirrors Flutter's `find.textContaining` matching `Text.data` directly on `candidate.widget`.
 bool _matchesTextContains(RenderNode candidate, String part) =>
     switch (candidate.widget) {
-      Text(data: final data, style: _, textDirection: _, overflow: _, textAlign: _, softWrap: _) => contains(data, part),
+      Text(data: final data, style: _, textDirection: _, overflow: _, textAlign: _, softWrap: _, maxLines: _) => includesText(data, part),
       _ => false,
     };
 
@@ -164,10 +167,7 @@ bool _matchesIcon(RenderNode candidate, IconData expected) =>
       _ => false,
     };
 
-bool _matchesString(String? value, String expected) => switch (value) {
-  Success(value: final text) => text == expected,
-  Error(message: _) => false,
-};
+bool _matchesString(String? value, String expected) => value != null && value == expected;
 
 /// Mirrors Flutter's `_TooltipWidgetFinder` matching tooltip widgets on `candidate.widget`.
 bool _matchesTooltip(RenderNode candidate, String expected) =>
@@ -234,13 +234,15 @@ List<int> _selectDescendants(List<_Entry> entries, Finder ancestor, Finder desce
   return mapList(matches, (entry) => entry.nodeIndex);
 }
 
+bool _isAncestorOf(_Entry entry, _Entry below) => _containsInt(below.ancestors, entry.nodeIndex);
+
 List<int> _selectAncestors(List<_Entry> entries, Finder descendant, Finder ancestor) {
   final descIndices = _select(entries, descendant);
   final ancIndices = _select(entries, ancestor);
   final descEntries = filterList(entries, (entry) => _containsInt(descIndices, entry.nodeIndex));
   final matches = filterList(entries, (entry) {
     final isAnc = _containsInt(ancIndices, entry.nodeIndex);
-    final aboveDesc = foldList(descEntries, false, (found, d) => found || _containsInt(d.ancestors, entry.nodeIndex));
+    final aboveDesc = foldList(descEntries, false, (found, below) => found || _isAncestorOf(entry, below));
     return isAnc && aboveDesc;
   });
   return mapList(matches, (entry) => entry.nodeIndex);

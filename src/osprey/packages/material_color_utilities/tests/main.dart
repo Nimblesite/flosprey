@@ -110,6 +110,7 @@ List<String> others() => [
   'key ${TonalPalette.of(270.0, 36.0).keyColor} ${TonalPalette.of(120.0, 80.0).keyColor} ${TonalPalette.of(30.0, 2.0).keyColor}',
   'list ${TonalPalette.fromList(TonalPalette.of(200.0, 40.0).asList).get(50)} ${TonalPalette.fromList(TonalPalette.of(200.0, 40.0).asList).get(55)}',
   'equal ${TonalPalette.of(1.0, 2.0) == TonalPalette.of(1.0, 2.0)} ${TonalPalette.of(1.0, 2.0) == TonalPalette.of(1.0, 3.0)}',
+  _equalLists(),
   'contrast ${milli(Contrast.ratioOfTones(0.0, 100.0))} ${milli(Contrast.lighter(tone: 40.0, ratio: 4.5))} '
       '${milli(Contrast.darker(tone: 60.0, ratio: 4.5))} ${milli(Contrast.lighter(tone: 90.0, ratio: 21.0))} '
       '${milli(Contrast.darkerUnsafe(tone: 10.0, ratio: 21.0))} ${milli(Contrast.lighterUnsafe(tone: 95.0, ratio: 7.0))}',
@@ -121,6 +122,17 @@ List<String> others() => [
   'viewed ${Hct.fromInt(0xFF6750A4).inViewingConditions(ViewingConditions.make(backgroundLstar: 20.0))}',
   _hctSettersLine(),
 ];
+
+/// Palettes made from lists are equal when every tone is: the same list twice, a palette and the list of its own tones
+/// from either side, and lists that differ in their first or last tone.
+String _equalLists() {
+  final tones = TonalPalette.of(200.0, 40.0).asList;
+  final listed = TonalPalette.fromList(tones);
+  final first = TonalPalette.fromList([0xFF010203, ...tones.sublist(1)]);
+  final last = TonalPalette.fromList([...tones.sublist(0, 12), 0xFF010203]);
+  return 'equal lists ${listed == TonalPalette.fromList(tones)} ${listed == TonalPalette.of(200.0, 40.0)} ${TonalPalette.of(200.0, 40.0) == listed} '
+      '${listed == first} ${listed == last} ${listed == TonalPalette.of(200.0, 30.0)}';
+}
 
 /// Exercises `Hct`'s `hue`, `chroma`, and `tone` setters (`late` fields mutated in place).
 String _hctSettersLine() {

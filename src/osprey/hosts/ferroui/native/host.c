@@ -1,6 +1,8 @@
 // [FLUTTER-RENDERER-HOST] Irreducible Apple GCD + C callback bridge for macos.m and ios.m (osprey#797).
 // All FerroUI setup, viewport state, rendering, safe-area chrome, smoke logic and benchmarking run in Osprey.
 #include "host.h"
+#include "gesture.h"
+#include "tint.h"
 #include <TargetConditionals.h>
 #include <dispatch/dispatch.h>
 #include <mach/mach_time.h>
@@ -54,9 +56,20 @@ static FerroStatus queue_keyboard(FerroHandle object, const char *value, bool te
     return 1;
 }
 
+static Gesture gesture;
+
+static FerroStatus drag(bool moving) {
+    Gesture now = gesture;
+    dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(now.x, now.y, now.dx, now.dy, moving); });
+    return 1;
+}
+
 static FerroStatus text_input(__unused void *data, FerroHandle object, int32_t kind) {
     if (kind == FERRO_INPUT_TEXT) return queue_keyboard(object, ferro_event_text(), true);
     if (kind == FERRO_INPUT_LOST_FOCUS) return queue_keyboard(object, "Blur", false);
+    // FerroUI raises a release before the capture it ends, or every tap would be lost here. Read at 756c8a3d
+    // (scripts/ferroui-capi-version) in src/FerroUI.Base/input/{touch,mouse}_device.rs: check it again when the pin moves.
+    if (kind == FERRO_INPUT_CAPTURE_LOST && gesture_cancel(&gesture) == GESTURE_END) return drag(false);
     return FERRO_OK;
 }
 
@@ -72,25 +85,14 @@ static FerroStatus key_down(__unused void *data, FerroHandle object, int32_t kin
 
 static FerroStatus pointer(__unused void *data, FerroHandle object, int32_t kind, double x, double y,
                            __unused int64_t modifiers) {
-    static double start_x, start_y;
-    static bool down, dragged;
     if (kind == FERRO_POINTER_PRESSED) {
-        start_x = x;
-        start_y = y;
-        down = true;
-        dragged = false;
+        gesture_press(&gesture, x, y);
         return 1;
     }
-    if (!down) return FERRO_OK;
-    double dx = x - start_x, dy = y - start_y;
-    bool moving = kind == FERRO_POINTER_MOVED;
-    down = moving;
-    dragged |= dx * dx + dy * dy >= 18 * 18;
-    if (dragged) {
-        double origin_x = start_x, origin_y = start_y;
-        dispatch_async(dispatch_get_main_queue(), ^{ osprey_flosprey_ferroui_drag(origin_x, origin_y, dx, dy, moving); });
-    }
-    else if (!moving) dispatch_async(dispatch_get_main_queue(), ^{
+    if (!gesture.down) return FERRO_OK;
+    GestureStep step = kind == FERRO_POINTER_MOVED ? gesture_move(&gesture, x, y) : gesture_release(&gesture, x, y);
+    if (step == GESTURE_MOVE || step == GESTURE_END) return drag(step == GESTURE_MOVE);
+    if (step == GESTURE_TAP) dispatch_async(dispatch_get_main_queue(), ^{
         osprey_flosprey_ferroui_tap(x, y);
         sync_text_focus(object);
     });
@@ -151,22 +153,7 @@ int64_t host_tint_bitmap(int64_t bitmap, int64_t argb, int32_t blend_mode) {
     FerroBuffer buf = { .layout = FERRO_BUFFER_LAYOUT };
     int64_t lock = ferro_buffer_lock((FerroHandle)bitmap, FERRO_BUFFER_READ_WRITE, &buf);
     if (lock <= 0) return bitmap;
-    uint32_t ta = (uint32_t)((argb >> 24) & 0xFF), tr = (uint32_t)((argb >> 16) & 0xFF);
-    uint32_t tg = (uint32_t)((argb >> 8) & 0xFF), tb = (uint32_t)(argb & 0xFF);
-    bool bgra = buf.format == FERRO_PIXEL_BGRA8888, premul = buf.alpha == FERRO_ALPHA_PREMUL;
-    for (int32_t y = 0; y < buf.height; y++) {
-        uint8_t *row = (uint8_t *)buf.data + (size_t)y * (size_t)buf.stride;
-        for (int32_t x = 0; x < buf.width; x++) {
-            uint8_t *p = row + (size_t)x * 4;
-            uint32_t a = p[3], out_a = (ta * a + 127) / 255;
-            uint32_t r = bgra ? p[2] : p[0], g = p[1], b = bgra ? p[0] : p[2];
-            uint32_t out_r = blend_mode == 1 ? (((r * tr + 127) / 255) * ta + 127) / 255 : (premul ? (tr * out_a + 127) / 255 : tr);
-            uint32_t out_g = blend_mode == 1 ? (((g * tg + 127) / 255) * ta + 127) / 255 : (premul ? (tg * out_a + 127) / 255 : tg);
-            uint32_t out_b = blend_mode == 1 ? (((b * tb + 127) / 255) * ta + 127) / 255 : (premul ? (tb * out_a + 127) / 255 : tb);
-            p[0] = (uint8_t)(bgra ? out_b : out_r); p[1] = (uint8_t)out_g;
-            p[2] = (uint8_t)(bgra ? out_r : out_b); p[3] = (uint8_t)out_a;
-        }
-    }
+    if (!tint_pixels(&buf, argb, blend_mode)) fprintf(stderr, "flosprey: cannot tint a bitmap of pixel format %d\n", buf.format);
     ferro_buffer_release(lock);
     return bitmap;
 }

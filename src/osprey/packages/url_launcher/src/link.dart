@@ -43,8 +43,20 @@ class Link extends StatelessWidget {
     if (targetUri == null) {
       return builder(context, null);
     }
-    return builder(context, () {
-      GoRouter.of(context).go(targetUri.toString());
-    });
+    return builder(context, _following(context, targetUri));
   }
+}
+
+/// The callback that follows a link to `target`.
+FollowLink? _following(BuildContext context, Uri target) => () => _followLink(context, target);
+
+/// Follows a link to `target`, as `DefaultLinkDelegate._followLink` does in `package:url_launcher` `lib/src/link.dart`.
+/// A uri that doesn't have a scheme is an internal route name, and goes to the app's router. Any other is external
+/// and is for `launchUrl`, which no platform here implements, so it throws what `UrlLauncherPlatform.launchUrl`
+/// throws where it is not implemented.
+void _followLink(BuildContext context, Uri target) {
+  if (target.hasScheme) {
+    throw UnimplementedError('launchUrl() has not been implemented.');
+  }
+  GoRouter.of(context).go(target.toString());
 }

@@ -1,7 +1,7 @@
 [project]
 name = "flosprey_test"
 source_roots = ["src"]
-dart_sources = ["src/finders.dart", "src/matchers.dart", "src/test_harness.dart", "src/flutter_test.dart"]
+dart_sources = ["src/finders.dart", "src/test_harness.dart", "src/flutter_test.dart"]
 default_namespace = "flutter_test"
 
 [package]

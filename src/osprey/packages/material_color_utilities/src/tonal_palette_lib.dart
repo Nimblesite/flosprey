@@ -17,7 +17,7 @@
 // osprey: namespace=material_color_utilities
 // osprey: module=TonalPaletteLib
 
-// package:collection is not an Osprey package: `ListEquality` is replaced below.
+// package:collection is not an Osprey package: [_listEquals] stands in for its `ListEquality`.
 
 import 'hct_lib.dart';
 
@@ -165,7 +165,7 @@ class TonalPalette {
         // Both created with .of or .fromHct
         return hue == other.hue && chroma == other.chroma;
       } else {
-        return asList == other.asList; // Osprey compares lists by value: upstream's ListEquality.
+        return _listEquals(asList, other.asList); // Upstream: `const ListEquality<int>().equals(…)`.
       }
     }
     return false;
@@ -188,6 +188,19 @@ class TonalPalette {
       return 'TonalPalette.fromList($asList)';
     }
   }
+}
+
+/// Whether [a] and [b] hold the same ints in the same order, as `ListEquality<int>().equals` of package:collection says.
+bool _listEquals(List<int> a, List<int> b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /// Key color is a color that represents the hue and chroma of a tonal palette.

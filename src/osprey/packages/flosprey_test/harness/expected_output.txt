@@ -1,0 +1,13 @@
+PASS: no error leaves nothing to take
+PASS: an overflow is taken once, the first one kept
+PASS: endless room for a flexible child is an error
+PASS: an empty flex paints no overflow
+PASS: each test starts with a fresh view
+PASS: finders match what is on screen
+PASS: getRect is where the widget is drawn
+PASS: a divider paints a path as thick as asked
+FAIL: fails: a finder with no match -> Finder did not match any widgets
+FAIL: fails: an error the test did not take -> A RenderFlex overflowed by 50 pixels on the bottom.
+FAIL: fails: no error where one is expected -> Expected: an AssertionError
+FAIL: fails: text that is not there -> Expected: contains renderflex
+FAIL: fails: two matches for one render object -> Finder matched more than one widget

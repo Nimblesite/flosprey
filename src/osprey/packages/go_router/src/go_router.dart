@@ -132,8 +132,32 @@ class ResolvedRoute {
   });
 }
 
-/// Immutable router configuration and navigation stack, ported from
-/// `go_router-16.3.0/lib/src/router.dart`.
+/// Thrown when [GoRouter] is used incorrectly, ported from `go_router-16.3.0/lib/src/misc/errors.dart`.
+class GoError extends Error {
+  /// Constructs a [GoError]
+  GoError(this.message);
+
+  /// The error message.
+  final String message;
+
+  @override
+  String toString() => 'GoError: $message';
+}
+
+/// GoRouter implementation of InheritedWidget, ported from `go_router-16.3.0/lib/src/misc/inherited_router.dart`.
+///
+/// Used for to find the current GoRouter in the widget tree. This is useful
+/// when routing from anywhere in your app.
+class InheritedGoRouter extends InheritedWidget {
+  /// Default constructor for the inherited go router.
+  const InheritedGoRouter({required super.child, required this.goRouter, super.key});
+
+  /// The [GoRouter] that is made available to the widget tree.
+  final GoRouter goRouter;
+}
+
+/// The route configuration and the navigation stack of an app, ported from
+/// `go_router-16.3.0/lib/src/router.dart`. It holds where the app is: `go`, `push` and `pop` move it.
 class GoRouter {
   final String initialLocation;
   final List<RouteBase> routes;
@@ -141,97 +165,68 @@ class GoRouter {
   final int redirectLimit;
   final Object? refreshListenable;
   final Key? navigatorKey;
-  final List<String> history;
   final bool debugLogDiagnostics;
-  const GoRouter({
+
+  /// The locations on the navigation stack, the current one last. Empty until the router is first moved, when it is
+  /// at `initialLocation`.
+  List<String> _history;
+
+  GoRouter({
     this.initialLocation = '/',
     required this.routes,
     this.redirect,
     this.redirectLimit = 5,
     this.refreshListenable,
     this.navigatorKey,
-    this.history = const [],
     this.debugLogDiagnostics = false,
-  });
+  }) : _history = [];
 
-  /// Look up the enclosing `GoRouter` from [context], ported from
-  /// `packages/go_router/lib/src/router.dart`.
+  /// Find the current GoRouter in the widget tree.
   static GoRouter of(BuildContext context) {
-    final _ = context;
-    return GoRouter(routes: const []);
+    final router = maybeOf(context);
+    if (router == null) {
+      throw FlutterError('No GoRouter found in context');
+    }
+    return router;
   }
+
+  /// The current GoRouter in the widget tree, if any.
+  static GoRouter? maybeOf(BuildContext context) {
+    final inherited = context.dependOnInheritedWidgetOfExactType<InheritedGoRouter>();
+    if (inherited != null) {
+      return inherited.goRouter;
+    }
+    return null;
+  }
+
+  /// The navigation stack: `initialLocation` alone until the router is first moved.
+  List<String> _stack() => length(_history) == 0 ? [initialLocation] : _history;
 
   /// Current active location at the top of the navigation stack.
-  String currentLocation() {
-    final n = length(history);
-    if (n == 0) {
-      return initialLocation;
+  String currentLocation() => _stack().last;
+
+  /// Navigate to a URI location, replacing the navigation stack.
+  void go(String location) {
+    _history = [_canonicalOrRoot(location)];
+  }
+
+  /// Push a URI location onto the page stack.
+  void push(String location) {
+    _history = listAppend(_stack(), _canonicalOrRoot(location));
+  }
+
+  /// Returns `true` if there is at least two or more route can be pop.
+  bool canPop() => length(_history) > 1;
+
+  /// Pop the top-most route off the current screen.
+  ///
+  /// If the top-most route is a pop up or dialog, this method pops it instead
+  /// of any GoRoute under it.
+  void pop() {
+    if (!canPop()) {
+      throw GoError('There is nothing to pop');
     }
-    return switch (listGet(history, satSub(n, 1))) {
-      Success(value: final loc) => loc,
-      Error(message: _) => initialLocation,
-    };
-  }
-
-  /// Replace the navigation stack with `location`, matching `GoRouter.go`.
-  GoRouter go(String location) {
-    final norm = switch (canonicalUri(location)) {
-      Success(value: final uri) => uri,
-      Error(message: _) => '/',
-    };
-    return GoRouter(
-      initialLocation: initialLocation,
-      routes: routes,
-      redirect: redirect,
-      redirectLimit: redirectLimit,
-      refreshListenable: refreshListenable,
-      navigatorKey: navigatorKey,
-      history: [norm],
-      debugLogDiagnostics: debugLogDiagnostics,
-    );
-  }
-
-  /// Push `location` onto the navigation stack, matching `GoRouter.push`.
-  GoRouter push(String location) {
-    final norm = switch (canonicalUri(location)) {
-      Success(value: final uri) => uri,
-      Error(message: _) => '/',
-    };
-    final base = length(history) == 0 ? [initialLocation] : history;
-    return GoRouter(
-      initialLocation: initialLocation,
-      routes: routes,
-      redirect: redirect,
-      redirectLimit: redirectLimit,
-      refreshListenable: refreshListenable,
-      navigatorKey: navigatorKey,
-      history: listAppend(base, norm),
-      debugLogDiagnostics: debugLogDiagnostics,
-    );
-  }
-
-  /// Whether there is a previous entry to pop, matching `GoRouter.canPop`.
-  bool canPop() => length(history) > 1;
-
-  /// Pop the top location from the navigation stack, matching `GoRouter.pop`.
-  Result<GoRouter, String> pop() {
-    final n = length(history);
-    if (n <= 1) {
-      return Error(message: 'There is nothing to pop');
-    }
-    final trimmed = _dropLast(history, satSub(n, 1), 0, []);
-    return Success(
-      value: GoRouter(
-        initialLocation: initialLocation,
-        routes: routes,
-        redirect: redirect,
-        redirectLimit: redirectLimit,
-        refreshListenable: refreshListenable,
-        navigatorKey: navigatorKey,
-        history: trimmed,
-        debugLogDiagnostics: debugLogDiagnostics,
-      ),
-    );
+    _history = _dropLast(_history, satSub(length(_history), 1), 0, []);
   }
 
   /// Resolve `location` against this router's route tree (including nested
@@ -254,6 +249,12 @@ class GoRouter {
     };
   }
 }
+
+/// `location` as `canonicalUri` writes it, and the root when it cannot be read.
+String _canonicalOrRoot(String location) => switch (canonicalUri(location)) {
+  Success(value: final uri) => uri,
+  Error(message: _) => '/',
+};
 
 GoRouterState _stateOf(ResolvedRoute r) {
   return GoRouterState(

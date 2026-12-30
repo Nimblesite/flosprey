@@ -24,10 +24,7 @@ class WonderPalette {
 class WonderData {
   final int id;
   final String title;
-  final String region;
   final String era;
-  final String culture;
-  final String tagline;
   final String folder;
   final String monument;
   final String subtitle;
@@ -35,27 +32,14 @@ class WonderData {
   final int bgColor;
   final int fgColor;
   final int skyTint;
-  final String quote;
-  final String quoteAuthor;
-  final String history;
-  final String architecture;
-  final String geography;
   const WonderData({
     required this.id,
     required this.title,
-    required this.region,
     required this.era,
-    required this.culture,
-    required this.tagline,
     required this.folder, required this.monument, required this.subtitle, required this.location,
     required this.bgColor,
     required this.fgColor,
     required this.skyTint,
-    required this.quote,
-    required this.quoteAuthor,
-    required this.history,
-    required this.architecture,
-    required this.geography,
   });
 }
 
@@ -71,14 +55,14 @@ List<WonderPalette> _palettes() => const [
 ];
 
 List<String> _wonderRows() => const [
-  '0|Great Pyramid of Giza|Egypt|c. 2560 BCE|Old Kingdom|The oldest of the Seven Wonders and the only one still standing.|Man fears time, yet time fears the pyramids.|Ancient Egyptian Proverb|Commissioned for Pharaoh Khufu during the Fourth Dynasty, the Great Pyramid stood as the tallest human-made monument on Earth for over 3,800 years.|Over 2.3 million limestone and granite blocks were aligned to true north within three-sixtieths of a degree, enclosing the Grand Gallery and King Chamber.|Rising from the limestone Giza Plateau beside the Nile Valley, the necropolis faces the desert horizon just southwest of modern Cairo.|pyramids|pyramids|THE ANCIENT WONDER|CAIRO, EGYPT',
-  '1|Great Wall of China|China|700 BCE - 1644 CE|Imperial China|A dragon of stone and brick tracing northern mountain ridges.|He who has not climbed the Great Wall is not a true hero.|Traditional Chinese Saying|Begun as regional rammed-earth ramparts during the Warring States period, the wall was united under Qin Shi Huang and rebuilt in brick by the Ming Dynasty.|Signal watchtowers spaced within sightlines relayed smoke by day and fire by night across passes, garrisons, and crenelated mountain parapets.|Stretching more than 21,000 kilometers from Shanhaiguan on the Bohai Sea across steppe ridges to Jiayuguan in the Gobi Desert.|great_wall_of_china|great-wall|LONGEST STRUCTURE ON EARTH|CHINA',
-  '2|Petra|Jordan|c. 312 BCE|Nabataean|The rose-red city half as old as time, carved into sandstone cliffs.|Match me such marvel save in Eastern clime, a rose-red city half as old as time.|John William Burgon|Capital of the Nabataean caravan empire, Petra prospered by linking frankincense and spice routes between Arabia, Egypt, and the Mediterranean.|Master stonecutters carved Al-Khazneh directly top-down into sheer rose sandstone, pairing Hellenistic pediments with hidden desert flash-flood cisterns.|Tucked deep inside the narrow winding gorge of the Siq in southern Jordan, ringed by striated red and ochre Wadi Araba canyons.|petra|petra|THE LOST CITY|MA’AN, JORDAN',
-  '3|Colosseum|Italy|70 - 80 CE|Roman Empire|Rome monumental oval amphitheater of travertine arches and vaults.|While the Colosseum stands, Rome shall stand.|Venerable Bede|Built by Emperors Vespasian and Titus as the Flavian Amphitheatre, its inaugural games lasted a hundred days before fifty thousand citizens.|Eighty numbered travertine entrance arches, concrete barrel vaults, and a subterranean hypogeum of lifts moved performers onto the sand arena.|Anchored in the valley between the Palatine, Esquiline, and Caelian hills at the historic heart of ancient Rome.|colosseum|colosseum|THE ICON OF ROME|ROME, ITALY',
-  '4|Chichen Itza|Mexico|c. 600 CE|Maya|Astronomical pyramid where the equinox casts a descending serpent.|Stone and shadow keep the calendar of the sky.|Yucatan Inscription Tradition|A thriving center of Maya astronomy, trade, and ceremony across the northern Yucatan lowlands, flourishing between the seventh and twelfth centuries.|The Temple of Kukulcan rises nine stepped terraces with 365 steps total, engineered so equinox sunlight traces a feathered serpent down its balustrade.|Set amid tropical limestone forest in Yucatan, sustained by natural subterranean cenotes including the Sacred Cenote.|chichen_itza|chichen|THE GREAT MAYAN CITY|YUCATAN, MEXICO',
-  '5|Machu Picchu|Peru|c. 1450 CE|Inca Empire|Cloud-forest granite citadel suspended between Andean peaks.|High in the clouds, stone fits stone without mortar or seam.|Andean Chronicle|Built under Inca Emperor Pachacuti as a royal estate and sacred sanctuary, preserved undisturbed above the Urubamba gorge for centuries.|Ashlar granite blocks were shaped so tightly that not even a blade fits between seams, allowing walls to flex safely through Andean earthquakes.|Perched 2,430 meters high on a dramatic mountain saddle framed by Huayna Picchu and the winding Urubamba River.|machu_picchu|machu-picchu|CITADEL OF THE INCA|CUSCO REGION, PERU',
-  '6|Taj Mahal|India|1632 - 1653 CE|Mughal|An ivory-white marble mausoleum mirrored in tranquil Mughal gardens.|A teardrop on the cheek of eternity.|Rabindranath Tagore|Commissioned by Mughal Emperor Shah Jahan in Agra as an enduring memorial to Mumtaz Mahal, crafted by twenty thousand artisans over two decades.|Makrana white marble inlaid with jasper, jade, and lapis lazuli rises to a double onion dome flanked by four subtly outward-tilted minarets.|Positioned along the southern bank of the Yamuna River in Agra, shifting from dawn rose to midday ivory and moonlit silver.|taj_mahal|taj-mahal|A SYMBOL OF LOVE|AGRA, INDIA',
-  '7|Christ the Redeemer|Brazil|1922 - 1931 CE|Art Deco|Soapstone Art Deco monument overlooking Rio from Mount Corcovado.|Open arms welcoming the ocean horizon above Tijuca forest.|Rio de Janeiro Chronicle|Conceived by Brazilian engineer Heitor da Silva Costa and sculpted by Paul Landowski, the 30-meter statue was dedicated atop Corcovado in 1931.|A reinforced concrete skeleton withstands coastal lightning and gales beneath six million hand-glued triangular soapstone mosaic tiles.|Crowning the 710-meter granite peak of Corcovado inside Tijuca National Park, gazing across Guanabara Bay and Sugarloaf Mountain.|christ_the_redeemer|redeemer|A SYMBOL OF PEACE|RIO DE JANEIRO, BRAZIL',
+  '0|Great Pyramid of Giza|c. 2560 BCE|pyramids|pyramids|THE ANCIENT WONDER|CAIRO, EGYPT',
+  '1|Great Wall of China|700 BCE - 1644 CE|great_wall_of_china|great-wall|LONGEST STRUCTURE ON EARTH|CHINA',
+  '2|Petra|c. 312 BCE|petra|petra|THE LOST CITY|MA’AN, JORDAN',
+  '3|Colosseum|70 - 80 CE|colosseum|colosseum|THE ICON OF ROME|ROME, ITALY',
+  '4|Chichen Itza|c. 600 CE|chichen_itza|chichen|THE GREAT MAYAN CITY|YUCATAN, MEXICO',
+  '5|Machu Picchu|c. 1450 CE|machu_picchu|machu-picchu|CITADEL OF THE INCA|CUSCO REGION, PERU',
+  '6|Taj Mahal|1632 - 1653 CE|taj_mahal|taj-mahal|A SYMBOL OF LOVE|AGRA, INDIA',
+  '7|Christ the Redeemer|1922 - 1931 CE|christ_the_redeemer|redeemer|A SYMBOL OF PEACE|RIO DE JANEIRO, BRAZIL',
 ];
 
 
@@ -159,10 +143,8 @@ WonderData _parseWonder(String row) {
   final id = _intField(c, 0);
   final p = _paletteAt(id);
   return WonderData(
-    id: id, title: _field(c, 1), region: _field(c, 2), era: _field(c, 3), culture: _field(c, 4), tagline: _field(c, 5),
-    bgColor: p.bg, fgColor: p.fg, skyTint: p.sky,
-    quote: _field(c, 6), quoteAuthor: _field(c, 7), history: _field(c, 8), architecture: _field(c, 9), geography: _field(c, 10),
-    folder: _field(c, 11), monument: _field(c, 12), subtitle: _field(c, 13), location: _field(c, 14),
+    id: id, title: _field(c, 1), era: _field(c, 2), bgColor: p.bg, fgColor: p.fg, skyTint: p.sky,
+    folder: _field(c, 3), monument: _field(c, 4), subtitle: _field(c, 5), location: _field(c, 6),
   );
 }
 
@@ -181,7 +163,7 @@ WonderData wonderAt(int index) {
   final safe = index < 0 ? 0 : (index > 7 ? 7 : index);
   return switch (listGet(_wonderRows(), safe)) {
     Success(value: final row) => _parseWonder(row),
-    Error(message: _) => _parseWonder('0|Great Pyramid of Giza|Egypt|c. 2560 BCE|Old Kingdom||||||||||'),
+    Error(message: _) => _parseWonder('0|Great Pyramid of Giza|c. 2560 BCE'),
   };
 }
 
