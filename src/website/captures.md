@@ -37,3 +37,7 @@ Run `shasum -a 256 -c captures.sha256` in this directory to check the published 
 ## README animation
 
 [wonderous.gif](../../docs/assets/wonderous.gif) (SHA-256 `de64294d397bea74eb6bb3a84b9e1e3bb63839cdc5e49faf46922a1b18da7587`) comes from the same verified Wonderous bundle. It was converted from a 7.60-second `simctl io booted recordVideo` excerpt that starts at 22.40 seconds (H.264, 600 pixels wide, SHA-256 `84965b20bf8a2f6c540a5ae659e33f9d05b335da74e7ecf6ade59a530a0bab1d`), with `ffmpeg -vf "fps=15,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" -loop 0`. No frames were added or edited.
+
+## Narrated film
+
+[film/wonderous.mp4](film/wonderous.mp4), its poster and its captions were cut from one recording of the whole v0.7.0 port, made on 30 December 2026 on an iPhone 17 Pro simulator (iOS 27.0) with `simctl io recordVideo` while a UI test touched the app. The build used Osprey 0.51.2 and `BUILD_ONLY=1 make wonderous-ios`. The installed executable matched the build (SHA-256 `3b4e8324af69a17aaa17dfe34963c26cabe38adabfbf480c3b10dfa6b8901d19`). The recording's SHA-256 is `cb5ff6aa36e8d8a88fd072de07f32a675cd59f6432f03f2b4353cdb8c15006e4`. The phone frames, headings, voice and music were added in the edit; every app frame is from the recording.
