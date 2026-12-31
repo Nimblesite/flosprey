@@ -136,6 +136,8 @@ jobs:
             ~/.cache/flosprey
           key: osprey-build-${{ runner.os }}-${{ hashFiles('scripts/osprey-version*', 'scripts/install-deslop.sh') }}
           fail-on-cache-miss: true
+      - name: Run go_router documentation examples in native and library modes
+        run: bash scripts/tests/router-targets.sh host
       - name: timeout on macOS
         if: runner.os == 'macOS'
         run: command -v gtimeout >/dev/null || brew install coreutils
@@ -314,6 +316,8 @@ jobs:
         run: |
           bash scripts/tests/wasm-wonderous-test.sh "$(scripts/osprey-compiler.sh)"
           bash scripts/website/build.sh target/website
+      - name: Run go_router documentation examples on both WebAssembly backends
+        run: bash scripts/tests/router-targets.sh wasm
       - name: Upload built website WASM and flavors for macOS Safari JSC stack gate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
