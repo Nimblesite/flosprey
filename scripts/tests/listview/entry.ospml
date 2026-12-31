@@ -1,0 +1,5 @@
+namespace list_host
+import list_probe::Rows
+import flosprey_display_list
+
+rows count = flosprey_display_list::boundary (\() => Rows::builtRows count)

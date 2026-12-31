@@ -141,6 +141,8 @@ jobs:
         run: command -v gtimeout >/dev/null || brew install coreutils
       - name: Run golden suites (with coverage on Linux) and Bookstore under GC and ARC
         run: python3 scripts/test.py --compiler "$(scripts/osprey-compiler.sh)" --group suites --workers 4 ${{ runner.os == 'Linux' && '--coverage-dir target/coverage' || '' }}
+      - name: Check ListView builder output in native and library modes
+        run: bash scripts/tests/listview-targets.sh host
       # In this job on macOS, where each job waits for its own runner, up to 35 minutes.
       - name: Run vendored upstream Material and Widgets suites on macOS under GC and ARC
         if: always() && runner.os == 'macOS'
@@ -310,6 +312,8 @@ jobs:
         with:
           node-version: "24"
       - uses: ./.github/actions/setup-wasi
+      - name: Compare ListView layout with the golden under both WebAssembly backends
+        run: bash scripts/tests/listview-targets.sh wasm
       - name: Run Wonderous WebAssembly end-to-end test and build website bundle
         run: |
           bash scripts/tests/wasm-wonderous-test.sh "$(scripts/osprey-compiler.sh)"

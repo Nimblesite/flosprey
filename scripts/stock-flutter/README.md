@@ -4,6 +4,7 @@ Everything in this folder runs the stock Flutter™ SDK's real `flutter` and `da
 
 | Script | Make target | Produces |
 |---|---|---|
+| `listview.sh` | `make _stock-flutter-listview` | First-layout builder call counts for the layout suite |
 | `fidelity.sh` with `fidelity-project/` | `make _stock-flutter-fidelity` | `target/fidelity/*.flutter.png` and the Material fonts that `make _fidelity` scores Osprey against |
 | `bookstore.sh` | `make _stock-flutter-bookstore [DEVICE=<id>]` | Bookstore's own tests on stock Flutter |
 | `adaptive.sh` | `make _stock-flutter-adaptive` | Bookstore's adaptive widget suites on stock Flutter, checked against Flutter Gold |

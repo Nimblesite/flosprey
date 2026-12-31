@@ -809,13 +809,23 @@ RenderNode _layoutScroll(Widget w, Widget? child, ScrollController? controller, 
     children: [_shiftNode(inner, Offset(dx: 0.0, dy: -pixels))]);
 }
 
-/// A list's children: those it was given, or what `itemBuilder` builds for each index with the list's own context, so an
-/// item sees the theme, media and inherited widgets around the list (`SliverChildBuilderDelegate`,
-/// `packages/flutter/lib/src/widgets/scroll_delegate.dart`). Every item is built at every layout, near the viewport or not.
-List<Widget> _listChildren(BuildContext ctx, List<Widget> children, int itemCount, Widget Function(BuildContext, int)? itemBuilder) => switch (itemBuilder) {
-  Some(value: final build) => [for (var i = 0; i < itemCount; i++) build(ctx, i)],
-  null => children,
-};
+/// At offset zero, RenderSliverList fills the viewport plus RenderAbstractViewport.defaultCacheExtent
+/// (250 logical pixels). Measure each row once: its bottom decides whether the next index is needed.
+RenderNode _layoutBuiltList(Widget w, Widget Function(BuildContext, int) build, int count, bool shrink, BuildContext ctx, BoxConstraints box) {
+  final width = box.maxWidth;
+  final childBox = BoxConstraints(minWidth: width < _unbounded ? width : 0.0, maxWidth: width);
+  final end = box.maxHeight + 250.0;
+  var top = 0.0;
+  var rows = <RenderNode>[];
+  for (var index = 0; index < count && (box.maxHeight >= _unbounded || top < end); index++) {
+    final child = layoutWidget(build(ctx, index), ctx, childBox);
+    rows = listAppend(rows, _shiftNode(child, Offset(dx: 0.0, dy: top)));
+    top = top + child.size.height;
+  }
+  final size = constrainSize(box, Size(width: width < _unbounded ? width : _maxWidth(rows), height: _viewportHeight(box, shrink, top)));
+  final rtl = width >= _unbounded && ctx.textDirection == TextDirection.rtl;
+  return RenderNode(widget: w, kind: 'ListView', size: size, layer: const _NodeClipRect(), children: rtl ? _mirrored(rows, size.width) : rows);
+}
 
 /// How tall a vertical viewport is before `box` constrains it: all the height it is given, or its content's where it
 /// shrink-wraps (`RenderShrinkWrappingViewport`) or is given no bound (the Flutter SDK throws there; see the plan).
@@ -2125,7 +2135,10 @@ RenderNode layoutWidget(Widget widget, BuildContext ctx, BoxConstraints constrai
     Positioned(left: _, top: _, right: _, bottom: _, width: _, height: _, child: final ch) => _wrapChild(widget, 'Positioned', layoutWidget(ch, ctx, constraints)),
     ColoredBox(color: final c, child: final ch) => _layoutContainer(widget, 'ColoredBox', c.value, null, null, null, ch, ctx, _ContainerBox(constraints, constraints)),
     GestureDetector(onTap: _, child: final ch) => _wrapChild(widget, 'GestureDetector', _layoutOptional(ch, ctx, constraints)),
-    ListView(children: final cs, shrinkWrap: final shrink, itemCount: final n, itemBuilder: final build) => _layoutListView(widget, _listChildren(ctx, cs, n, build), shrink, ctx, constraints),
+    ListView(children: final cs, shrinkWrap: final shrink, itemCount: final n, itemBuilder: final builder) => switch (builder) {
+      Some(value: final build) => _layoutBuiltList(widget, build, n, shrink, ctx, constraints),
+      null => _layoutListView(widget, cs, shrink, ctx, constraints),
+    },
     Card(color: final c, shadowColor: final sc, surfaceTintColor: final st, elevation: final e, shape: final sh, margin: final m, clipBehavior: final cb, variant: final v, child: final ch) =>
       _layoutCard(widget, c, sc, st, e, sh, m, cb, v, ch, ctx, constraints),
     Divider(height: final h, thickness: final t, indent: final ind, endIndent: final end, color: final c, radius: final r) =>
