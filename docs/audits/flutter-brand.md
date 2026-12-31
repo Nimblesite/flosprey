@@ -65,3 +65,13 @@ Sources read fresh: the [Wonderous LICENSE](https://github.com/gskinnerTeam/flut
 - gskinner holds no registered "Wonderous" mark that we found. US registration [6195396](https://tsdr.uspto.gov/statusview/sn90004557) WONDEROUS belongs to Illustrated Syndicate, LLC and covers only "downloadable electronic publications in the nature of graphic novels and comic books" (class 9). gskinner's App Store use still gives it common-law rights in the app name.
 - "Wondrous" is worse: US application [98610765](https://tsdr.uspto.gov/statusview/sn98610765) WONDROUS (Wondrous Foundation, Inc. / Wondrous Games, Inc.) covers online computer games (class 41) and the development of video and computer games (class 42). The misspelling would also hide where the code and art come from, which the attribution needs.
 - Decision: name gskinner's app only to describe our port ("Wonderous port", "our port of Wonderous by gskinner"), always with the independence statement. The gate now enforces this. A user-facing rename is only needed if we ship a store build. Then the store name must be our own, with Wonderous named only in the description.
+
+## Third run, 30 December 2026: the changes since v0.5.0
+
+Sources read fresh: the [Flutter Terms of Service](https://docs.flutter.dev/tos) (page last updated 5 May 2026), the [brand guidelines](https://docs.flutter.dev/brand) and [Representing the Flutter brand](https://flutter.dev/brand). `scripts/check-brand.sh` passes.
+
+| | Finding |
+|---|---|
+| ✅ | Since v0.5.0 the website changed only in its browser compiler, that compiler's runtime and JavaScript glue. No page, image or caption changed. |
+| ✅ | `index.html`, `benchmarks.html`, `playground.html`, `credits.html` and the README carry ™ at the first mention and the notice verbatim. No title or `<h1>` holds the mark. |
+| ✅ | The browser compiler is Osprey's own (MIT, © NIMBLESITE PTY LTD), the same owner as this site. |

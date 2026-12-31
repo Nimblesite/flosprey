@@ -61,10 +61,10 @@ class PhotoGallery {
     ]);
   }
 
-  Widget fullscreen(Widget Function(Widget) close) => Stack(fit: StackFit.expand, children: [
+  Widget fullscreen(double top, Widget Function(Widget) close) => Stack(fit: StackFit.expand, children: [
     Container(color: AppColors.black),
     Image.asset(path(column, row), width: size.width, height: size.height, fit: BoxFit.contain),
-    museumBack(0.0, close),
+    museumBack(top, close),
   ]);
 }
 

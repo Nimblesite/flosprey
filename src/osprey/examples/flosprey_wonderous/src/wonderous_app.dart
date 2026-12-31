@@ -453,7 +453,7 @@ class AppState extends State<WonderousApp> {
     final travel = isDragging() ? dragOffset() : Offset(photoDX * t * size.width * .66, photoDY * t * size.height * .5);
     final gallery = PhotoGallery(w, size, galleryPhotos(w.id), photoX, photoY, travel,
       _hiddenItem(w.id, 1, 100.0), _photoAction);
-    return photoFullscreen ? gallery.fullscreen(_photoBack) : gallery.grid();
+    return photoFullscreen ? gallery.fullscreen(_top(size), _photoBack) : gallery.grid();
   }
 
   Widget _tabPage(WonderData w, Size size, double top) => switch (tabIndex) {
@@ -466,8 +466,12 @@ class AppState extends State<WonderousApp> {
     GestureDetector(onTap: () => index < 0 ? goHome() : openDetails(index), child: child);
   Widget _buildDetails(WonderData w, Size size) {
     if (tabIndex == 3) {
-      if (listLength(openObjects) > 0) return _museumPage(w, size, 0.0);
-      return wonderCollection(size, _top(size), _verticalScroll(), discovered, explored, _elapsed(), chinese,
+      final top = _top(size);
+      if (listLength(openObjects) > 0) return Stack(fit: StackFit.expand, children: [
+        Container(color: AppColors.black),
+        placed(0.0, top, size.width, size.height - top, _museumPage(w, Size(size.width, size.height - top), top)),
+      ]);
+      return wonderCollection(size, top, _verticalScroll(), discovered, explored, _elapsed(), chinese,
         _collectionBack, _museumObjectAction, _seekCollection);
     }
     if (tabIndex == 4 && photoFullscreen) return _photos(w, size);

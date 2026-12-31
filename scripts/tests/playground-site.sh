@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # [WEB-FLAVORS-EDITOR] Serves the website already built in target/website and runs the playground's browser test on it.
-# The playground compiles with its own, older compiler (src/website/wasm/compiler), so a port that builds with
-# scripts/osprey-version can still fail there.
+# The playground compiles in the browser with its own copy of the compiler (src/website/wasm/compiler), so a port that
+# builds with scripts/osprey-version can still fail there.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)

@@ -21,7 +21,7 @@ import 'package:flutter/gestures.dart';
 /// lists what is painted. Six did not agree: five were wrong in the port and are fixed there, and the sixth put a grid
 /// in unbounded height, where the Flutter SDK throws, so the case was changed. The lines added since (`spans`,
 /// `direction of`, the icon theme of a theme, `shrink wrap`, `built`, the tall fitted child, `layout 23 sized`, `nav`,
-/// `drawer`, `flip`, `rects`, `cut spans`, `cut text`, `broken words`) have had the first reading only.
+/// `drawer`, `flip`, `rects`, `cut spans`, `cut text`, `broken words`, `han words`) have had the first reading only.
 
 /// What a widget is told by the context it is built in.
 class Ambient extends StatelessWidget {
@@ -310,6 +310,10 @@ main() {
     print('cut spans: ${spans('ab’cd', false, 40.0)} | ${spans('ab’cdef', false, 50.0)} | ${spans('ab😀cdef', false, 50.0)} | ${spans('ab😀cdef', false, 56.0)} | ${spans('😀bc', false, 20.0)}');
     print('cut text: ${_set('ab’cdefgh', 40.0, false, null, TextOverflow.ellipsis)} | ${_set('ab’cdefgh', 50.0, false, null, TextOverflow.ellipsis)} | ${_set('it’s a long tale', 40.0, true, 2, TextOverflow.ellipsis)}');
     print('broken words: ${_set('a😀😀b', 20.0, true, null, TextOverflow.clip)} | ${_set('’’’’', 30.0, true, null, TextOverflow.clip)} | ${_set('’’’’', 40.0, true, null, TextOverflow.clip)}');
+    // Han text breaks between its characters and at its spaces, and a line does not keep the space it is broken at. A
+    // bracket stays with what it encloses, a comma or full stop with what it follows (UAX #14: OP, CL, ID). A Han
+    // character is three bytes here, 18.0 wide.
+    print('han words: ${_set('Hello 世界 again and on', 36.0, true, null, TextOverflow.clip)} | ${_set('Hello 世界 again and on', 60.0, true, null, TextOverflow.clip)} | ${_set('山《水》山「水」山、水。', 60.0, true, null, TextOverflow.clip)}');
     // A shrink-wrapped viewport is only as tall as its content (`RenderShrinkWrappingViewport`), within what it is
     // given: under a `Column`'s unbounded height, centred in loose room, filling tight room, and cut off at the room's
     // height when the content is taller. A list stretches its children across and is as tall as they are.

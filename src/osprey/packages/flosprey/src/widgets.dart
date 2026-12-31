@@ -1267,8 +1267,8 @@ class ListView extends Widget {
   final int itemCount;
   /// Builds rows in index order with the list's context.
   final Widget Function(BuildContext, int)? itemBuilder;
-  /// `itemCount` and `itemBuilder` are for `ListView.builder` alone. They are here because the older compiler that the
-  /// playground runs in the browser lets a factory store a function it was handed only through this constructor.
+  /// `itemCount` and `itemBuilder` are for `ListView.builder` alone. They are here because the compiler the playground
+  /// first ran in the browser let a factory store a function it was handed only through this constructor.
   const ListView({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
   /// Builds through the viewport and its trailing cache. Without a height bound all rows are needed.
   factory ListView.builder({required int itemCount, required Widget Function(BuildContext, int) itemBuilder, bool shrinkWrap = false}) =>

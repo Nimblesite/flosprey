@@ -340,17 +340,21 @@ async function checkFiles(page, editor, starter, build, rendered, tapLabel, wait
     });
     // Capture painted display-list ops from the worker to click painted button labels and check five-flavor parity.
     await page.addInitScript(() => {
+      window.workerStackOverflows = 0;
       window.Worker = class extends Worker {
         constructor(...args) {
           super(...args);
           this.addEventListener("message", ({ data }) => {
             if (data.ops) window.frameOps = data.ops;
+            if (data.stackOverflow) window.workerStackOverflows++;
           });
         }
       };
     });
     await page.goto(process.argv[2]);
     await run(page, engine, compilerRequests);
+    assert.equal(await page.evaluate(() => window.workerStackOverflows), 0,
+      "Browser compiler overflowed WebKit 512 KB Web Worker stack (fails on real iPhone Safari/Chrome)");
     for (const file of ["playground.js", "playground-worker.js", "project.js"]) {
       assert.ok(versions.get(file), `Expected non-empty ?v= cache revision on ${file}`);
     }

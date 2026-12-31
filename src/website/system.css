@@ -94,6 +94,7 @@ footer{padding:40px 0 52px;border-top:1px solid var(--line)}
 .section-head{grid-template-columns:1.45fr 1fr;align-items:end}
 .section-head>p,.docs p:not(.eyebrow){color:var(--body);max-width:54ch;font-size:1.075rem}
 .samples img{display:block;width:100%;aspect-ratio:600/1304;border-radius:12% / 5.52%;box-shadow:0 12px 28px #0926581f;background:var(--ink);object-fit:contain}
+.film video{display:block;width:100%;height:auto;margin-top:48px;border-radius:16px;background:var(--ink)}
 .samples{grid-template-columns:repeat(4,minmax(0,1fr));gap:4%;margin-top:48px}
 .samples a{font:700 1.2rem var(--display);letter-spacing:-.025em}
 .samples span{float:right;color:var(--blue)}
