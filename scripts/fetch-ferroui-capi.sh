@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# [FLUTTER-RENDERER-HOST] Fetches FerroUI's universal C ABI library (`libferroui_capi`) at the pinned revision in
-# scripts/ferroui-capi-version (matching `@osprey/ferroui` e1.r7 and osprey-native's fetch-ferroui-capi.sh), caching
-# ONLY the library + ferroui.h + licence in ~/.cache/osprey/ferroui-capi/<rev>-<target>. Prints the cached prefix.
+# [FLUTTER-RENDERER-HOST] Print the cached FerroUI C ABI prefix for scripts/ferroui-capi-version.
+# Apple Silicon Macs use osprey-native's verified kit. Other targets build from source.
 # Usage: scripts/fetch-ferroui-capi.sh [--ios-sim | --ios]
 set -euo pipefail
 
@@ -40,6 +39,47 @@ fix_macos_id() {
         fi
     fi
 }
+
+# Extract only the two shipped files we need. Replace a cached library by rename
+# so another process using it never sees a partial write.
+install_macos() (
+    local stage
+    stage=$(mktemp -d "$prefix/stage.XXXXXX")
+    trap 'rm -rf "$stage"' EXIT
+    tar -xzf "$1" -C "$stage" ./lib/libferroui_capi.dylib ./LICENSE-FerroUI
+    fix_macos_id "$stage/lib/$lib_name"
+    mkdir -p "$prefix/lib"
+    mv "$stage/LICENSE-FerroUI" "$prefix/LICENSE"
+    mv "$stage/lib/$lib_name" "$prefix/lib/$lib_name"
+)
+
+# The verified kit names the Osprey release that pinned its FerroUI source.
+# Verify that release's pin against our revision even on a cache hit.
+fetch_macos() {
+    local pins="$here/scripts/ferroui-capi-macos.sha256" fetch="$here/scripts/fetch-verified.sh"
+    local native=https://github.com/Nimblesite/osprey-native/releases/download
+    local raw=https://raw.githubusercontent.com archive="$prefix/kit.tar.gz"
+    local sha tag osprey rev_sha
+    read -r sha tag < "$pins"
+    "$fetch" "$native/$tag/osprey-host-ferroui-capi-macos-arm64.tar.gz" "$sha" "$archive"
+    osprey=$(tar -xOf "$archive" ./kit.json | plutil -extract osprey raw -)
+    rev_sha=$(printf '%s\n' "$rev" | shasum -a 256 | cut -d' ' -f1)
+    "$fetch" "$raw/Nimblesite/osprey/v$osprey/scripts/ferroui-capi-version" "$rev_sha" "$prefix/osprey-$osprey.pin"
+    local source="$raw/wieslawsoltes/FerroUI/$rev"
+    "$fetch" "$source/src/FerroUI.CApi/include/ferroui.h" "$(awk '$2=="ferroui.h" {print $1}' "$pins")" "$prefix/include/ferroui.h"
+    "$fetch" "$source/NOTICE.md" "$(awk '$2=="NOTICE.md" {print $1}' "$pins")" "$prefix/NOTICE.md"
+    install_macos "$archive"
+}
+
+if [ "$os-$arch" = darwin-arm64 ]; then
+    fetch_macos
+    echo "$prefix"
+    exit 0
+fi
+if [ "$os" = darwin ] && [ "${CI:-}" = true ]; then
+    echo "No prebuilt FerroUI kit for macOS $arch" >&2
+    exit 1
+fi
 
 if [ -f "$prefix/lib/$lib_name" ] && [ -f "$prefix/include/ferroui.h" ]; then
     fix_macos_id "$prefix/lib/$lib_name"
