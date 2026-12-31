@@ -11,6 +11,8 @@
   <a href="https://www.ospreylang.dev/">Osprey language</a>
 </p>
 
+<p align="center"><a href="https://flosprey.dev/#film"><img src="src/website/film/wonderous.jpg" width="640" alt="Three phones running our Wonderous port, with the title Wonderous on Osprey"></a><br><a href="https://flosprey.dev/#film"><b>▶ Watch the narrated film (1:37)</b></a></p>
+
 <p align="center"><img src="docs/assets/wonderous.gif" width="300" alt="Our Wonderous port, compiled by Osprey and drawn by FerroUI on the iOS Simulator: the Taj Mahal scene"></p>
 
 <p align="center"><sub>Our port of <a href="https://github.com/gskinnerTeam/flutter-wonderous-app">Wonderous by gskinner</a> (MIT, © 2022 gskinner.com), independent of gskinner. <a href="src/website/captures.md">Capture record</a>.<br><i>Flutter and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC.</i></sub></p>

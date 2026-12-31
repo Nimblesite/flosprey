@@ -1267,8 +1267,8 @@ class ListView extends Widget {
   /// context. The Flutter SDK builds only the items near the viewport.
   final int itemCount;
   final Widget Function(BuildContext, int)? itemBuilder;
-  /// `itemCount` and `itemBuilder` are for `ListView.builder` alone. They are here because the older compiler that the
-  /// playground runs in the browser lets a factory store a function it was handed only through this constructor.
+  /// `itemCount` and `itemBuilder` are for `ListView.builder` alone. They are here because the compiler the playground
+  /// first ran in the browser let a factory store a function it was handed only through this constructor.
   const ListView({this.children = const [], this.shrinkWrap = false, this.itemCount = 0, this.itemBuilder});
   /// Creates a scrollable linear array of `itemCount` widgets, all of them built when the list is laid out.
   factory ListView.builder({required int itemCount, required Widget Function(BuildContext, int) itemBuilder, bool shrinkWrap = false}) =>

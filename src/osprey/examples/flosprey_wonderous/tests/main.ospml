@@ -22,6 +22,9 @@ collectionChinese = "观看您的收藏"
 unseen = "1 new item to explore"
 noneFound = "0 of 24"
 
+// Every page of an 852-point phone starts 56 points down, clear of the status bar.
+backClear name = flutter_tap_tests::Below 56.0 "Back" name
+
 journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     // 1. Home carousel starts on Great Pyramid of Giza (wonder 1 of 8).
     flutter_tap_tests::Tick 1000 true pyramidArt false,
@@ -50,6 +53,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     tabIcon "photos-active",
     flutter_tap_tests::Asset "assets/images/unsplash/Hqk4zmLXUuw.jpg" "Agra",
     flutter_tap_tests::TapAt 196.0 366.0 "open full-screen photo",
+    backClear "Back on the full-screen photo",
     flutter_tap_tests::Tap "Back" "close full-screen photo",
     tabIcon "photos-active",
     flutter_tap_tests::Swipe 0.0 -150.0,
@@ -62,6 +66,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Asset "assets/images/christ_the_redeemer/3.0x/wonder-button.png" "Rio home button",
     flutter_tap_tests::Expect ["Christ", "the", "Redeemer", "1922 CE to 1931 CE", "1850", "1921", "2006", world] ["Wonder Era"] "Rio milestones",
     flutter_tap_tests::Tap world "global timeline",
+    backClear "Back on the global timeline",
     flutter_tap_tests::Tap "Back" "close overview",
     flutter_tap_tests::TapAt 45.0 780.0 "round home button",
     flutter_tap_tests::Swipe -160.0 0.0,
@@ -69,9 +74,11 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Expect ["Explore the timeline", collectionAction, "About this app"] ["Prev", "Next"] "wonder menu",
     flutter_tap_tests::Tap "About this app" "open about",
     flutter_tap_tests::Expect ["Wonderous", "© 2022 gskinner · MIT"] [] "upstream credits",
+    backClear "Back on the about page",
     flutter_tap_tests::Tap "Back" "close about",
     flutter_tap_tests::Tap collectionAction "open initial collection",
     flutter_tap_tests::Expect [noneFound, "0% discovered"] ["Discover", "All"] "initial collection",
+    backClear "Back on the collection",
     flutter_tap_tests::Tap "Back" "return to menu",
     flutter_tap_tests::TapAt 40.0 80.0 "close menu",
     flutter_tap_tests::Swipe 0.0 -150.0,
@@ -94,6 +101,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Expect [relief] ["Guardian Figure"] "swipe to second highlight",
     flutter_tap_tests::Tap relief "open real museum object",
     flutter_tap_tests::Expect [relief, "Medium", "The Metropolitan Museum of Art"] [] "museum object details",
+    backClear "Back on the museum object in its tab",
     flutter_tap_tests::Tap "Back" "return to artifact carousel",
     flutter_tap_tests::Tap "Browse all artifacts" "open museum grid",
     flutter_tap_tests::Expect ["BROWSE ARTIFACTS"] ["Next Artifact"] "museum grid",
@@ -124,6 +132,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::DragAt 64.0 700.0 32.1 0.0 false,
     flutter_tap_tests::Expect ["2480 BCE", "1260 BCE"] ["3000 BCE"] "center shifts the whole interval",
     flutter_tap_tests::Tap "Reset dates" "reset to upstream dates",
+    backClear "Back on the museum grid",
     flutter_tap_tests::Tap "Back" "close museum grid",
     flutter_tap_tests::TapAt 196.0 788.0 "open Giza photo gallery",
     flutter_tap_tests::Swipe -160.0 0.0,
@@ -138,6 +147,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Tap unseen "seek the newly discovered object",
     flutter_tap_tests::TapAt 195.0 270.0 "open discovered museum photo",
     flutter_tap_tests::Expect [khafre, "Medium"] [] "review a new item",
+    backClear "Back on the museum object from the collection",
     flutter_tap_tests::Tap "Back" "close reviewed museum photo",
     flutter_tap_tests::Expect [oneFound] [unseen] "review clears the new item badge",
     flutter_tap_tests::Tap "Back" "return to gallery",
@@ -169,6 +179,7 @@ journey () = flutter_tap_tests::runJourney ("flosprey_wonderous", [
     flutter_tap_tests::Swipe 0.0 -9000.0,
     flutter_tap_tests::TapAt 195.0 200.0 "zoom the photo of a page too short to scroll",
     flutter_tap_tests::Expect [] ["Medium"] "full-screen museum photo",
+    backClear "Back on the full-screen museum photo",
     flutter_tap_tests::Tap "Back" "close the full-screen museum photo",
     flutter_tap_tests::Tap "Back" "return to the collection",
     flutter_tap_tests::Tap "Back" "go back to Petra menu",
@@ -211,6 +222,8 @@ switchLanguage () = flutter_tap_tests::runJourney ("Wonderous native language sw
     flutter_tap_tests::Swipe 0.0 -150.0,
     flutter_tap_tests::Tap "信息和历史" "open the translated Giza story",
     flutter_tap_tests::Expect ["吉薩金字塔", "历史与细节"] [factsAndHistory] "translated editorial header",
+    flutter_tap_tests::Swipe 0.0 -1040.0,
+    flutter_tap_tests::Paragraph "吉萨金字塔群，又名吉萨墓地，位于埃及大开罗地区的吉萨高原，包括吉萨大金字塔、卡夫拉金字塔、孟卡拉金字塔，以及与其相关的金字塔群和吉萨狮身人面像。这些建筑都建于埃及古王国第四王朝时期，即公元前2600年至公元前2500年之间。" "Giza history preserves the whole paragraph on separate lines",
     flutter_tap_tests::TapAt 271.0 788.0 "open the translated Artifacts tab",
     flutter_tap_tests::Tap "游览所有文物" "browse the translated catalog",
     flutter_tap_tests::Expect ["游览文物", "搜索词", "日期范围"] [searchPrompt] "localized search controls",
