@@ -32,18 +32,12 @@ face (fonts, family, weight) = asked (flosprey_ferroui_fonts::chosen (fonts.fami
 // FerroUI's glyph painter needs an explicit CJK face when the requested display font lacks Han glyphs.
 faceFor (fonts, text, family, weight) =
     served = face (fonts, family, weight)
-    match hasHan (text, 0, length text)
+    match Painting::hasHanText text
         false => served
         true => flosprey_ferroui_fonts::Face(path = "", family = hanFont (), weight = weight,
             italic = false, metrics = served.metrics)
 
 hanFont () = env "FLOSPREY_HOST_HAN_FONT" ?: "Hiragino Sans GB"
-
-hasHan (text, at, count) = match at < count
-    false => false
-    true => match codePointAt (text, at)
-        Success point => within (point, 11904, 40959) || within (point, 63744, 64255) || within (point, 131072, 205743) || hasHan (text, satAdd (at, 1), count)
-        Error _ => hasHan (text, satAdd (at, 1), count)
 
 asked (served, weight) = flosprey_ferroui_fonts::Face(path = served.path, family = served.family, weight = weight, italic = served.italic, metrics = served.metrics)
 

@@ -20,8 +20,9 @@ export async function compileSource(compiler, runtime, filename, source) {
       size += chunk.length;
     });
   } catch (error) {
-    if (!diagnostics.trim()) throw error;
-    throw new Error(diagnostics.trim());
+    // A host stack limit is not a compiler diagnostic; let the caller retry with a larger stack.
+    if (error instanceof RangeError) throw error;
+    throw new Error(diagnostics.trim() || error.message);
   }
   const module = new Uint8Array(size);
   let offset = 0;

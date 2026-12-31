@@ -269,7 +269,7 @@ jobs:
 
   test-fidelity:
     name: "Phase 2: Fidelity Gate (FerroUI C ABI)"
-    needs: [build, test-fidelity-reference]
+    needs: [build, test-fidelity-reference, test-wasm]
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -281,6 +281,13 @@ jobs:
         with:
           name: fidelity-reference
           path: target/fidelity
+      - name: Download built website WASM and flavors for Apple Safari JSC stack check
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website-wasm
+          path: target/website
+      - name: Verify iOS Safari Web Worker stack budget [WEB-FLAVORS-IOS]
+        run: bash scripts/tests/ios-safari-stack-test.sh target/website
       - name: Score FerroUI C ABI frames against Stock Flutter [FLUTTER-RENDERER-FIDELITY]
         run: FIDELITY_FONTS="$PWD/target/fidelity/fonts" scripts/fidelity/run.sh
       # Always: a fixture known to fail passes this job, and its frames are what shows why it fails.
@@ -311,6 +318,15 @@ jobs:
           bash scripts/website/build.sh target/website
       - name: Run go_router documentation examples on both WebAssembly backends
         run: bash scripts/tests/router-targets.sh wasm
+      - name: Upload built website WASM and flavors for macOS Safari JSC stack gate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website-wasm
+          path: |
+            target/website/wasm/
+            target/website/flavors/
+          retention-days: 1
+          if-no-files-found: error
       - name: Drive the playground in Chrome, compiling every flavor with the compiler it ships [WEB-FLAVORS-EDITOR]
         env:
           PLAYWRIGHT_EXECUTABLE: /usr/bin/google-chrome
